@@ -149,6 +149,7 @@
   left: 0;
   top: 0;
   width: min(360px, 84vw);
+  background: rgba(0, 16, 44, 0.94);
   opacity: 0;
   visibility: hidden;
   backdrop-filter: blur(8px);

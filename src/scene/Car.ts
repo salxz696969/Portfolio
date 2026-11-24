@@ -34,11 +34,12 @@ export class Car {
 
   constructor() {
     const paint = new MeshPhysicalMaterial({
-      color: 0x0a8fd0,
-      roughness: 0.24,
-      metalness: 0.35,
-      clearcoat: 1,
-      clearcoatRoughness: 0.08,
+      color: 0x0565b8,
+      roughness: 0.34,
+      metalness: 0.2,
+      clearcoat: 0.7,
+      clearcoatRoughness: 0.12,
+      envMapIntensity: 0.6,
     });
     const white = new MeshPhysicalMaterial({ color: 0xeef4ff, roughness: 0.3, clearcoat: 1 });
     const dark = new MeshStandardMaterial({ color: 0x0b1428, roughness: 0.6, metalness: 0.3 });

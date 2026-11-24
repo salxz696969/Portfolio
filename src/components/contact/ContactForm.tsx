@@ -71,7 +71,7 @@ export function ContactForm({ dict }: { dict: Dictionary }) {
       <label className={styles.field} htmlFor={props.id}>
         <span>{label}</span>
         {multiline ? (
-          <textarea rows={5} {...props} />
+          <textarea rows={4} {...props} />
         ) : (
           <input
             type={key === "email" ? "email" : "text"}

@@ -145,6 +145,9 @@ export class Tour {
   private carLead = 0;
   private waveNow = 0;
   private bubbleMessage = "";
+  private bubbleWidth = 0;
+  /** Shrinks the car (and the robot in it) on narrow screens. */
+  private carFit = 1;
   private readonly robotVelocity = new Vector3();
   private readonly smoothPose = newPose();
 
@@ -319,6 +322,8 @@ export class Tour {
       height: card.offsetHeight,
     }));
     this.navHeight = this.dom.nav.offsetHeight;
+    this.carFit = clamp(this.stage.aspect * 1.25, 0.55, 1);
+    this.car.group.scale.setScalar(CAR_SCALE * this.carFit);
   };
 
   /** Fly in, land, shut down, reboot (the face boots up), then wave hello. */
@@ -593,7 +598,7 @@ export class Tour {
         camera.worldToLocal(out.position);
         this.car.seat.getWorldQuaternion(out.quaternion);
         out.quaternion.premultiply(this.q2.copy(camera.quaternion).invert());
-        out.scale = SEATED_SCALE;
+        out.scale = SEATED_SCALE * this.carFit;
         return;
       }
     }
@@ -608,8 +613,13 @@ export class Tour {
 
     this.dom.cards.forEach((card, i) => {
       const size = this.cardSizes[i] ?? { width: 340, height: 240 };
+      // rel < 0: the sign is ahead of the car. On phones every card shares one
+      // spot, so only the stop the car is parked at may show.
       const rel = this.road.signZ(i) - carZ;
-      const opacity = smoothstep(-24, -10, rel) * (1 - smoothstep(-1, 2.5, rel)) * shown;
+      const opacity =
+        (mobile
+          ? 1 - smoothstep(2.5, 6, Math.abs(rel + LOOK_AHEAD))
+          : smoothstep(-24, -10, rel) * (1 - smoothstep(-1, 2.5, rel))) * shown;
 
       card.style.opacity = opacity.toFixed(3);
       card.style.visibility = opacity > 0.01 ? "visible" : "hidden";
@@ -629,7 +639,8 @@ export class Tour {
         scale = clamp(13 / distance, 0.6, 1.05);
         const halfW = (size.width * scale) / 2;
         x = clamp(this.point.x, halfW + 16, width - halfW - 16);
-        y = clamp(this.point.y, this.navHeight + 70 + size.height * scale, height - 120);
+        // Keep clear of the section heading at the top and the progress bar at the bottom.
+        y = clamp(this.point.y, this.navHeight + 110 + size.height * scale, height - 120);
       }
       card.style.transform = `translate3d(${x.toFixed(1)}px, ${(y - sectionTop).toFixed(1)}px, 0) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
     });
@@ -650,7 +661,10 @@ export class Tour {
     const bubble = this.dom.bubble;
     if (message !== this.bubbleMessage) {
       this.bubbleMessage = message;
-      if (message) this.dom.bubbleText.textContent = message;
+      if (message) {
+        this.dom.bubbleText.textContent = message;
+        this.bubbleWidth = bubble.offsetWidth;
+      }
       bubble.toggleAttribute("data-visible", Boolean(message));
     }
     if (!message) return;
@@ -658,11 +672,18 @@ export class Tour {
     this.robot.headTop(this.v2);
     this.stage.worldToScreen(this.v2, this.point);
     if (!this.point.visible) return;
+
+    // Sit to the right of the head; flip left when there's no room. Never leave the screen.
     const { width } = this.stage;
-    const left = this.point.x > width * 0.6;
+    const margin = 12;
+    const gap = 14;
+    const fitsRight = this.point.x + gap + this.bubbleWidth <= width - margin;
+    const left = !fitsRight && this.point.x - gap - this.bubbleWidth >= margin;
     bubble.toggleAttribute("data-left", left);
-    const x = clamp(this.point.x + (left ? -14 : 14), 12, width - 12);
+    const x = left
+      ? this.point.x - gap - this.bubbleWidth
+      : clamp(this.point.x + gap, margin, width - margin - this.bubbleWidth);
     const y = Math.max(this.navHeight + 8, this.point.y);
-    bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(${left ? "-100%" : "0"}, -100%)`;
+    bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(0, -100%)`;
   }
 }
