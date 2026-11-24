@@ -1,0 +1,25 @@
+name: saovisal-portfolio
+
+services:
+  web:
+    image: saovisal-portfolio-web:${RELEASE_SHA:?}
+    build:
+      context: ${SOURCE_DIR:?}
+    ports:
+      # Loopback only, for the smoke test. The public route is the shared proxy.
+      - 127.0.0.1:${WEB_PORT:-38700}:8080
+    networks:
+      default: {}
+      ingress:
+        aliases: [saovisal-portfolio-web]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 64m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+networks:
+  ingress:
+    name: ${INGRESS_NETWORK:?}
+    external: true

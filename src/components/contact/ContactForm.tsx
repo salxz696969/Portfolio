@@ -40,11 +40,18 @@ export function ContactForm({ dict }: { dict: Dictionary }) {
 
   const gmailHref = useMemo(() => {
     const { subject, body } = compose(fields, t.subject);
-    const params = new URLSearchParams({ view: "cm", fs: "1", to: profile.email, su: subject, body });
+    const params = new URLSearchParams({
+      view: "cm",
+      fs: "1",
+      to: profile.email,
+      su: subject,
+      body,
+    });
     return `https://mail.google.com/mail/?${params.toString()}`;
   }, [fields, t.subject]);
 
-  const update = (key: keyof Fields) => (value: string) => setFields((f) => ({ ...f, [key]: value }));
+  const update = (key: keyof Fields) => (value: string) =>
+    setFields((f) => ({ ...f, [key]: value }));
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

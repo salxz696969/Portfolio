@@ -33,8 +33,11 @@ const { data, info } = await sharp(src)
 const { width: w, height: h } = info;
 const px = (x, y) => (y * w + x) * 4;
 const isBackground = (i) => {
-  const r = data[i], g = data[i + 1], b = data[i + 2];
-  const min = Math.min(r, g, b), max = Math.max(r, g, b);
+  const r = data[i],
+    g = data[i + 1],
+    b = data[i + 2];
+  const min = Math.min(r, g, b),
+    max = Math.max(r, g, b);
   return min > 222 && max - min < 28;
 };
 
@@ -56,11 +59,15 @@ while (stack.length) {
 const near = new Uint8Array(w * h).fill(255);
 for (let y = 0; y < h; y++) {
   for (let x = 0; x < w; x++) {
-    if (bg[y * w + x]) { near[y * w + x] = 0; continue; }
+    if (bg[y * w + x]) {
+      near[y * w + x] = 0;
+      continue;
+    }
     let d = 255;
     for (let dy = -3; dy <= 3 && d > 1; dy++) {
       for (let dx = -3; dx <= 3; dx++) {
-        const nx = x + dx, ny = y + dy;
+        const nx = x + dx,
+          ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= w || ny >= h || !bg[ny * w + nx]) continue;
         d = Math.min(d, Math.max(Math.abs(dx), Math.abs(dy)));
       }
@@ -71,7 +78,10 @@ for (let y = 0; y < h; y++) {
 
 for (let k = 0; k < w * h; k++) {
   const i = k * 4;
-  if (bg[k]) { data[i + 3] = 0; continue; }
+  if (bg[k]) {
+    data[i + 3] = 0;
+    continue;
+  }
   if (near[k] <= 3) {
     // Fade light fringe pixels next to the removed background.
     const min = Math.min(data[i], data[i + 1], data[i + 2]);

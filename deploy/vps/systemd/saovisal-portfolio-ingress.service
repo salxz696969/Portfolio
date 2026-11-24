@@ -1,0 +1,8 @@
+[Unit]
+Description=Keep the saovisal.me virtual host in the shared nginx
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/saovisal-portfolio/ingress-sync.sh

@@ -45,7 +45,12 @@ export class Car {
     const dark = new MeshStandardMaterial({ color: 0x0b1428, roughness: 0.6, metalness: 0.3 });
     const tire = new MeshStandardMaterial({ color: 0x070b16, roughness: 0.9 });
     const glow = (color: number) =>
-      new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2.2, toneMapped: false });
+      new MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: 2.2,
+        toneMapped: false,
+      });
     const cyan = glow(0x00c7ff);
 
     this.group.add(this.body);

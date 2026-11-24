@@ -25,7 +25,13 @@ export interface DrivePlanOptions {
   hold?: number;
 }
 
-export function planDrive({ count, spacing, carZ, lookAhead, hold = 0.2 }: DrivePlanOptions): DrivePlan {
+export function planDrive({
+  count,
+  spacing,
+  carZ,
+  lookAhead,
+  hold = 0.2,
+}: DrivePlanOptions): DrivePlan {
   const stops = Array.from({ length: count }, (_, i) => (i + 1) * spacing + carZ - lookAhead);
   const end = (stops.at(-1) ?? 0) + spacing;
   return { stops, waypoints: [0, ...stops, end], hold };

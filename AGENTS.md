@@ -7,3 +7,54 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# AGENTS.md
+
+Sao Visal's portfolio (saovisal.me): a one-page site where a 3D robot with Visal's face on its screen guides visitors through **greeting → who I am → tech stack → experience → contact**. English at `/`, Khmer at `/km`.
+
+## Commands
+
+```sh
+pnpm dev         # next dev on http://localhost:3210
+pnpm check       # typecheck + lint + unit tests (run before every commit)
+pnpm test        # vitest (pure scene maths)
+pnpm make:face <photo>   # regenerate public/face.webp from a portrait
+```
+
+Never run `pnpm build` on the laptop (full frontend builds freeze it). CI builds every push; the VPS builds the release.
+
+## Stack
+
+Next.js 16 App Router, static export (`output: "export"`), TypeScript (strict), CSS Modules, three.js, GSAP ScrollTrigger, Lenis. Fonts via `next/font`: Be Vietnam Pro + DM Mono, Kantumruy Pro for Khmer. Design tokens (navy `#000a1f`, cyan `#00c7ff`) are in `src/styles/globals.css`.
+
+## Layout
+
+```
+src/app/(en)/        root layout + page for /       (one root layout per language,
+src/app/(km)/km/     root layout + page for /km      so <html lang> is right)
+src/app/global-not-found.tsx, sitemap.ts, robots.ts, fonts.ts
+src/components/      server components per section; client: Nav, SocialDock, ContactForm, Tour
+src/content/         facts shared by all languages (links, stack, experience stops)
+src/i18n/            Dictionary type + en.ts / km.ts (all wording lives here)
+src/scene/           the 3D tour engine, framework-free TypeScript
+deploy/              nginx config for the image, VPS scripts and systemd units
+```
+
+## How the tour works
+
+- `components/tour/Tour.tsx` lazy-loads `src/scene` after hydration and calls `createTour()`. Sections stay server-rendered HTML; the engine only reads layout and sets styles.
+- **Contract between React and the engine** (data attributes): `[data-tour-anchor="hero|about|ring|contact"]` placeholders the robot/ring glue to, `#stack` and `#experience` (pinned by ScrollTrigger), `[data-tour-step]`, `[data-tour-card]`, `[data-tour-progress-item]`, `[data-tour-nav]`. Renaming one breaks the tour; `Tour` constructor throws if any is missing.
+- **Progressive enhancement**: an inline script in `components/site/Document.tsx` sets `html[data-tour="on"]` before paint when WebGL exists. Section CSS is the plain layout by default and switches to the pinned/overlay layout under `html[data-tour="on"]`. If the engine fails, it sets `data-tour="off"` and the plain layout shows.
+- **Choreography** (`scene/Tour.ts`): stations `hero → about → ringIn → ringOut → carIn → carOut → contact`, each at a scroll offset measured on every ScrollTrigger refresh. The robot lerps between the two surrounding stations' poses, plus a trick per transition (loop, flip, spin into the car, roll out). Robot and ring are children of the camera (placed in camera space from DOM rects); the road and car are world space.
+- **Drive** (`scene/drivePath.ts`, unit-tested): the road slides towards the camera; the car parks at each sign (`hold` keeps it still at the ends of each segment). Cards are DOM, positioned each frame from the projected sign (one shared spot on phones).
+- Robot face: `scene/FaceScreen.ts` draws the boot log and `public/face.webp` on a canvas texture.
+
+## Content
+
+Edit text in `src/i18n/dictionaries/{en,km}.ts`; add a stack item in `src/content/stack.ts` (icon keys from `simple-icons` slugs or the custom glyphs in `src/lib/icons.ts`); add an experience stop in both `src/content/experience.ts` and each dictionary's `experience.entries`. Khmer text was machine-drafted: have a native speaker review changes.
+
+## Deployment
+
+GitHub Actions (`.github/workflows/ci-cd.yml`): every push runs typecheck, lint, tests and `next build`; pushes to `main` then SSH to the VPS with a key that is locked to `deploy.sh --github`. `deploy.sh` fetches the commit from GitHub, builds the Docker image (static export served by unprivileged nginx), smoke-tests it on loopback and rolls back on failure.
+
+The VPS is shared with other production services. The site's container joins the existing reverse proxy's network; `ingress-sync.sh` installs a conf.d vhost into that proxy (checked with `nginx -t`, rolled back on failure) and a timer re-installs it. Server-specific names live only in `/opt/saovisal-portfolio/.env` (see `deploy/vps/env.example`); keep them out of the repo, which is public. Never edit or restart the other stacks' containers from this project.

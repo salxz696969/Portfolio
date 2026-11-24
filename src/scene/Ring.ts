@@ -92,7 +92,11 @@ export class Ring {
     this.redraw();
 
     // Glowing rims and a dot at every panel seam, so the spin reads clearly.
-    const rimMaterial = new MeshBasicMaterial({ color: 0x00c7ff, toneMapped: false, transparent: true });
+    const rimMaterial = new MeshBasicMaterial({
+      color: 0x00c7ff,
+      toneMapped: false,
+      transparent: true,
+    });
     rimMaterial.userData.baseOpacity = 1;
     this.materials.push(rimMaterial);
     for (const y of [HEIGHT / 2 + 0.05, -HEIGHT / 2 - 0.05]) {
@@ -148,7 +152,12 @@ export class Ring {
     disposeTree(this.group);
   }
 
-  private material(map: CanvasTexture, side: typeof FrontSide | typeof BackSide, opacity: number, additive = false) {
+  private material(
+    map: CanvasTexture,
+    side: typeof FrontSide | typeof BackSide,
+    opacity: number,
+    additive = false,
+  ) {
     const material = new MeshBasicMaterial({
       map,
       side,

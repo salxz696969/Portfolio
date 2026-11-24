@@ -1,0 +1,10 @@
+[Unit]
+Description=Renew the saovisal.me certificate
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+# A separate certbot configuration keeps the server's other renewal hooks out of this one.
+ExecStart=/usr/bin/certbot renew --quiet --config-dir /opt/saovisal-portfolio/letsencrypt --work-dir /opt/saovisal-portfolio/letsencrypt/work --logs-dir /opt/saovisal-portfolio/letsencrypt/logs
+ExecStart=/opt/saovisal-portfolio/ingress-sync.sh

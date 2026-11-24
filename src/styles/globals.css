@@ -66,8 +66,7 @@ body {
   line-height: var(--leading);
   background:
     radial-gradient(1100px 620px at 88% -8%, rgba(0, 199, 255, 0.11), transparent 62%),
-    radial-gradient(900px 520px at -12% 38%, rgba(0, 154, 197, 0.08), transparent 60%),
-    var(--bg);
+    radial-gradient(900px 520px at -12% 38%, rgba(0, 154, 197, 0.08), transparent 60%), var(--bg);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;

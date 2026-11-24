@@ -37,7 +37,13 @@ export function Hero({ dict }: { dict: Dictionary }) {
         {/* The robot lands here. Without WebGL, the face photo stands in for it. */}
         <div className={styles.anchor} data-tour-anchor="hero">
           {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimisation */}
-          <img className={styles.fallbackFace} src={profile.facePath} alt="" width={512} height={512} />
+          <img
+            className={styles.fallbackFace}
+            src={profile.facePath}
+            alt=""
+            width={512}
+            height={512}
+          />
         </div>
       </div>
 

@@ -126,7 +126,13 @@ export class Tour {
   private readonly introState = { fly: 1, land: 0, power: 1, wave: 0, active: false, message: "" };
 
   private stations: Record<Station, number> = {
-    hero: 0, about: 1, ringIn: 2, ringOut: 3, carIn: 4, carOut: 5, contact: 6,
+    hero: 0,
+    about: 1,
+    ringIn: 2,
+    ringOut: 3,
+    carIn: 4,
+    carOut: 5,
+    contact: 6,
   };
   private anchorBoxes: Record<"hero" | "about" | "contact", AnchorBox> = {
     hero: { x: 0, y: 0, height: 1 },
@@ -190,7 +196,11 @@ export class Tour {
     };
 
     const fonts: SceneFonts = {
-      sans: cssFont("--font-sans", "sans-serif") + (document.documentElement.lang.startsWith("km") ? `, ${cssFont("--font-khmer", "sans-serif")}` : ""),
+      sans:
+        cssFont("--font-sans", "sans-serif") +
+        (document.documentElement.lang.startsWith("km")
+          ? `, ${cssFont("--font-khmer", "sans-serif")}`
+          : ""),
       mono: cssFont("--font-mono", "monospace"),
     };
 
@@ -299,7 +309,11 @@ export class Tour {
     const docTop = (element: Element) => element.getBoundingClientRect().top + scroll;
     const box = (element: HTMLElement): AnchorBox => {
       const rect = element.getBoundingClientRect();
-      return { x: rect.left + rect.width / 2, y: rect.top + scroll + rect.height / 2, height: rect.height };
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + scroll + rect.height / 2,
+        height: rect.height,
+      };
     };
 
     const maxScroll = ScrollTrigger.maxScroll(window);
@@ -394,7 +408,10 @@ export class Tour {
     this.updateCamera(presence);
     this.updateRing(dt);
     this.updateDrive(dt, time, presence, enter, leaving);
-    const segment = locate(STATIONS.map((id) => s[id]), scroll);
+    const segment = locate(
+      STATIONS.map((id) => s[id]),
+      scroll,
+    );
     this.updateRobot(dt, time, segment.index, segment.t);
 
     this.stage.scene.updateMatrixWorld();
@@ -427,10 +444,16 @@ export class Tour {
     const rect = this.dom.anchors.ring.getBoundingClientRect();
     const group = this.ring.group;
     group.visible = rect.bottom > -80 && rect.top < this.stage.height + 80;
-    this.stage.screenToCamera(rect.left + rect.width / 2, rect.top + rect.height / 2, RING_DISTANCE, group.position);
+    this.stage.screenToCamera(
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2,
+      RING_DISTANCE,
+      group.position,
+    );
     const unitsPerPx = this.stage.unitsPerPixel(RING_DISTANCE);
     const byWidth = (rect.width * unitsPerPx * 0.92) / (2 * Ring.radius);
-    const byHeight = (rect.height * unitsPerPx) / (Ring.height + 2 * Ring.radius * Math.sin(0.24) + 0.4);
+    const byHeight =
+      (rect.height * unitsPerPx) / (Ring.height + 2 * Ring.radius * Math.sin(0.24) + 0.4);
     group.scale.setScalar(Math.max(0.2, Math.min(byWidth, byHeight)));
     group.updateMatrix();
 
@@ -453,7 +476,11 @@ export class Tour {
     const departing = leaving ? (1 - presence) ** 2 * -48 : 0;
     this.car.group.position.set(0, ROAD_Y, CAR_Z + this.carLead + arriving + departing);
     this.car.group.visible = presence > 0.001;
-    this.car.update(dt, Math.max(this.carSpeed, leaving ? (1 - presence) * 30 : 0, enter < 1 ? 8 : 0), time);
+    this.car.update(
+      dt,
+      Math.max(this.carSpeed, leaving ? (1 - presence) * 30 : 0, enter < 1 ? 8 : 0),
+      time,
+    );
 
     const legs = legProgress(this.plan, distance);
     const stop = currentStop(this.plan, distance);
@@ -483,7 +510,8 @@ export class Tour {
     let pitch = 0;
     let yaw = 0;
     let roll = 0;
-    const turn = (a: number, b: number) => Math.PI * 2 * easeInOutCubic(smoothstep(a, b, t)) * flair;
+    const turn = (a: number, b: number) =>
+      Math.PI * 2 * easeInOutCubic(smoothstep(a, b, t)) * flair;
     switch (index) {
       case 0:
         target.position.x += -Math.sin(Math.PI * 2 * t) * 0.9 * sc * flair;
@@ -547,11 +575,20 @@ export class Tour {
 
     // Body language.
     const robot = this.robot;
-    robot.seated = index === 3 ? smoothstep(0.78, 1, t) : index === 4 ? 1 : index === 5 ? 1 - smoothstep(0, 0.22, t) : 0;
-    robot.present = index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0;
+    robot.seated =
+      index === 3
+        ? smoothstep(0.78, 1, t)
+        : index === 4
+          ? 1
+          : index === 5
+            ? 1 - smoothstep(0, 0.22, t)
+            : 0;
+    robot.present =
+      index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0;
     const transit = index === 0 || index === 1 || index === 3 || index === 5 ? arc(t) : 0;
     const speed = this.robotVelocity.length();
-    robot.thrust = intro.active && intro.fly < 1 ? 1 : 0.42 + 0.58 * transit + Math.min(0.35, speed * 0.04);
+    robot.thrust =
+      intro.active && intro.fly < 1 ? 1 : 0.42 + 0.58 * transit + Math.min(0.35, speed * 0.04);
     robot.power = intro.power;
 
     const atHero = index === 0 && t < 0.02 && !intro.active;

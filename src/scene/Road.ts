@@ -56,7 +56,13 @@ export class Road {
 
     const road = new Mesh(
       new PlaneGeometry(ROAD_WIDTH, span),
-      fade(new MeshBasicMaterial({ map: roadTexture(span / 8), polygonOffset: true, polygonOffsetFactor: -2 })),
+      fade(
+        new MeshBasicMaterial({
+          map: roadTexture(span / 8),
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+        }),
+      ),
     );
     road.rotation.x = -Math.PI / 2;
     road.position.set(0, 0, zMid);
@@ -106,7 +112,9 @@ export class Road {
     const poleGeometry = new CylinderGeometry(0.05, 0.05, 1.9, 10);
     const plateGeometry = new RoundedBoxGeometry(0.92, 0.52, 0.06, 2, 0.05);
     const faceGeometry = new PlaneGeometry(0.84, 0.46);
-    const poleMaterial = fade(new MeshStandardMaterial({ color: 0x1a2a4d, metalness: 0.6, roughness: 0.4 }));
+    const poleMaterial = fade(
+      new MeshStandardMaterial({ color: 0x1a2a4d, metalness: 0.6, roughness: 0.4 }),
+    );
     for (let i = 0; i < stops; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const sign = new Group();
@@ -119,7 +127,12 @@ export class Road {
       plate.position.y = 2.05;
       const face = new Mesh(
         faceGeometry,
-        fade(new MeshBasicMaterial({ map: plateTexture(String(i + 1).padStart(2, "0"), monoFont), toneMapped: false })),
+        fade(
+          new MeshBasicMaterial({
+            map: plateTexture(String(i + 1).padStart(2, "0"), monoFont),
+            toneMapped: false,
+          }),
+        ),
       );
       face.position.set(0, 2.05, 0.035);
       const anchor = new Object3D();

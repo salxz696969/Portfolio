@@ -1,6 +1,10 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 
-function canvasTexture(width: number, height: number, paint: (c: CanvasRenderingContext2D) => void) {
+function canvasTexture(
+  width: number,
+  height: number,
+  paint: (c: CanvasRenderingContext2D) => void,
+) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -67,7 +71,11 @@ export function windowsTexture() {
       for (let x = 6; x < 60; x += 12) {
         const lit = Math.random();
         c.fillStyle =
-          lit > 0.82 ? "rgba(140, 225, 255, 0.85)" : lit > 0.6 ? "rgba(0, 120, 200, 0.45)" : "rgba(0, 30, 70, 0.6)";
+          lit > 0.82
+            ? "rgba(140, 225, 255, 0.85)"
+            : lit > 0.6
+              ? "rgba(0, 120, 200, 0.45)"
+              : "rgba(0, 30, 70, 0.6)";
         c.fillRect(x, y, 6, 6);
       }
     }

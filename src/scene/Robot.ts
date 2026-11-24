@@ -203,7 +203,11 @@ export class Robot {
     const thrust = clamp(this.thrust) * power * (1 - this.seated);
     const flicker = 1 + Math.sin(time * 43) * 0.07 + (Math.random() - 0.5) * 0.08;
     this.flame.visible = thrust > 0.02;
-    this.flame.scale.set(0.8 + thrust * 0.35, (0.25 + thrust * 1.15) * flicker, 0.8 + thrust * 0.35);
+    this.flame.scale.set(
+      0.8 + thrust * 0.35,
+      (0.25 + thrust * 1.15) * flicker,
+      0.8 + thrust * 0.35,
+    );
     this.flameMaterials.forEach((material, i) => {
       material.opacity = (i === 0 ? 0.55 : 0.9) * Math.min(1, thrust * 2);
     });

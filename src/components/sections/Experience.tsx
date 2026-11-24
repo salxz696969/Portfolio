@@ -29,7 +29,9 @@ export function Experience({ dict }: { dict: Dictionary }) {
                     <span>
                       {String(i + 1).padStart(2, "0")} · {copy.period}
                     </span>
-                    {stop.current && <span className={styles.badge}>{dict.experience.current}</span>}
+                    {stop.current && (
+                      <span className={styles.badge}>{dict.experience.current}</span>
+                    )}
                   </header>
                   <h3>{copy.org}</h3>
                   <p className={styles.role}>{copy.role}</p>
@@ -45,7 +47,12 @@ export function Experience({ dict }: { dict: Dictionary }) {
                       </span>
                     ))}
                     {stop.link && copy.linkLabel && (
-                      <a className={styles.link} href={stop.link} target="_blank" rel="noopener noreferrer">
+                      <a
+                        className={styles.link}
+                        href={stop.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         {copy.linkLabel}
                       </a>
                     )}
