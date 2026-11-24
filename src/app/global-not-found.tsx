@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { mono, sans } from "./fonts";
 import "@/styles/globals.css";
 
@@ -21,9 +22,9 @@ export default function GlobalNotFound() {
             My robot couldn&apos;t find that page.
           </h1>
           <p className="muted">
-            <a className="btn btn-primary" href="/">
+            <Link className="btn btn-primary" href="/">
               Back to the tour
-            </a>
+            </Link>
           </p>
         </main>
       </body>
