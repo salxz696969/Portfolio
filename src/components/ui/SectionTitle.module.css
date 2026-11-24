@@ -1,0 +1,25 @@
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+}
+
+.title::after {
+  content: "";
+  flex: 1;
+  min-width: 48px;
+  height: 2px;
+  margin-left: 0.4em;
+  background: linear-gradient(90deg, var(--accent), rgba(0, 199, 255, 0));
+}
+
+.number {
+  font-family: var(--mono);
+  font-size: 0.62em;
+  font-weight: 400;
+  color: var(--accent);
+}

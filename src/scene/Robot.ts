@@ -1,0 +1,239 @@
+import {
+  AdditiveBlending,
+  CapsuleGeometry,
+  ConeGeometry,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  PointLight,
+  SphereGeometry,
+  TorusGeometry,
+  Vector3,
+} from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { disposeTree } from "./dispose";
+import { FaceScreen } from "./FaceScreen";
+import { clamp, damp, lerp } from "./math";
+
+const CYAN = 0x00c7ff;
+
+/** Height of the robot from flame tip to antenna, at scale 1. */
+export const ROBOT_HEIGHT = 2.45;
+/** Vertical offset from the root origin to the robot's visual centre, at scale 1. */
+export const ROBOT_CENTER_Y = 0.2;
+
+/**
+ * A small hovering robot with a screen for a face. The director sets the
+ * root transform; the robot animates its own limbs, thruster and lights from
+ * a few high-level controls (power, thrust, wave, present, seated, headYaw).
+ */
+export class Robot {
+  readonly root = new Group();
+  readonly screen: FaceScreen;
+
+  /** 0 = shut down (lights off, head drooped) … 1 = running. */
+  power = 1;
+  /** Thruster strength, 0..1. */
+  thrust = 0.45;
+  /** Weights for poses, 0..1. */
+  wave = 0;
+  present = 0;
+  seated = 0;
+  /** Head turn in radians; π looks backwards (used while driving). */
+  headYaw = 0;
+
+  private readonly rig = new Group();
+  private readonly head = new Group();
+  private readonly armLeft = new Group();
+  private readonly armRight = new Group();
+  private readonly flame = new Group();
+  private readonly flameMaterials: MeshBasicMaterial[] = [];
+  private readonly glowMaterials: MeshStandardMaterial[] = [];
+  private readonly thrusterLight = new PointLight(CYAN, 0, 3.2, 2);
+  private headYawNow = 0;
+  private droop = 0;
+
+  constructor(faceUrl: string, monoFont: string) {
+    this.screen = new FaceScreen(faceUrl, monoFont);
+    this.root.add(this.rig);
+
+    const shell = new MeshPhysicalMaterial({
+      color: 0xeef4ff,
+      roughness: 0.32,
+      metalness: 0.05,
+      clearcoat: 1,
+      clearcoatRoughness: 0.18,
+    });
+    const dark = new MeshStandardMaterial({ color: 0x14213f, roughness: 0.38, metalness: 0.65 });
+    const glass = new MeshPhysicalMaterial({
+      color: 0x040b1c,
+      roughness: 0.12,
+      metalness: 0.2,
+      clearcoat: 1,
+    });
+    const glow = () => {
+      const material = new MeshStandardMaterial({
+        color: CYAN,
+        emissive: CYAN,
+        emissiveIntensity: 2.4,
+        toneMapped: false,
+      });
+      this.glowMaterials.push(material);
+      return material;
+    };
+
+    // ── Head ────────────────────────────────────────────────
+    this.head.position.y = 0.74;
+    this.rig.add(this.head);
+
+    this.head.add(new Mesh(new RoundedBoxGeometry(1.02, 0.8, 0.72, 6, 0.22), shell));
+
+    const bezel = new Mesh(new RoundedBoxGeometry(0.86, 0.63, 0.06, 4, 0.11), glass);
+    bezel.position.z = 0.345;
+    this.head.add(bezel);
+
+    const display = new Mesh(
+      new PlaneGeometry(0.8, 0.6),
+      new MeshBasicMaterial({ map: this.screen.texture, transparent: true, toneMapped: false }),
+    );
+    display.position.z = 0.381;
+    this.head.add(display);
+
+    for (const side of [-1, 1]) {
+      const ear = new Mesh(new CylinderGeometry(0.13, 0.13, 0.1, 24), dark);
+      ear.rotation.z = Math.PI / 2;
+      ear.position.x = side * 0.54;
+      const ring = new Mesh(new TorusGeometry(0.1, 0.018, 8, 32), glow());
+      ring.rotation.y = Math.PI / 2;
+      ring.position.x = side * 0.595;
+      this.head.add(ear, ring);
+    }
+
+    const antenna = new Mesh(new CylinderGeometry(0.018, 0.022, 0.28, 8), dark);
+    antenna.position.y = 0.54;
+    const tip = new Mesh(new SphereGeometry(0.058, 16, 12), glow());
+    tip.position.y = 0.7;
+    this.head.add(antenna, tip);
+
+    // ── Neck and body ───────────────────────────────────────
+    const neck = new Mesh(new CylinderGeometry(0.12, 0.15, 0.16, 20), dark);
+    neck.position.y = 0.36;
+    this.rig.add(neck);
+
+    const body = new Mesh(new SphereGeometry(0.5, 40, 28), shell);
+    body.scale.set(0.92, 0.8, 0.78);
+    this.rig.add(body);
+
+    const band = new Mesh(new TorusGeometry(0.44, 0.03, 10, 48), dark);
+    band.rotation.x = Math.PI / 2;
+    band.scale.set(1, 0.86, 1);
+    band.position.y = -0.06;
+    this.rig.add(band);
+
+    const chest = new Mesh(new CylinderGeometry(0.095, 0.095, 0.04, 28), glow());
+    chest.rotation.x = Math.PI / 2;
+    chest.position.set(0, 0.07, 0.375);
+    this.rig.add(chest);
+
+    // ── Arms (pivot at the shoulder, hanging down) ──────────
+    for (const [arm, side] of [
+      [this.armLeft, -1],
+      [this.armRight, 1],
+    ] as const) {
+      arm.position.set(side * 0.47, 0.13, 0);
+      const upper = new Mesh(new CapsuleGeometry(0.078, 0.26, 6, 14), shell);
+      upper.position.y = -0.2;
+      const hand = new Mesh(new SphereGeometry(0.1, 20, 14), dark);
+      hand.position.y = -0.41;
+      arm.add(upper, hand);
+      this.rig.add(arm);
+    }
+
+    // ── Thruster ────────────────────────────────────────────
+    const nozzle = new Mesh(new CylinderGeometry(0.16, 0.23, 0.2, 28), dark);
+    nozzle.position.y = -0.44;
+    const nozzleRing = new Mesh(new TorusGeometry(0.2, 0.022, 8, 40), glow());
+    nozzleRing.rotation.x = Math.PI / 2;
+    nozzleRing.position.y = -0.54;
+    this.rig.add(nozzle, nozzleRing);
+
+    // Flame: cones pointing down from the nozzle; scaling the group lengthens it.
+    this.flame.position.y = -0.55;
+    for (const [radius, length, color, opacity] of [
+      [0.16, 0.75, 0x37d2ff, 0.55],
+      [0.08, 0.45, 0xe6fbff, 0.9],
+    ] as const) {
+      const material = new MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      this.flameMaterials.push(material);
+      const cone = new Mesh(new ConeGeometry(radius, length, 20, 1, true), material);
+      cone.rotation.x = Math.PI;
+      cone.position.y = -length / 2;
+      this.flame.add(cone);
+    }
+    this.rig.add(this.flame);
+    this.thrusterLight.position.y = -0.9;
+    this.rig.add(this.thrusterLight);
+  }
+
+  update(dt: number, time: number) {
+    const power = clamp(this.power);
+    this.screen.update(dt, time);
+
+    // Bob gently while hovering; sit still in the car.
+    const hover = (1 - this.seated) * power;
+    this.rig.position.y = Math.sin(time * 2.1) * 0.05 * hover;
+    this.rig.rotation.z = Math.sin(time * 1.3) * 0.03 * hover;
+
+    // Lights: antenna pulses, everything dims when powered down.
+    const pulse = 0.75 + 0.25 * Math.sin(time * 3.2);
+    for (const material of this.glowMaterials) material.emissiveIntensity = 2.4 * power * pulse;
+
+    // Thruster flame.
+    const thrust = clamp(this.thrust) * power * (1 - this.seated);
+    const flicker = 1 + Math.sin(time * 43) * 0.07 + (Math.random() - 0.5) * 0.08;
+    this.flame.visible = thrust > 0.02;
+    this.flame.scale.set(0.8 + thrust * 0.35, (0.25 + thrust * 1.15) * flicker, 0.8 + thrust * 0.35);
+    this.flameMaterials.forEach((material, i) => {
+      material.opacity = (i === 0 ? 0.55 : 0.9) * Math.min(1, thrust * 2);
+    });
+    this.thrusterLight.intensity = thrust * 6;
+
+    // Head: droops when off, turns on request.
+    this.droop = damp(this.droop, (1 - power) * 0.5, 6, dt);
+    this.headYawNow = damp(this.headYawNow, this.headYaw, 4, dt);
+    this.head.rotation.set(this.droop + this.seated * 0.06, this.headYawNow, 0);
+
+    // Arms: rest → present → wave, then seated (hands on the wheel) on top.
+    const wiggle = Math.sin(time * 11) * 0.34;
+    let rightZ = lerp(0.22, 1.5, this.present);
+    rightZ = lerp(rightZ, 2.55 + wiggle, this.wave);
+    let leftZ = lerp(-0.22, -0.4, this.present);
+    let armX = 0;
+    rightZ = lerp(rightZ, 0.12, this.seated);
+    leftZ = lerp(leftZ, -0.12, this.seated);
+    armX = lerp(armX, -1.15, this.seated);
+    const droopArms = (1 - power) * 0.15;
+    this.armRight.rotation.set(armX, 0, damp(this.armRight.rotation.z, rightZ - droopArms, 10, dt));
+    this.armLeft.rotation.set(armX, 0, damp(this.armLeft.rotation.z, leftZ + droopArms, 10, dt));
+  }
+
+  /** World position just above the antenna, for the speech bubble. */
+  headTop(out: Vector3) {
+    return this.head.localToWorld(out.set(0, 0.8, 0));
+  }
+
+  dispose() {
+    disposeTree(this.root);
+  }
+}

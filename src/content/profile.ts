@@ -1,0 +1,58 @@
+// Facts that are the same in every language.
+
+export const siteUrl = "https://saovisal.me";
+
+export const profile = {
+  email: "saovisal12192005@gmail.com",
+  phoneDisplay: "+855 96 664 3834",
+  phoneHref: "tel:+855966643834",
+  github: "https://github.com/salxz696969",
+  githubHandle: "salxz696969",
+  linkedin: "https://www.linkedin.com/in/sao-visal-7145b7339/",
+  linkedinHandle: "sao-visal",
+  cvPath: "/Sao_Visal_CV.pdf",
+  tuiUrl: "https://portfolio-tui.saovisal.me",
+  facePath: "/face.webp",
+} as const;
+
+export type SocialId = "github" | "linkedin" | "email" | "phone";
+
+export interface SocialLink {
+  id: SocialId;
+  icon: string;
+  href: string;
+  /** Short text shown next to the icon. */
+  handle: string;
+  external: boolean;
+}
+
+export const socialLinks: SocialLink[] = [
+  {
+    id: "github",
+    icon: "github",
+    href: profile.github,
+    handle: profile.githubHandle,
+    external: true,
+  },
+  {
+    id: "linkedin",
+    icon: "linkedin",
+    href: profile.linkedin,
+    handle: profile.linkedinHandle,
+    external: true,
+  },
+  {
+    id: "email",
+    icon: "mail",
+    href: `mailto:${profile.email}`,
+    handle: profile.email,
+    external: false,
+  },
+  {
+    id: "phone",
+    icon: "phone",
+    href: profile.phoneHref,
+    handle: profile.phoneDisplay,
+    external: false,
+  },
+];

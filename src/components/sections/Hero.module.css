@@ -1,0 +1,153 @@
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-block: calc(var(--nav-h) + 40px) 120px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  align-items: center;
+  gap: 40px;
+}
+
+.kicker {
+  margin-bottom: 18px;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.95rem;
+}
+
+.title {
+  font-size: clamp(2.7rem, 6.4vw, 5.2rem);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  letter-spacing: calc(var(--tracking-tight) * 1.5);
+}
+
+:global(html[data-locale="km"]) .title {
+  font-size: clamp(2.2rem, 5.2vw, 4.2rem);
+}
+
+.role {
+  display: block;
+  margin-top: 0.22em;
+  color: var(--muted);
+  font-size: 0.52em;
+  font-weight: 300;
+  letter-spacing: var(--tracking-tight);
+}
+
+.lead {
+  max-width: 34em;
+  margin-top: 26px;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.35vw, 1.13rem);
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 34px;
+}
+
+.quick {
+  margin-top: 30px;
+}
+
+.anchor {
+  position: relative;
+  height: min(62vh, 560px);
+}
+
+.fallbackFace {
+  display: none;
+}
+
+/* Without the 3D tour, show the face in a robot-style screen instead. */
+:global(html:not([data-tour="on"])) .fallbackFace {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(80%, 340px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  transform: translate(-50%, -50%);
+  border: 10px solid #eef4ff;
+  border-radius: 32%;
+  background: radial-gradient(circle at 50% 40%, #0d4a7a, #021230 70%);
+  box-shadow: 0 30px 80px -30px rgba(0, 199, 255, 0.6);
+}
+
+.scrollHint {
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transform: translateX(-50%);
+  color: var(--muted-2);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.scrollHint:hover {
+  color: var(--accent);
+}
+
+.mouse {
+  display: flex;
+  justify-content: center;
+  width: 20px;
+  height: 31px;
+  padding-top: 6px;
+  border: 1.5px solid currentColor;
+  border-radius: 11px;
+}
+
+.mouse span {
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: wheel 1.8s ease-in-out infinite;
+}
+
+@keyframes wheel {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  70% {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    align-items: flex-start;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .anchor {
+    order: -1;
+    height: 30vh;
+  }
+}

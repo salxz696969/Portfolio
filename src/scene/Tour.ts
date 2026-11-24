@@ -1,0 +1,668 @@
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+import { Euler, Quaternion, Vector3 } from "three";
+import { Car } from "./Car";
+import { distanceAt, currentStop, legProgress, planDrive, type DrivePlan } from "./drivePath";
+import {
+  arc,
+  clamp,
+  damp,
+  easeInOutCubic,
+  easeOutCubic,
+  lerp,
+  locate,
+  progressBetween,
+  smoothstep,
+} from "./math";
+import { Ring, type RingGroup, type SceneFonts } from "./Ring";
+import { Road, SIGN_SPACING } from "./Road";
+import { Robot, ROBOT_CENTER_Y, ROBOT_HEIGHT } from "./Robot";
+import { Stage, type ScreenPoint } from "./Stage";
+
+gsap.registerPlugin(ScrollTrigger);
+
+export interface RobotLines {
+  greeting: string;
+  tour: string;
+  about: string;
+  stack: string;
+  experience: string;
+  contact: string;
+}
+
+export interface TourCopy {
+  robot: RobotLines;
+  stack: RingGroup[];
+}
+
+export interface TourOptions {
+  /** Element the WebGL canvas is created in (fixed, full viewport). */
+  container: HTMLElement;
+  /** Speech bubble that follows the robot's head. */
+  bubble: HTMLElement;
+  /** Backdrop faded in behind the road. */
+  space: HTMLElement;
+  copy: TourCopy;
+  faceUrl: string;
+}
+
+/** Where the robot is at each step of the tour, in scroll order. */
+const STATIONS = ["hero", "about", "ringIn", "ringOut", "carIn", "carOut", "contact"] as const;
+type Station = (typeof STATIONS)[number];
+
+const ROBOT_DISTANCE = 10;
+const RING_DISTANCE = 13;
+const ROAD_Y = -2;
+const CAR_Z = 0;
+const CAR_SCALE = 1.25;
+const SEATED_SCALE = 0.56 * CAR_SCALE;
+const LOOK_AHEAD = 4.5;
+/** Robot size relative to the ring it stands on. */
+const RING_ROBOT_SCALE = 0.55;
+/** Yaw per station: the robot turns slightly towards the text beside it. */
+const STATION_YAW: Partial<Record<Station, number>> = { hero: -0.32, about: 0.32, contact: 0.3 };
+
+interface Pose {
+  position: Vector3;
+  quaternion: Quaternion;
+  scale: number;
+}
+
+interface AnchorBox {
+  /** Centre in document coordinates. */
+  x: number;
+  y: number;
+  height: number;
+}
+
+const newPose = (): Pose => ({ position: new Vector3(), quaternion: new Quaternion(), scale: 1 });
+
+function required<T extends Element>(selector: string, root: ParentNode = document): T {
+  const element = root.querySelector<T>(selector);
+  if (!element) throw new Error(`Tour: missing element ${selector}`);
+  return element;
+}
+
+function cssFont(variable: string, fallback: string) {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
+  return value ? `${value}, ${fallback}` : fallback;
+}
+
+/**
+ * Runs the scroll-driven robot tour: owns smooth scrolling, the two pinned
+ * sections (tech stack, experience), the 3D stage and the DOM overlays that
+ * follow it. Everything is undone by `destroy()`.
+ */
+export class Tour {
+  private readonly stage: Stage;
+  private readonly robot: Robot;
+  private readonly ring: Ring;
+  private readonly road: Road;
+  private readonly car: Car;
+  private readonly plan: DrivePlan;
+  private readonly copy: TourCopy;
+  private readonly reducedMotion: boolean;
+
+  private readonly dom: {
+    nav: HTMLElement;
+    about: HTMLElement;
+    stack: HTMLElement;
+    experience: HTMLElement;
+    contact: HTMLElement;
+    anchors: Record<"hero" | "about" | "contact" | "ring", HTMLElement>;
+    steps: HTMLElement[];
+    cards: HTMLElement[];
+    progress: HTMLElement[];
+    bubble: HTMLElement;
+    bubbleText: HTMLElement;
+    space: HTMLElement;
+  };
+
+  private readonly lenis: Lenis | null;
+  private readonly stackTrigger: ScrollTrigger;
+  private readonly driveTrigger: ScrollTrigger;
+  private readonly intro: gsap.core.Timeline;
+  private readonly introState = { fly: 1, land: 0, power: 1, wave: 0, active: false, message: "" };
+
+  private stations: Record<Station, number> = {
+    hero: 0, about: 1, ringIn: 2, ringOut: 3, carIn: 4, carOut: 5, contact: 6,
+  };
+  private anchorBoxes: Record<"hero" | "about" | "contact", AnchorBox> = {
+    hero: { x: 0, y: 0, height: 1 },
+    about: { x: 0, y: 0, height: 1 },
+    contact: { x: 0, y: 0, height: 1 },
+  };
+  private cardSizes: { width: number; height: number }[] = [];
+  private navHeight = 76;
+
+  // Smoothed state carried between frames.
+  private first = true;
+  private ringAngle = 0;
+  private ringSpin = 0;
+  private distance = 0;
+  private carSpeed = 0;
+  private carLead = 0;
+  private waveNow = 0;
+  private bubbleMessage = "";
+  private readonly robotVelocity = new Vector3();
+  private readonly smoothPose = newPose();
+
+  // Scratch objects, reused every frame.
+  private readonly poseA = newPose();
+  private readonly poseB = newPose();
+  private readonly target = newPose();
+  private readonly v1 = new Vector3();
+  private readonly v2 = new Vector3();
+  private readonly q1 = new Quaternion();
+  private readonly q2 = new Quaternion();
+  private readonly e1 = new Euler();
+  private readonly point: ScreenPoint = { x: 0, y: 0, visible: false };
+
+  private destroyed = false;
+
+  constructor(options: TourOptions) {
+    this.copy = options.copy;
+    this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // DOM first: fail before touching WebGL or scrolling if the page is incomplete.
+    this.dom = {
+      nav: required("[data-tour-nav]"),
+      about: required("#about"),
+      stack: required("#stack"),
+      experience: required("#experience"),
+      contact: required("#contact"),
+      anchors: {
+        hero: required('[data-tour-anchor="hero"]'),
+        about: required('[data-tour-anchor="about"]'),
+        contact: required('[data-tour-anchor="contact"]'),
+        ring: required('[data-tour-anchor="ring"]'),
+      },
+      steps: [...document.querySelectorAll<HTMLElement>("[data-tour-step]")],
+      cards: [...document.querySelectorAll<HTMLElement>("[data-tour-card]")],
+      progress: [...document.querySelectorAll<HTMLElement>("[data-tour-progress-item]")],
+      bubble: options.bubble,
+      bubbleText: required("[data-tour-bubble-text]", options.bubble),
+      space: options.space,
+    };
+
+    const fonts: SceneFonts = {
+      sans: cssFont("--font-sans", "sans-serif") + (document.documentElement.lang.startsWith("km") ? `, ${cssFont("--font-khmer", "sans-serif")}` : ""),
+      mono: cssFont("--font-mono", "monospace"),
+    };
+
+    this.stage = new Stage(options.container);
+    this.robot = new Robot(options.faceUrl, fonts.mono);
+    this.ring = new Ring(options.copy.stack, fonts);
+    this.road = new Road(this.dom.cards.length, fonts.mono);
+    this.car = new Car();
+    this.car.group.scale.setScalar(CAR_SCALE);
+    this.plan = planDrive({
+      count: this.dom.cards.length,
+      spacing: SIGN_SPACING,
+      carZ: CAR_Z,
+      lookAhead: LOOK_AHEAD,
+    });
+
+    this.stage.camera.add(this.robot.root, this.ring.group);
+    this.road.group.position.y = ROAD_Y;
+    this.stage.scene.add(this.road.group, this.car.group);
+    this.road.setPresence(0);
+    this.car.group.visible = false;
+
+    // Smooth scrolling. Skipped for reduced motion, where native scrolling is kinder.
+    this.lenis = this.reducedMotion ? null : new Lenis({ anchors: true, lerp: 0.1 });
+    if (this.lenis) {
+      this.lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add(this.lenisFrame);
+      gsap.ticker.lagSmoothing(0);
+    }
+
+    const vh = () => window.innerHeight;
+    this.stackTrigger = ScrollTrigger.create({
+      trigger: this.dom.stack,
+      start: "top top",
+      end: () => `+=${vh() * (this.ring.count - 1) * 0.8}`,
+      pin: true,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+    });
+    this.driveTrigger = ScrollTrigger.create({
+      trigger: this.dom.experience,
+      start: "top top",
+      end: () => `+=${vh() * (this.dom.cards.length + 1) * 0.9}`,
+      pin: true,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+    });
+    ScrollTrigger.addEventListener("refresh", this.measure);
+    ScrollTrigger.refresh();
+
+    this.intro = this.buildIntro();
+
+    window.addEventListener("resize", this.onResize);
+    gsap.ticker.add(this.frame);
+
+    // Repaint canvas text once the web fonts are in.
+    void Promise.all([
+      document.fonts.load(`700 40px ${fonts.sans}`),
+      document.fonts.load(`500 30px ${fonts.mono}`),
+    ])
+      .catch(() => undefined)
+      .then(() => {
+        if (!this.destroyed) this.ring.redraw();
+      });
+  }
+
+  destroy() {
+    this.destroyed = true;
+    gsap.ticker.remove(this.frame);
+    gsap.ticker.remove(this.lenisFrame);
+    gsap.ticker.lagSmoothing(500, 33);
+    window.removeEventListener("resize", this.onResize);
+    ScrollTrigger.removeEventListener("refresh", this.measure);
+    this.intro.kill();
+    this.stackTrigger.kill();
+    this.driveTrigger.kill();
+    this.lenis?.destroy();
+
+    for (const element of [...this.dom.cards, this.dom.bubble, this.dom.space]) {
+      element.removeAttribute("style");
+    }
+    for (const element of [...this.dom.steps, ...this.dom.progress]) {
+      element.removeAttribute("data-active");
+    }
+
+    this.robot.dispose();
+    this.ring.dispose();
+    this.road.dispose();
+    this.car.dispose();
+    this.stage.dispose();
+  }
+
+  // ── Setup ────────────────────────────────────────────────
+
+  private readonly lenisFrame = (time: number) => {
+    this.lenis?.raf(time * 1000);
+  };
+
+  private readonly onResize = () => {
+    this.stage.resize();
+  };
+
+  /** Re-reads layout after ScrollTrigger has (re)computed the pins. */
+  private readonly measure = () => {
+    const scroll = window.scrollY;
+    const docTop = (element: Element) => element.getBoundingClientRect().top + scroll;
+    const box = (element: HTMLElement): AnchorBox => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + scroll + rect.height / 2, height: rect.height };
+    };
+
+    const maxScroll = ScrollTrigger.maxScroll(window);
+    this.stations = {
+      hero: 0,
+      about: docTop(this.dom.about),
+      ringIn: this.stackTrigger.start,
+      ringOut: this.stackTrigger.end,
+      carIn: this.driveTrigger.start,
+      carOut: this.driveTrigger.end,
+      contact: Math.min(docTop(this.dom.contact), maxScroll),
+    };
+    this.anchorBoxes = {
+      hero: box(this.dom.anchors.hero),
+      about: box(this.dom.anchors.about),
+      contact: box(this.dom.anchors.contact),
+    };
+    this.cardSizes = this.dom.cards.map((card) => ({
+      width: card.offsetWidth,
+      height: card.offsetHeight,
+    }));
+    this.navHeight = this.dom.nav.offsetHeight;
+  };
+
+  /** Fly in, land, shut down, reboot (the face boots up), then wave hello. */
+  private buildIntro() {
+    const state = this.introState;
+    const screen = this.robot.screen;
+    const lines = this.copy.robot;
+    const startAtTop = window.scrollY < window.innerHeight * 0.3;
+
+    if (this.reducedMotion || !startAtTop) {
+      screen.setMode("face");
+      state.message = "";
+      return gsap.timeline();
+    }
+
+    state.fly = 0;
+    state.active = true;
+    screen.setMode("off");
+    const timeline = gsap.timeline({ delay: 0.35 });
+    timeline
+      .to(state, { fly: 1, duration: 1.8, ease: "power3.out" })
+      .to(state, { land: 1, duration: 0.45, ease: "power1.inOut" }, ">-0.15")
+      .to(state, { power: 0, duration: 0.4, ease: "power2.in" })
+      .add(() => screen.kick(0.4))
+      .to(state, { power: 1, duration: 0.7, ease: "steps(7)" }, "+=0.5")
+      .add(() => screen.setMode("boot"), "<0.2")
+      .add(() => {
+        state.message = lines.greeting;
+      }, "+=2.9")
+      .to(state, { wave: 1, duration: 0.3 }, "<")
+      .add(() => {
+        state.message = lines.tour;
+      }, "+=1.8")
+      .to(state, { wave: 0, duration: 0.4 }, "+=0.6")
+      .to({}, { duration: 2.2 });
+
+    // Scrolling during the intro fast-forwards it.
+    const skip = () => {
+      if (window.scrollY > 40) {
+        timeline.timeScale(6);
+        window.removeEventListener("scroll", skip);
+      }
+    };
+    window.addEventListener("scroll", skip, { passive: true });
+    timeline.eventCallback("onComplete", () => {
+      window.removeEventListener("scroll", skip);
+      state.active = false;
+      state.message = "";
+    });
+    return timeline;
+  }
+
+  // ── Per frame ────────────────────────────────────────────
+
+  private readonly frame = (time: number, deltaMs: number) => {
+    if (this.destroyed) return;
+    const dt = Math.min(deltaMs / 1000, 1 / 20);
+    const scroll = this.lenis ? this.lenis.scroll : window.scrollY;
+    const vh = this.stage.height;
+    const s = this.stations;
+
+    // How far into the road "space" we are (0 outside, 1 while driving).
+    const enter = progressBetween(s.carIn - vh, s.carIn, scroll);
+    const leave = 1 - progressBetween(s.carOut, s.carOut + vh, scroll);
+    const presence = Math.min(enter, leave);
+    const leaving = scroll > s.carOut;
+
+    this.updateCamera(presence);
+    this.updateRing(dt);
+    this.updateDrive(dt, time, presence, enter, leaving);
+    const segment = locate(STATIONS.map((id) => s[id]), scroll);
+    this.updateRobot(dt, time, segment.index, segment.t);
+
+    this.stage.scene.updateMatrixWorld();
+    this.updateCards(presence);
+    this.updateBubble(segment.index, segment.t);
+    this.stage.render();
+  };
+
+  private updateCamera(presence: number) {
+    const k = smoothstep(0, 1, presence);
+    const camera = this.stage.camera;
+    camera.position.y = 1.0 * k;
+    camera.rotation.x = -0.12 * k;
+    camera.updateMatrixWorld();
+
+    const space = this.dom.space.style;
+    space.opacity = presence.toFixed(3);
+    space.visibility = presence > 0.001 ? "visible" : "hidden";
+  }
+
+  private updateRing(dt: number) {
+    const progress = this.stackTrigger.progress;
+    const target = progress * (this.ring.count - 1) * this.ring.step;
+    const previous = this.ringAngle;
+    this.ringAngle = damp(this.ringAngle, target, 7, dt);
+    this.ringSpin = damp(this.ringSpin, dt > 0 ? (this.ringAngle - previous) / dt : 0, 10, dt);
+    this.ring.setAngle(this.ringAngle);
+
+    // Glue the ring to its placeholder in the stack section.
+    const rect = this.dom.anchors.ring.getBoundingClientRect();
+    const group = this.ring.group;
+    group.visible = rect.bottom > -80 && rect.top < this.stage.height + 80;
+    this.stage.screenToCamera(rect.left + rect.width / 2, rect.top + rect.height / 2, RING_DISTANCE, group.position);
+    const unitsPerPx = this.stage.unitsPerPixel(RING_DISTANCE);
+    const byWidth = (rect.width * unitsPerPx * 0.92) / (2 * Ring.radius);
+    const byHeight = (rect.height * unitsPerPx) / (Ring.height + 2 * Ring.radius * Math.sin(0.24) + 0.4);
+    group.scale.setScalar(Math.max(0.2, Math.min(byWidth, byHeight)));
+    group.updateMatrix();
+
+    const active = Math.round(progress * (this.ring.count - 1));
+    this.dom.steps.forEach((step, i) => step.toggleAttribute("data-active", i === active));
+  }
+
+  private updateDrive(dt: number, time: number, presence: number, enter: number, leaving: boolean) {
+    const distance = distanceAt(this.plan, this.driveTrigger.progress);
+    const rawSpeed = dt > 0 ? (distance - this.distance) / dt : 0;
+    this.distance = distance;
+    this.carSpeed = damp(this.carSpeed, rawSpeed, 6, dt);
+
+    this.road.setOffset(distance);
+    this.road.setPresence(presence);
+
+    // The car surges ahead (into the screen) when you scroll fast, then drifts back.
+    this.carLead = damp(this.carLead, -clamp(this.carSpeed * 0.25, 0, 4), 2.2, dt);
+    const arriving = (1 - easeOutCubic(enter)) * 18;
+    const departing = leaving ? (1 - presence) ** 2 * -48 : 0;
+    this.car.group.position.set(0, ROAD_Y, CAR_Z + this.carLead + arriving + departing);
+    this.car.group.visible = presence > 0.001;
+    this.car.update(dt, Math.max(this.carSpeed, leaving ? (1 - presence) * 30 : 0, enter < 1 ? 8 : 0), time);
+
+    const legs = legProgress(this.plan, distance);
+    const stop = currentStop(this.plan, distance);
+    this.dom.progress.forEach((item, i) => {
+      item.toggleAttribute("data-active", i === stop);
+      const fill = item.querySelector<HTMLElement>("i");
+      if (fill) fill.style.transform = `scaleX(${legs[i]!.toFixed(3)})`;
+    });
+  }
+
+  private updateRobot(dt: number, time: number, index: number, t: number) {
+    const from = STATIONS[index]!;
+    const to = STATIONS[index + 1]!;
+    this.pose(from, this.poseA);
+    this.pose(to, this.poseB);
+
+    const e = easeInOutCubic(t);
+    const target = this.target;
+    target.position.lerpVectors(this.poseA.position, this.poseB.position, e);
+    target.quaternion.slerpQuaternions(this.poseA.quaternion, this.poseB.quaternion, e);
+    target.scale = lerp(this.poseA.scale, this.poseB.scale, e);
+
+    // Tricks between stops: a loop, a flip, a spin into the car, a roll out of it.
+    const flair = this.reducedMotion ? 0 : 1;
+    const w = arc(t) * flair;
+    const sc = target.scale;
+    let pitch = 0;
+    let yaw = 0;
+    let roll = 0;
+    const turn = (a: number, b: number) => Math.PI * 2 * easeInOutCubic(smoothstep(a, b, t)) * flair;
+    switch (index) {
+      case 0:
+        target.position.x += -Math.sin(Math.PI * 2 * t) * 0.9 * sc * flair;
+        target.position.y += (1 - Math.cos(Math.PI * 2 * t)) * 0.55 * sc * flair;
+        roll = turn(0.1, 0.9);
+        break;
+      case 1:
+        target.position.y += w * 1.0 * sc;
+        pitch = turn(0.15, 0.85);
+        break;
+      case 3:
+        target.position.y += w * 0.9 * sc;
+        yaw = turn(0.05, 0.75);
+        break;
+      case 5:
+        target.position.y += w * 1.2 * sc;
+        roll = -turn(0.2, 0.9);
+        break;
+    }
+
+    // Intro: fly in from the far top-right, bank, land with a small dip.
+    const intro = this.introState;
+    const away = 1 - intro.fly;
+    target.position.x += 6 * away;
+    target.position.y += 4.5 * away + arc(intro.fly) * 0.6 * sc - arc(intro.land) * 0.22 * sc;
+    target.position.z += -7 * away;
+    roll += away * 0.9;
+    yaw -= away * 0.8;
+
+    this.q1.setFromEuler(this.e1.set(pitch, yaw, roll));
+    target.quaternion.multiply(this.q1);
+
+    // Follow the target smoothly; snap on the first frame.
+    const smooth = this.smoothPose;
+    const before = this.v1.copy(smooth.position);
+    if (this.first) {
+      smooth.position.copy(target.position);
+      smooth.quaternion.copy(target.quaternion);
+      smooth.scale = target.scale;
+      this.first = false;
+    } else {
+      const alpha = 1 - Math.exp(-11 * dt);
+      smooth.position.lerp(target.position, alpha);
+      smooth.quaternion.slerp(target.quaternion, alpha);
+      smooth.scale = damp(smooth.scale, target.scale, 11, dt);
+    }
+    if (dt > 0) this.robotVelocity.subVectors(smooth.position, before).divideScalar(dt);
+
+    // Lean into the direction of travel.
+    const lean = this.q1.setFromEuler(
+      this.e1.set(
+        clamp(this.robotVelocity.y * 0.03, -0.35, 0.35),
+        0,
+        clamp(-this.robotVelocity.x * 0.07, -0.55, 0.55),
+      ),
+    );
+    const root = this.robot.root;
+    root.position.copy(smooth.position);
+    root.quaternion.copy(smooth.quaternion).multiply(lean);
+    root.scale.setScalar(smooth.scale);
+
+    // Body language.
+    const robot = this.robot;
+    robot.seated = index === 3 ? smoothstep(0.78, 1, t) : index === 4 ? 1 : index === 5 ? 1 - smoothstep(0, 0.22, t) : 0;
+    robot.present = index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0;
+    const transit = index === 0 || index === 1 || index === 3 || index === 5 ? arc(t) : 0;
+    const speed = this.robotVelocity.length();
+    robot.thrust = intro.active && intro.fly < 1 ? 1 : 0.42 + 0.58 * transit + Math.min(0.35, speed * 0.04);
+    robot.power = intro.power;
+
+    const atHero = index === 0 && t < 0.02 && !intro.active;
+    const atContact = index === 5 && t > 0.97;
+    const greet = (atHero || atContact) && time % 7 < 2.2 ? 1 : 0;
+    this.waveNow = damp(this.waveNow, Math.max(greet, intro.wave), 6, dt);
+    robot.wave = this.waveNow;
+    robot.headYaw = robot.seated > 0.9 && Math.abs(this.carSpeed) < 1.5 ? Math.PI : 0;
+    robot.update(dt, time);
+  }
+
+  /** Target pose of the robot at a station, in camera space. */
+  private pose(station: Station, out: Pose) {
+    switch (station) {
+      case "hero":
+      case "about":
+      case "contact": {
+        const box = this.anchorBoxes[station];
+        const screenY = box.y - this.stations[station];
+        out.scale = clamp(
+          (box.height * this.stage.unitsPerPixel(ROBOT_DISTANCE) * 0.8) / ROBOT_HEIGHT,
+          0.42,
+          1.3,
+        );
+        this.stage.screenToCamera(box.x, screenY, ROBOT_DISTANCE, out.position);
+        out.position.y -= ROBOT_CENTER_Y * out.scale;
+        out.quaternion.setFromEuler(this.e1.set(0, STATION_YAW[station] ?? 0, 0));
+        return;
+      }
+      case "ringIn":
+      case "ringOut": {
+        const ringScale = this.ring.group.scale.x;
+        out.scale = ringScale * RING_ROBOT_SCALE;
+        this.ring.topFront(out.position, 0.95 * RING_ROBOT_SCALE);
+        // Spinning the ring makes the robot dash right (or left when scrolling back).
+        out.position.x += clamp(this.ringSpin * 0.8, -1.2, 1.6) * ringScale;
+        out.quaternion.setFromEuler(this.e1.set(0, clamp(this.ringSpin * 0.5, -0.7, 0.7), 0));
+        return;
+      }
+      case "carIn":
+      case "carOut": {
+        const camera = this.stage.camera;
+        this.car.seat.getWorldPosition(out.position);
+        camera.worldToLocal(out.position);
+        this.car.seat.getWorldQuaternion(out.quaternion);
+        out.quaternion.premultiply(this.q2.copy(camera.quaternion).invert());
+        out.scale = SEATED_SCALE;
+        return;
+      }
+    }
+  }
+
+  private updateCards(presence: number) {
+    const { width, height } = this.stage;
+    const mobile = width < 760;
+    const sectionTop = this.dom.experience.getBoundingClientRect().top;
+    const carZ = this.car.group.position.z;
+    const shown = smoothstep(0.65, 1, presence);
+
+    this.dom.cards.forEach((card, i) => {
+      const size = this.cardSizes[i] ?? { width: 340, height: 240 };
+      const rel = this.road.signZ(i) - carZ;
+      const opacity = smoothstep(-24, -10, rel) * (1 - smoothstep(-1, 2.5, rel)) * shown;
+
+      card.style.opacity = opacity.toFixed(3);
+      card.style.visibility = opacity > 0.01 ? "visible" : "hidden";
+      card.toggleAttribute("data-live", opacity > 0.6);
+      if (opacity <= 0.01) return;
+
+      let x: number;
+      let y: number;
+      let scale = 1;
+      if (mobile) {
+        x = width / 2;
+        y = this.navHeight + 90 + size.height;
+      } else {
+        this.road.signAnchor(i, this.v2);
+        this.stage.worldToScreen(this.v2, this.point);
+        const distance = this.stage.camera.position.distanceTo(this.v2);
+        scale = clamp(13 / distance, 0.6, 1.05);
+        const halfW = (size.width * scale) / 2;
+        x = clamp(this.point.x, halfW + 16, width - halfW - 16);
+        y = clamp(this.point.y, this.navHeight + 70 + size.height * scale, height - 120);
+      }
+      card.style.transform = `translate3d(${x.toFixed(1)}px, ${(y - sectionTop).toFixed(1)}px, 0) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
+    });
+  }
+
+  private updateBubble(index: number, t: number) {
+    const lines = this.copy.robot;
+    const drive = this.driveTrigger.progress;
+    const stack = this.stackTrigger.progress;
+    let message = "";
+    if (this.introState.active) message = this.introState.message;
+    else if (index === 0 && t < 0.03) message = lines.tour;
+    else if ((index === 0 && t > 0.93) || (index === 1 && t < 0.05)) message = lines.about;
+    else if ((index === 1 && t > 0.98) || (index === 2 && stack < 0.2)) message = lines.stack;
+    else if ((index === 3 && t > 0.98) || (index === 4 && drive < 0.06)) message = lines.experience;
+    else if (index === 5 && t > 0.92) message = lines.contact;
+
+    const bubble = this.dom.bubble;
+    if (message !== this.bubbleMessage) {
+      this.bubbleMessage = message;
+      if (message) this.dom.bubbleText.textContent = message;
+      bubble.toggleAttribute("data-visible", Boolean(message));
+    }
+    if (!message) return;
+
+    this.robot.headTop(this.v2);
+    this.stage.worldToScreen(this.v2, this.point);
+    if (!this.point.visible) return;
+    const { width } = this.stage;
+    const left = this.point.x > width * 0.6;
+    bubble.toggleAttribute("data-left", left);
+    const x = clamp(this.point.x + (left ? -14 : 14), 12, width - 12);
+    const y = Math.max(this.navHeight + 8, this.point.y);
+    bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(${left ? "-100%" : "0"}, -100%)`;
+  }
+}
