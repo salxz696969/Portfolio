@@ -1,26 +1,30 @@
 import type { ReactNode } from "react";
 import { khmer, mono, sans } from "@/app/fonts";
-import { localeTag, type Locale } from "@/i18n";
+import { defaultLocale, LOCALE_STORAGE_KEY, localeTag } from "@/i18n";
 import "@/styles/globals.css";
 
-// Runs before first paint: turns the tour layout on when WebGL is likely to work,
-// so the pinned sections don't jump once the scene loads. The scene sets
-// data-tour="off" itself if it fails to start.
-const tourFlag = `(function(){try{var c=document.createElement("canvas");if(c.getContext("webgl2")||c.getContext("webgl"))document.documentElement.dataset.tour="on"}catch(e){}})();`;
+// Runs before first paint:
+// - turns the tour layout on when WebGL is likely to work, so the pinned
+//   sections don't jump once the scene loads (the scene sets data-tour="off"
+//   itself if it fails to start);
+// - when the visitor prefers Khmer (same rule as preferredLocale()), hides the
+//   text until React has switched it, so English doesn't flash. LocaleProvider
+//   un-hides it; the timeout is only a safety net if the app never hydrates.
+const bootScript = `(function(){var d=document.documentElement;try{var c=document.createElement("canvas");if(c.getContext("webgl2")||c.getContext("webgl"))d.dataset.tour="on"}catch(e){}try{var l=localStorage.getItem(${JSON.stringify(LOCALE_STORAGE_KEY)});if(l!=="en"&&l!=="km")l=/^km\\b/i.test(navigator.language||"")?"km":"en";if(l==="km"){d.dataset.localePending="km";setTimeout(function(){delete d.dataset.localePending},6000)}}catch(e){}})();`;
 
-/** The <html> shell shared by every locale's root layout. */
-export function Document({ locale, children }: { locale: Locale; children: ReactNode }) {
+/** The <html> shell. */
+export function Document({ children }: { children: ReactNode }) {
   return (
     <html
-      lang={localeTag[locale]}
-      data-locale={locale}
+      lang={localeTag[defaultLocale]}
+      data-locale={defaultLocale}
       className={`${sans.variable} ${mono.variable} ${khmer.variable}`}
       suppressHydrationWarning
     >
       <body>
         {/* Must run synchronously before the sections paint, so not next/script
             (which defers inline scripts until Next's runtime loads). */}
-        <script dangerouslySetInnerHTML={{ __html: tourFlag }} />
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         {children}
       </body>
     </html>

@@ -20,7 +20,7 @@ export const km: Dictionary = {
     contact: "ទំនាក់ទំនង",
     cta: "ជជែកគ្នា",
     switchLabel: "EN",
-    switchAria: "Read this page in English",
+    switchAria: "Switch to English",
   },
   social: {
     listLabel: "បណ្តាញសង្គម និងទំនាក់ទំនង",

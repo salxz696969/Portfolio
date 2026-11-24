@@ -2,7 +2,7 @@
 
 My portfolio. A small robot with my face on its screen flies in, reboots, says hello, then guides you through who I am, rides a spinning ring of my tech stack, and drives a car past my experience before landing at the contact form.
 
-**Live:** [saovisal.me](https://saovisal.me) · Khmer: [saovisal.me/km](https://saovisal.me/km) · Terminal version: [portfolio-tui.saovisal.me](https://portfolio-tui.saovisal.me)
+**Live:** [saovisal.me](https://saovisal.me) (English and Khmer, switch with the EN / ខ្មែរ button) · Terminal version: [portfolio-tui.saovisal.me](https://portfolio-tui.saovisal.me)
 
 ## Built with
 
@@ -10,7 +10,7 @@ Next.js 16 (App Router, static export) · TypeScript · three.js · GSAP ScrollT
 
 - The 3D robot, ring, road and car are built in code; no model files.
 - Every section is server-rendered HTML, so the content works without WebGL or JavaScript. The 3D tour loads afterwards and falls back to a plain layout if it can't start.
-- English and Khmer, with `hreflang`, a sitemap and schema.org data.
+- English and Khmer on one page: the switcher changes the text, the robot's speech and the 3D labels in place and remembers the choice.
 
 ## Develop
 

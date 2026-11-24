@@ -20,7 +20,7 @@ export const en: Dictionary = {
     contact: "Contact",
     cta: "Let's talk",
     switchLabel: "ខ្មែរ",
-    switchAria: "Read this page in Khmer",
+    switchAria: "Switch to Khmer",
   },
   social: {
     listLabel: "Social and contact links",

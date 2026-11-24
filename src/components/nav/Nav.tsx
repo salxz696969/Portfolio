@@ -1,18 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { localePath, type Dictionary, type Locale } from "@/i18n";
+import type { Dictionary } from "@/i18n";
+import { useLocale } from "@/i18n/LocaleProvider";
 import styles from "./Nav.module.css";
 
 const SECTIONS = ["about", "stack", "experience", "contact"] as const;
 
-interface NavProps {
-  dict: Dictionary;
-  locale: Locale;
-}
-
-export function Nav({ dict, locale }: NavProps) {
+export function Nav({ dict }: { dict: Dictionary }) {
+  const { locale, setLocale } = useLocale();
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<string | null>(null);
 
@@ -41,7 +37,7 @@ export function Nav({ dict, locale }: NavProps) {
     };
   }, []);
 
-  const other: Locale = locale === "en" ? "km" : "en";
+  const other = locale === "en" ? "km" : "en";
 
   return (
     <header className={styles.nav} data-scrolled={scrolled || undefined} data-tour-nav>
@@ -60,15 +56,15 @@ export function Nav({ dict, locale }: NavProps) {
         </ul>
       </nav>
       <div className={styles.actions}>
-        <Link
+        <button
+          type="button"
           className={styles.lang}
-          href={localePath[other]}
-          hrefLang={other}
           lang={other}
           aria-label={dict.nav.switchAria}
+          onClick={() => setLocale(other)}
         >
           {dict.nav.switchLabel}
-        </Link>
+        </button>
         <a className="btn btn-small btn-primary" href="#contact">
           {dict.nav.cta}
         </a>

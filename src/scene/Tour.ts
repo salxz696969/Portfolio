@@ -84,10 +84,24 @@ function required<T extends Element>(selector: string, root: ParentNode = docume
   return element;
 }
 
-function cssFont(variable: string, fallback: string) {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
-  return value ? `${value}, ${fallback}` : fallback;
+/**
+ * Canvas font stacks built from the next/font CSS variables. Kantumruy Pro
+ * follows the Latin font so Khmer characters fall through to it.
+ */
+function sceneFonts(): SceneFonts {
+  const style = getComputedStyle(document.documentElement);
+  const stack = (...parts: string[]) =>
+    parts
+      .map((part) => (part.startsWith("--") ? style.getPropertyValue(part).trim() : part))
+      .filter(Boolean)
+      .join(", ");
+  return {
+    sans: stack("--font-sans", "--font-khmer", "sans-serif"),
+    mono: stack("--font-mono", "--font-khmer", "monospace"),
+  };
 }
+
+type LineKey = keyof RobotLines;
 
 /**
  * Runs the scroll-driven robot tour: owns smooth scrolling, the two pinned
@@ -101,8 +115,9 @@ export class Tour {
   private readonly road: Road;
   private readonly car: Car;
   private readonly plan: DrivePlan;
-  private readonly copy: TourCopy;
+  private readonly fonts: SceneFonts;
   private readonly reducedMotion: boolean;
+  private copy: TourCopy;
 
   private readonly dom: {
     nav: HTMLElement;
@@ -123,7 +138,16 @@ export class Tour {
   private readonly stackTrigger: ScrollTrigger;
   private readonly driveTrigger: ScrollTrigger;
   private readonly intro: gsap.core.Timeline;
-  private readonly introState = { fly: 1, land: 0, power: 1, wave: 0, active: false, message: "" };
+  private readonly introState = {
+    fly: 1,
+    land: 0,
+    power: 1,
+    wave: 0,
+    active: false,
+    /** Which robot line the intro is showing; looked up live so a language switch applies. */
+    line: null as LineKey | null,
+  };
+  private removeIntroSkip: () => void = () => undefined;
 
   private stations: Record<Station, number> = {
     hero: 0,
@@ -195,14 +219,8 @@ export class Tour {
       space: options.space,
     };
 
-    const fonts: SceneFonts = {
-      sans:
-        cssFont("--font-sans", "sans-serif") +
-        (document.documentElement.lang.startsWith("km")
-          ? `, ${cssFont("--font-khmer", "sans-serif")}`
-          : ""),
-      mono: cssFont("--font-mono", "monospace"),
-    };
+    const fonts = sceneFonts();
+    this.fonts = fonts;
 
     this.stage = new Stage(options.container);
     this.robot = new Robot(options.faceUrl, fonts.mono);
@@ -256,15 +274,19 @@ export class Tour {
     window.addEventListener("resize", this.onResize);
     gsap.ticker.add(this.frame);
 
-    // Repaint canvas text once the web fonts are in.
-    void Promise.all([
-      document.fonts.load(`700 40px ${fonts.sans}`),
-      document.fonts.load(`500 30px ${fonts.mono}`),
-    ])
-      .catch(() => undefined)
-      .then(() => {
-        if (!this.destroyed) this.ring.redraw();
-      });
+    this.redrawWhenFontsLoad();
+  }
+
+  /** Switches the robot's lines and the ring's labels to another language. */
+  setCopy(copy: TourCopy) {
+    if (this.destroyed) return;
+    this.copy = copy;
+    this.ring.setGroups(copy.stack);
+    this.redrawWhenFontsLoad();
+    // Card and section heights change with the language: re-measure once React has painted.
+    requestAnimationFrame(() => {
+      if (!this.destroyed) ScrollTrigger.refresh();
+    });
   }
 
   destroy() {
@@ -274,6 +296,7 @@ export class Tour {
     gsap.ticker.lagSmoothing(500, 33);
     window.removeEventListener("resize", this.onResize);
     ScrollTrigger.removeEventListener("refresh", this.measure);
+    this.removeIntroSkip();
     this.intro.kill();
     this.stackTrigger.kill();
     this.driveTrigger.kill();
@@ -344,12 +367,10 @@ export class Tour {
   private buildIntro() {
     const state = this.introState;
     const screen = this.robot.screen;
-    const lines = this.copy.robot;
     const startAtTop = window.scrollY < window.innerHeight * 0.3;
 
     if (this.reducedMotion || !startAtTop) {
       screen.setMode("face");
-      state.message = "";
       return gsap.timeline();
     }
 
@@ -365,11 +386,11 @@ export class Tour {
       .to(state, { power: 1, duration: 0.7, ease: "steps(7)" }, "+=0.5")
       .add(() => screen.setMode("boot"), "<0.2")
       .add(() => {
-        state.message = lines.greeting;
+        state.line = "greeting";
       }, "+=2.9")
       .to(state, { wave: 1, duration: 0.3 }, "<")
       .add(() => {
-        state.message = lines.tour;
+        state.line = "tour";
       }, "+=1.8")
       .to(state, { wave: 0, duration: 0.4 }, "+=0.6")
       .to({}, { duration: 2.2 });
@@ -378,16 +399,30 @@ export class Tour {
     const skip = () => {
       if (window.scrollY > 40) {
         timeline.timeScale(6);
-        window.removeEventListener("scroll", skip);
+        this.removeIntroSkip();
       }
     };
     window.addEventListener("scroll", skip, { passive: true });
+    this.removeIntroSkip = () => window.removeEventListener("scroll", skip);
     timeline.eventCallback("onComplete", () => {
-      window.removeEventListener("scroll", skip);
+      this.removeIntroSkip();
       state.active = false;
-      state.message = "";
+      state.line = null;
     });
     return timeline;
+  }
+
+  /** Repaints canvas text once the web fonts (including Khmer glyphs) are in. */
+  private redrawWhenFontsLoad() {
+    const sample = this.copy.stack.map((group) => group.title).join(" ");
+    void Promise.all([
+      document.fonts.load(`700 40px ${this.fonts.sans}`, sample),
+      document.fonts.load(`500 30px ${this.fonts.mono}`),
+    ])
+      .catch(() => undefined)
+      .then(() => {
+        if (!this.destroyed) this.ring.redraw();
+      });
   }
 
   // ── Per frame ────────────────────────────────────────────
@@ -688,7 +723,7 @@ export class Tour {
     const drive = this.driveTrigger.progress;
     const stack = this.stackTrigger.progress;
     let message = "";
-    if (this.introState.active) message = this.introState.message;
+    if (this.introState.active) message = this.introState.line ? lines[this.introState.line] : "";
     else if (index === 0 && t < 0.03) message = lines.tour;
     else if ((index === 0 && t > 0.93) || (index === 1 && t < 0.05)) message = lines.about;
     else if ((index === 1 && t > 0.98) || (index === 2 && stack < 0.2)) message = lines.stack;

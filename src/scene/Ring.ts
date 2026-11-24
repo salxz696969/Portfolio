@@ -52,7 +52,7 @@ export class Ring {
   private readonly materials: MeshBasicMaterial[] = [];
 
   constructor(
-    private readonly groups: RingGroup[],
+    private groups: RingGroup[],
     private readonly fonts: SceneFonts,
   ) {
     this.count = groups.length;
@@ -120,6 +120,13 @@ export class Ring {
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -HEIGHT / 2 - 0.3;
     this.group.add(floor);
+  }
+
+  /** New labels (e.g. another language). The number of groups must stay the same. */
+  setGroups(groups: RingGroup[]) {
+    if (groups.length !== this.count) throw new Error("Ring: the number of groups cannot change");
+    this.groups = groups;
+    this.redraw();
   }
 
   /** Repaints the panels, e.g. once web fonts have loaded. */

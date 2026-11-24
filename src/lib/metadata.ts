@@ -1,30 +1,28 @@
 import type { Metadata, Viewport } from "next";
 import { siteUrl } from "@/content/profile";
-import { getDictionary, localePath, localeTag, locales, type Locale } from "@/i18n";
+import { defaultLocale, getDictionary } from "@/i18n";
 
 export const viewport: Viewport = {
   themeColor: "#000a1f",
   colorScheme: "dark",
 };
 
-export function buildMetadata(locale: Locale): Metadata {
-  const dict = getDictionary(locale);
-  const languages = Object.fromEntries(locales.map((l) => [localeTag[l], localePath[l]]));
+/** Page metadata, in the static HTML's language (English). */
+export function buildMetadata(): Metadata {
+  const dict = getDictionary(defaultLocale);
   return {
     metadataBase: new URL(siteUrl),
     title: dict.meta.title,
     description: dict.meta.description,
     authors: [{ name: "Sao Visal", url: siteUrl }],
-    alternates: {
-      canonical: localePath[locale],
-      languages: { ...languages, "x-default": "/" },
-    },
+    alternates: { canonical: "/" },
     openGraph: {
       type: "website",
-      url: localePath[locale],
+      url: "/",
       title: dict.meta.title,
       description: dict.meta.description,
-      locale: localeTag[locale].replace("-", "_"),
+      locale: "en_US",
+      alternateLocale: ["km_KH"],
       siteName: "Sao Visal",
     },
     twitter: {

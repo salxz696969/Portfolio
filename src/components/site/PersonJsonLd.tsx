@@ -1,8 +1,9 @@
 import { profile, siteUrl } from "@/content/profile";
-import type { Dictionary } from "@/i18n";
+import { defaultLocale, getDictionary } from "@/i18n";
 
 /** schema.org Person data for search engines. */
-export function PersonJsonLd({ dict }: { dict: Dictionary }) {
+export function PersonJsonLd() {
+  const dict = getDictionary(defaultLocale);
   const data = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -12,6 +13,7 @@ export function PersonJsonLd({ dict }: { dict: Dictionary }) {
     image: `${siteUrl}${profile.facePath}`,
     jobTitle: dict.person.role,
     email: `mailto:${profile.email}`,
+    knowsLanguage: ["km", "en", "ja"],
     address: { "@type": "PostalAddress", addressLocality: "Phnom Penh", addressCountry: "KH" },
     alumniOf: { "@type": "CollegeOrUniversity", name: "Cambodia Academy of Digital Technology" },
     sameAs: [profile.github, profile.linkedin],
@@ -19,7 +21,7 @@ export function PersonJsonLd({ dict }: { dict: Dictionary }) {
   return (
     <script
       type="application/ld+json"
-      // JSON.stringify output is safe here: the data is static and contains no "</script>".
+      // Static data with no "</script>" in it, so plain JSON is safe here.
       dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
     />
   );

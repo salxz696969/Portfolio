@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # AGENTS.md
 
-Sao Visal's portfolio (saovisal.me): a one-page site where a 3D robot with Visal's face on its screen guides visitors through **greeting → who I am → tech stack → experience → contact**. English at `/`, Khmer at `/km`.
+Sao Visal's portfolio (saovisal.me): a one-page site where a 3D robot with Visal's face on its screen guides visitors through **greeting → who I am → tech stack → experience → contact**. One URL; an EN / ខ្មែរ switcher changes the language in place.
 
 ## Commands
 
@@ -30,19 +30,24 @@ Next.js 16 App Router, static export (`output: "export"`), TypeScript (strict), 
 ## Layout
 
 ```
-src/app/(en)/        root layout + page for /       (one root layout per language,
-src/app/(km)/km/     root layout + page for /km      so <html lang> is right)
-src/app/global-not-found.tsx, sitemap.ts, robots.ts, fonts.ts
-src/components/      server components per section; client: Nav, SocialDock, ContactForm, Tour
+src/app/             layout, page, not-found, sitemap, robots, fonts
+src/components/      one component per section; site/Portfolio.tsx composes them
 src/content/         facts shared by all languages (links, stack, experience stops)
-src/i18n/            Dictionary type + en.ts / km.ts (all wording lives here)
+src/i18n/            Dictionary type, en.ts / km.ts (all wording), LocaleProvider
 src/scene/           the 3D tour engine, framework-free TypeScript
 deploy/              nginx config for the image, VPS scripts and systemd units
 ```
 
+## Languages
+
+- The static HTML is English. `i18n/LocaleProvider.tsx` (client) holds the current language; `useLocale()` gives `{ locale, dict, setLocale }`. `site/Portfolio.tsx` passes `dict` down to the sections, so they re-render on a switch.
+- The choice is saved in `localStorage` (`locale`); with none saved, a Khmer browser gets Khmer (`preferredLocale()` in `i18n/config.ts`). The boot script in `site/Document.tsx` applies the same rule before paint and hides the text (`html[data-locale-pending]`) until the provider has switched it. Keep the two rules in sync.
+- The provider also sets `<html lang>` / `data-locale` (Khmer typography in CSS keys off `html[data-locale="km"]`) and `document.title`.
+- A switch calls `TourHandle.setCopy()`: the robot's lines and the ring's canvas labels change and ScrollTrigger re-measures, without restarting the tour.
+
 ## How the tour works
 
-- `components/tour/Tour.tsx` lazy-loads `src/scene` after hydration and calls `createTour()`. Sections stay server-rendered HTML; the engine only reads layout and sets styles.
+- `components/tour/Tour.tsx` lazy-loads `src/scene` after hydration and calls `createTour()`. Sections are prerendered HTML; the engine only reads layout and sets styles (inline transforms/opacity and `data-active` attributes that React never renders, so the two don't fight).
 - **Contract between React and the engine** (data attributes): `[data-tour-anchor="hero|about|ring|contact"]` placeholders the robot/ring glue to, `#stack` and `#experience` (pinned by ScrollTrigger), `[data-tour-step]`, `[data-tour-card]`, `[data-tour-progress-item]`, `[data-tour-nav]`. Renaming one breaks the tour; `Tour` constructor throws if any is missing.
 - **Progressive enhancement**: an inline script in `components/site/Document.tsx` sets `html[data-tour="on"]` before paint when WebGL exists. Section CSS is the plain layout by default and switches to the pinned/overlay layout under `html[data-tour="on"]`. If the engine fails, it sets `data-tour="off"` and the plain layout shows.
 - **Choreography** (`scene/Tour.ts`): stations `hero → about → ringIn → ringOut → carIn → carOut → contact`, each at a scroll offset measured on every ScrollTrigger refresh. The robot lerps between the two surrounding stations' poses, plus a trick per transition (loop, flip, spin into the car, roll out). Robot and ring are children of the camera (placed in camera space from DOM rects); the road and car are world space.
@@ -56,5 +61,7 @@ Edit text in `src/i18n/dictionaries/{en,km}.ts`; add a stack item in `src/conten
 ## Deployment
 
 GitHub Actions (`.github/workflows/ci-cd.yml`): every push runs typecheck, lint, tests and `next build`; pushes to `main` then SSH to the VPS with a key that is locked to `deploy.sh --github`. `deploy.sh` fetches the commit from GitHub, builds the Docker image (static export served by unprivileged nginx), smoke-tests it on loopback and rolls back on failure.
+
+`deploy.sh`, `ingress-sync.sh` and `compose.yml` run from `/opt/saovisal-portfolio`, not from the release, so after changing anything in `deploy/vps/`, copy it to the server by hand.
 
 The VPS is shared with other production services. The site's container joins the existing reverse proxy's network; `ingress-sync.sh` installs a conf.d vhost into that proxy (checked with `nginx -t`, rolled back on failure) and a timer re-installs it. Server-specific names live only in `/opt/saovisal-portfolio/.env` (see `deploy/vps/env.example`); keep them out of the repo, which is public. Never edit or restart the other stacks' containers from this project.

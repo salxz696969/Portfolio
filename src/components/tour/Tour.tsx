@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { TourCopy } from "@/scene";
+import type { TourCopy, TourHandle } from "@/scene";
 import styles from "./Tour.module.css";
 
 interface TourProps {
@@ -12,12 +12,20 @@ interface TourProps {
 /**
  * Mounts the 3D robot tour after hydration. The scene code (three.js, GSAP,
  * Lenis) is loaded lazily, so the page's HTML and text never wait for it. If
- * the scene can't start, the page switches to its plain layout.
+ * the scene can't start, the page switches to its plain layout. A language
+ * change updates the running tour instead of restarting it.
  */
 export function Tour({ copy, faceUrl }: TourProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const spaceRef = useRef<HTMLDivElement>(null);
+  const handleRef = useRef<TourHandle | null>(null);
+  const copyRef = useRef(copy);
+
+  useEffect(() => {
+    copyRef.current = copy;
+    handleRef.current?.setCopy(copy);
+  }, [copy]);
 
   useEffect(() => {
     const container = stageRef.current;
@@ -27,12 +35,16 @@ export function Tour({ copy, faceUrl }: TourProps) {
     if (document.documentElement.dataset.tour !== "on") return;
 
     let cancelled = false;
-    let handle: { destroy(): void } | undefined;
-
     import("@/scene")
       .then(({ createTour }) => {
         if (cancelled) return;
-        handle = createTour({ container, bubble, space, copy, faceUrl });
+        handleRef.current = createTour({
+          container,
+          bubble,
+          space,
+          copy: copyRef.current,
+          faceUrl,
+        });
       })
       .catch((error: unknown) => {
         console.error("Robot tour could not start; showing the plain page.", error);
@@ -41,9 +53,10 @@ export function Tour({ copy, faceUrl }: TourProps) {
 
     return () => {
       cancelled = true;
-      handle?.destroy();
+      handleRef.current?.destroy();
+      handleRef.current = null;
     };
-  }, [copy, faceUrl]);
+  }, [faceUrl]);
 
   return (
     <>

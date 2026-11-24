@@ -8,10 +8,6 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   reactStrictMode: true,
   poweredByHeader: false,
-  experimental: {
-    // One root layout per language means there is no single layout for a 404 page.
-    globalNotFound: true,
-  },
 };
 
 export default nextConfig;

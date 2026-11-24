@@ -126,6 +126,12 @@ dd {
   border-radius: 6px;
 }
 
+/* A saved Khmer choice is applied right after hydration; hide the English
+   text until then (the robot keeps flying). See Document.tsx. */
+html[data-locale-pending] :is(header, main, footer, aside) {
+  visibility: hidden;
+}
+
 /* ── Utilities ──────────────────────────────────────────── */
 
 .container {
