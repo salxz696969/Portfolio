@@ -9,6 +9,8 @@ interface TourProps {
   faceUrl: string;
   /** Rigged robot model; the scene falls back to its built-in robot without it. */
   modelUrl?: string;
+  /** Car model; the scene falls back to its built-in car without it. */
+  carModelUrl?: string;
   /** What the robot's screen shows once booted. */
   faceStyle?: FaceStyle;
 }
@@ -19,7 +21,7 @@ interface TourProps {
  * the scene can't start, the page switches to its plain layout. A language
  * change updates the running tour instead of restarting it.
  */
-export function Tour({ copy, faceUrl, modelUrl, faceStyle }: TourProps) {
+export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const spaceRef = useRef<HTMLDivElement>(null);
@@ -50,6 +52,7 @@ export function Tour({ copy, faceUrl, modelUrl, faceStyle }: TourProps) {
           copy: startCopy,
           faceUrl,
           modelUrl,
+          carModelUrl,
           faceStyle,
         });
         // Unmounted while the model loaded: tear the new tour straight down.
@@ -72,7 +75,7 @@ export function Tour({ copy, faceUrl, modelUrl, faceStyle }: TourProps) {
       handleRef.current?.destroy();
       handleRef.current = null;
     };
-  }, [faceUrl, modelUrl, faceStyle]);
+  }, [faceUrl, modelUrl, carModelUrl, faceStyle]);
 
   return (
     <>

@@ -1,4 +1,5 @@
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { loadCarModel } from "./Car";
 import { loadRobotModel } from "./ModelRobot";
 import { Tour, type TourCopy, type TourOptions } from "./Tour";
 
@@ -12,22 +13,36 @@ export interface TourHandle {
   destroy(): void;
 }
 
+/** Loads a model, or resolves undefined (with a warning) if it can't be loaded. */
+async function tryLoad(
+  url: string | undefined,
+  load: (url: string) => Promise<GLTF>,
+  what: string,
+): Promise<GLTF | undefined> {
+  if (!url) return undefined;
+  try {
+    return await load(url);
+  } catch (error) {
+    console.warn(`${what} model could not be loaded; using the built-in one.`, error);
+    return undefined;
+  }
+}
+
 /**
- * Starts the robot tour. Loads the robot model first when `modelUrl` is given;
- * if it can't be loaded the built-in robot is used. Rejects if WebGL or a
- * required page element is missing.
+ * Starts the robot tour. Loads the robot and car models first when their URLs
+ * are given; a model that can't be loaded is replaced by the built-in one.
+ * Rejects if WebGL or a required page element is missing.
  */
 export async function createTour(
-  options: Omit<TourOptions, "robotModel"> & { modelUrl?: string },
+  options: Omit<TourOptions, "robotModel" | "carModel"> & {
+    modelUrl?: string;
+    carModelUrl?: string;
+  },
 ): Promise<TourHandle> {
-  const { modelUrl, ...rest } = options;
-  let robotModel: GLTF | undefined;
-  if (modelUrl) {
-    try {
-      robotModel = await loadRobotModel(modelUrl);
-    } catch (error) {
-      console.warn("Robot model could not be loaded; using the built-in robot.", error);
-    }
-  }
-  return new Tour({ ...rest, robotModel });
+  const { modelUrl, carModelUrl, ...rest } = options;
+  const [robotModel, carModel] = await Promise.all([
+    tryLoad(modelUrl, loadRobotModel, "Robot"),
+    tryLoad(carModelUrl, loadCarModel, "Car"),
+  ]);
+  return new Tour({ ...rest, robotModel, carModel });
 }

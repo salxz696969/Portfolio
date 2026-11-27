@@ -1,39 +1,315 @@
 import {
   AdditiveBlending,
   BoxGeometry,
+  CanvasTexture,
   CylinderGeometry,
   DoubleSide,
   Group,
+  type Material,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
+  SRGBColorSpace,
+  type Texture,
   TorusGeometry,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { disposeTree } from "./dispose";
 import { clamp, damp } from "./math";
 import { radialGlow } from "./textures";
 
-const WHEEL_RADIUS = 0.28;
+/** Length of the model car's body, in car units (the built-in car is 2.5 long). */
+const MODEL_LENGTH = 2.6;
+/**
+ * The model's roof is cut away above the beltline and behind the top of the
+ * windshield (model units; the model faces +z), turning it into an open-top
+ * so the robot shows from the side.
+ */
+const BELT_Y = 0.66;
+const ROOF_CUT_Z = 0.22;
+/**
+ * The model's colours come from an 8 × 4 grid of palette cells. Its green
+ * paint and grey trim are repainted in the site's blue and navy (each cell
+ * shades from top to bottom).
+ */
+const PAINT: { col: number; row: number; top: string; bottom: string }[] = [
+  { col: 3, row: 1, top: "#1f7be6", bottom: "#0b3f96" },
+  { col: 3, row: 2, top: "#2a3552", bottom: "#121a2e" },
+];
+/** Steering-wheel turn and front-wheel angle at full lock, in radians. */
+const WHEEL_LOCK = 1.7;
+const TYRE_LOCK = 0.42;
+
+/** Loads the car model (Kenney Car Kit's sports hatchback, CC0). */
+export function loadCarModel(url: string): Promise<GLTF> {
+  return new GLTFLoader().loadAsync(url);
+}
+
+/** Cuts the roof out of the body in the fragment shader, from the body's own vertex positions. */
+function openTop(material: MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vCarLocal;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCarLocal = position;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vCarLocal;")
+      .replace(
+        "#include <clipping_planes_fragment>",
+        `if (vCarLocal.y > ${BELT_Y.toFixed(3)} && vCarLocal.z < ${ROOF_CUT_Z.toFixed(3)}) discard;
+#include <clipping_planes_fragment>`,
+      );
+  };
+  material.customProgramCacheKey = () => "car-open-top";
+}
+
+/** Repaints palette cells of the colormap (see PAINT). */
+function repaint(map: Texture): Texture {
+  const image = map.image as CanvasImageSource & { width: number; height: number };
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return map;
+  ctx.drawImage(image, 0, 0);
+  const w = image.width / 8;
+  const h = image.height / 4;
+  for (const { col, row, top, bottom } of PAINT) {
+    const gradient = ctx.createLinearGradient(0, row * h, 0, (row + 1) * h);
+    gradient.addColorStop(0, top);
+    gradient.addColorStop(1, bottom);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(col * w, row * h, w, h);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.flipY = map.flipY;
+  texture.colorSpace = SRGBColorSpace;
+  texture.magFilter = map.magFilter;
+  texture.minFilter = map.minFilter;
+  texture.wrapS = map.wrapS;
+  texture.wrapT = map.wrapT;
+  map.dispose();
+  return texture;
+}
 
 /**
- * An open-top two-seater, facing -z. `seat` marks where the robot sits; its
- * rotation turns the robot to face down the road.
+ * The car, facing -z: the Kenney hatchback with its roof cut off when the
+ * model loaded, otherwise a built-in open-top two-seater. `seat` marks where
+ * the robot sits (its rotation turns the robot to face down the road). The
+ * wheels roll and steer, the steering wheel turns with the bends, and the body
+ * pitches, leans, rumbles and sinks when the robot drops in.
  */
 export class Car {
   readonly group = new Group();
   readonly seat = new Object3D();
 
   private readonly body = new Group();
-  private readonly wheels: Group[] = [];
+  private readonly wheels: Object3D[] = [];
+  private readonly frontWheels: Object3D[] = [];
+  /** Turns about its local z axis; positive is anticlockwise as the driver sees it. */
+  private readonly steeringWheel = new Group();
+  private wheelRadius = 0.28;
+  /** +1 when the wheels' spin axis points the car's +x, -1 when the model turned them round. */
+  private spinSign = 1;
   private pitch = 0;
   private roll = 0;
+  private steer = 0;
   private lastSpeed = 0;
+  private sink = 0;
+  private sinkVelocity = 0;
 
-  constructor() {
+  constructor(model?: GLTF) {
+    this.group.add(this.body);
+    let built = false;
+    if (model) {
+      try {
+        this.buildFromModel(model);
+        built = true;
+      } catch (error) {
+        console.warn("Car model is unusable; using the built-in car.", error);
+        this.body.clear();
+        this.group.clear();
+        this.group.add(this.body);
+        this.wheels.length = 0;
+        this.frontWheels.length = 0;
+      }
+    }
+    if (!built) this.buildBuiltIn();
+    this.addGlow();
+    this.body.add(this.seat);
+  }
+
+  /**
+   * `speed` in world units per second; `turn` is how fast the car is turning,
+   * in radians per second (positive = right), and steers the wheels and makes
+   * the body lean out of the bend.
+   */
+  update(dt: number, speed: number, time: number, turn = 0) {
+    const spin = (speed * dt) / this.wheelRadius;
+    for (const wheel of this.wheels) wheel.rotation.x -= spin * this.spinSign;
+
+    this.steer = damp(this.steer, clamp(turn * 0.9, -1, 1), 5, dt);
+    for (const wheel of this.frontWheels) wheel.rotation.y = -this.steer * TYRE_LOCK;
+    this.steeringWheel.rotation.z = -this.steer * WHEEL_LOCK;
+
+    const accel = dt > 0 ? (speed - this.lastSpeed) / dt : 0;
+    this.lastSpeed = speed;
+    this.pitch = damp(this.pitch, clamp(accel * 0.004, -0.05, 0.05), 5, dt);
+    this.roll = damp(this.roll, clamp(turn * 0.09, -0.08, 0.08), 6, dt);
+
+    // Suspension: a damped spring the robot's landing knocks down.
+    this.sinkVelocity += (-60 * this.sink - 7 * this.sinkVelocity) * dt;
+    this.sink += this.sinkVelocity * dt;
+
+    const moving = clamp(speed / 6);
+    const road = Math.sin(time * 14) * 0.012 * moving + Math.sin(time * 5.3) * 0.006 * moving;
+    const idle = Math.sin(time * 61) * 0.0035 * (1 - moving);
+    this.body.rotation.x = this.pitch;
+    this.body.rotation.z = this.roll + idle * 0.6;
+    this.body.position.y = road + idle + this.sink;
+  }
+
+  /** Knocks the suspension: positive pushes the body down (the robot landing in the seat). */
+  bump(strength: number) {
+    this.sinkVelocity -= strength * 1.2;
+  }
+
+  /** How far the car is steering, -1 (full left) … 1 (full right), smoothed. */
+  get steering() {
+    return this.steer;
+  }
+
+  dispose() {
+    disposeTree(this.group);
+  }
+
+  // ── Builds ───────────────────────────────────────────────
+
+  private buildFromModel(model: GLTF) {
+    const scene = model.scene;
+    const bodyMesh = scene.getObjectByName("body");
+    const wheelNodes = ["front-left", "front-right", "back-left", "back-right"].map((id) =>
+      scene.getObjectByName(`wheel-${id}`),
+    );
+    if (!(bodyMesh instanceof Mesh) || wheelNodes.some((node) => !node)) {
+      throw new Error("Car model is missing its body or a wheel");
+    }
+
+    // The model faces +z: turn it round to face -z and scale it to MODEL_LENGTH.
+    bodyMesh.geometry.computeBoundingBox();
+    const box = bodyMesh.geometry.boundingBox!;
+    const scale = MODEL_LENGTH / (box.max.z - box.min.z);
+    const holder = () => {
+      const group = new Group();
+      group.rotation.y = Math.PI;
+      group.scale.setScalar(scale);
+      return group;
+    };
+    const bodyHolder = holder();
+    const wheelHolder = holder();
+    this.body.add(bodyHolder);
+    this.group.add(wheelHolder);
+
+    const material = (bodyMesh.material as MeshStandardMaterial).clone();
+    (bodyMesh.material as Material).dispose();
+    if (material.map) material.map = repaint(material.map);
+    material.roughness = 0.42;
+    material.metalness = 0.05;
+    material.envMapIntensity = 0.8;
+    material.side = DoubleSide;
+    openTop(material);
+    bodyMesh.material = material;
+    bodyHolder.add(bodyMesh);
+
+    for (const [i, node] of wheelNodes.entries()) {
+      const wheel = node!;
+      wheel.rotation.order = "YXZ";
+      wheelHolder.add(wheel);
+      this.wheels.push(wheel);
+      if (i < 2) this.frontWheels.push(wheel);
+    }
+    // The holder's half turn reverses the wheels' x axis.
+    this.spinSign = -1;
+    const wheelBox = (wheelNodes[0] as Mesh).geometry;
+    wheelBox.computeBoundingBox();
+    this.wheelRadius = (wheelBox.boundingBox!.max.y || 0.3) * scale;
+
+    // Cabin, in car units: the body's floor is at y = 0.14 and the belt at y ≈ 0.74.
+    this.buildCabin({
+      seatX: 0.27,
+      seatY: 0.74,
+      seatZ: 0.32,
+      dashZ: -0.42,
+      beltY: 0.74,
+      wheel: { x: 0.17, y: 0.78, z: 0, radius: 0.12 },
+    });
+  }
+
+  /** Seats, a dashboard and a steering wheel inside the open body. Right-hand drive, like a Witz. */
+  private buildCabin(at: {
+    seatX: number;
+    seatY: number;
+    seatZ: number;
+    dashZ: number;
+    beltY: number;
+    wheel: { x: number; y: number; z: number; radius: number };
+  }) {
+    const trim = new MeshStandardMaterial({ color: 0x101a30, roughness: 0.7, metalness: 0.2 });
+    const cloth = new MeshStandardMaterial({ color: 0x1b2a4a, roughness: 0.85 });
+    const glow = new MeshStandardMaterial({
+      color: 0x00c7ff,
+      emissive: 0x00c7ff,
+      emissiveIntensity: 2.2,
+      toneMapped: false,
+    });
+    const add = (mesh: Mesh, x: number, y: number, z: number) => {
+      mesh.position.set(x, y, z);
+      this.body.add(mesh);
+      return mesh;
+    };
+
+    add(new Mesh(new BoxGeometry(1.06, 0.04, 1.75), trim), 0, at.seatY - 0.2, 0.3);
+    add(new Mesh(new RoundedBoxGeometry(1.1, 0.16, 0.34, 3, 0.05), trim), 0, at.beltY - 0.04, at.dashZ);
+    add(new Mesh(new BoxGeometry(0.5, 0.012, 0.03), glow), -0.18, at.beltY + 0.045, at.dashZ + 0.15);
+
+    for (const side of [-1, 1]) {
+      const x = side * at.seatX;
+      add(new Mesh(new RoundedBoxGeometry(0.42, 0.12, 0.42, 3, 0.05), cloth), x, at.seatY - 0.12, at.seatZ);
+      const back = add(new Mesh(new RoundedBoxGeometry(0.42, 0.56, 0.1, 3, 0.05), cloth), x, at.seatY + 0.18, at.seatZ + 0.24);
+      back.rotation.x = -0.18;
+      add(new Mesh(new RoundedBoxGeometry(0.24, 0.14, 0.08, 3, 0.03), cloth), x, at.seatY + 0.55, at.seatZ + 0.3);
+    }
+
+    // Steering wheel where the robot's hands rest (see ModelRobot's ARM_REACH), on
+    // a column to the dashboard, its face tilted up towards the driver.
+    const rimMaterial = new MeshStandardMaterial({ color: 0x2c3c62, roughness: 0.5, metalness: 0.3 });
+    const column = new Group();
+    column.position.set(at.wheel.x, at.wheel.y, at.wheel.z);
+    column.rotation.x = -0.45;
+    const radius = at.wheel.radius;
+    const rim = new Mesh(new TorusGeometry(radius, 0.02, 10, 36), rimMaterial);
+    const spoke = new Mesh(new BoxGeometry(radius * 1.9, 0.028, 0.02), rimMaterial);
+    const lower = new Mesh(new BoxGeometry(0.028, radius, 0.02), rimMaterial);
+    lower.position.y = -radius / 2;
+    const hub = new Mesh(new CylinderGeometry(0.04, 0.04, 0.03, 18), glow);
+    hub.rotation.x = Math.PI / 2;
+    this.steeringWheel.add(rim, spoke, lower, hub);
+    const reach = Math.max(0.1, at.wheel.z - at.dashZ);
+    const shaft = new Mesh(new CylinderGeometry(0.022, 0.022, reach, 10), trim);
+    shaft.rotation.x = Math.PI / 2;
+    shaft.position.z = -reach / 2;
+    column.add(this.steeringWheel, shaft);
+    this.body.add(column);
+
+    this.seat.position.set(at.seatX, at.seatY, at.seatZ - 0.02);
+    this.seat.rotation.y = Math.PI;
+  }
+
+  /** The open-top two-seater used when the model can't be loaded. */
+  private buildBuiltIn() {
     const paint = new MeshPhysicalMaterial({
       color: 0x0565b8,
       roughness: 0.34,
@@ -54,7 +330,6 @@ export class Car {
       });
     const cyan = glow(0x00c7ff);
 
-    this.group.add(this.body);
     const add = (mesh: Mesh, x: number, y: number, z: number) => {
       mesh.position.set(x, y, z);
       this.body.add(mesh);
@@ -86,8 +361,13 @@ export class Car {
     windshield.rotation.x = 0.55;
 
     add(new Mesh(new RoundedBoxGeometry(0.62, 0.42, 0.12, 3, 0.05), dark), 0, 0.95, 0.44);
-    const wheel = add(new Mesh(new TorusGeometry(0.13, 0.025, 8, 28), dark), 0, 0.98, -0.16);
-    wheel.rotation.x = 0.5;
+    const column = new Group();
+    column.position.set(0, 0.98, -0.16);
+    column.rotation.x = 0.5;
+    this.steeringWheel.add(new Mesh(new TorusGeometry(0.13, 0.025, 8, 28), dark));
+    this.steeringWheel.add(new Mesh(new BoxGeometry(0.24, 0.025, 0.02), dark));
+    column.add(this.steeringWheel);
+    this.body.add(column);
 
     for (const side of [-1, 1]) {
       add(new Mesh(new BoxGeometry(0.26, 0.09, 0.04), glow(0xe8f6ff)), side * 0.42, 0.56, -1.25);
@@ -98,19 +378,26 @@ export class Car {
     for (const x of [-0.66, 0.66]) {
       for (const z of [-0.82, 0.82]) {
         const holder = new Group();
-        holder.position.set(x, WHEEL_RADIUS, z);
-        const rubber = new Mesh(new CylinderGeometry(WHEEL_RADIUS, WHEEL_RADIUS, 0.24, 24), tire);
+        holder.rotation.order = "YXZ";
+        holder.position.set(x, this.wheelRadius, z);
+        const rubber = new Mesh(new CylinderGeometry(this.wheelRadius, this.wheelRadius, 0.24, 24), tire);
         rubber.rotation.z = Math.PI / 2;
         const hub = new Mesh(new TorusGeometry(0.16, 0.022, 8, 24), cyan);
         hub.rotation.y = Math.PI / 2;
         hub.position.x = Math.sign(x) * 0.125;
         holder.add(rubber, hub);
         this.wheels.push(holder);
+        if (z < 0) this.frontWheels.push(holder);
         this.group.add(holder);
       }
     }
 
-    // Neon underglow and headlight pool on the road.
+    this.seat.position.set(0, 0.86, 0.1);
+    this.seat.rotation.y = Math.PI;
+  }
+
+  /** Neon underglow and the headlight pool on the road. */
+  private addGlow() {
     const pool = (color: string, strength: number, w: number, l: number, z: number) => {
       const mesh = new Mesh(
         new PlaneGeometry(w, l),
@@ -128,28 +415,5 @@ export class Car {
     };
     pool("0, 199, 255", 0.7, 2.2, 3.4, 0);
     pool("200, 240, 255", 0.35, 2.8, 6.5, -4.4);
-
-    this.seat.position.set(0, 0.86, 0.1);
-    this.seat.rotation.y = Math.PI;
-    this.body.add(this.seat);
-  }
-
-  /**
-   * `speed` in world units per second; `turn` is how fast the car is turning,
-   * in radians per second (positive = right), and makes the body lean out of the bend.
-   */
-  update(dt: number, speed: number, time: number, turn = 0) {
-    for (const wheel of this.wheels) wheel.rotation.x -= (speed * dt) / WHEEL_RADIUS;
-    const accel = dt > 0 ? (speed - this.lastSpeed) / dt : 0;
-    this.lastSpeed = speed;
-    this.pitch = damp(this.pitch, clamp(accel * 0.004, -0.05, 0.05), 5, dt);
-    this.roll = damp(this.roll, clamp(turn * 0.09, -0.08, 0.08), 6, dt);
-    this.body.rotation.x = this.pitch;
-    this.body.rotation.z = this.roll;
-    this.body.position.y = Math.sin(time * 14) * 0.012 * clamp(speed / 6);
-  }
-
-  dispose() {
-    disposeTree(this.group);
   }
 }

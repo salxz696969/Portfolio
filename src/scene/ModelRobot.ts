@@ -32,6 +32,12 @@ const FPS = 24;
 /** Frames of the pose clip used for each pose (see scripts/robot-model/README.md). */
 const FRAMES = { idle: 10, idleAlt: 11, present: 7, wave: 1, waveAlt: 2, seated: 16 } as const;
 type PoseName = keyof typeof FRAMES;
+/**
+ * Extra arm rotation (radians, on top of the seated pose) that puts the hands
+ * on the car's steering wheel: shoulder forward, arms in, elbows bent, and how
+ * far a full turn moves each hand along the rim.
+ */
+const ARM_REACH = { forward: 0.8, inward: 0.4, elbow: -0.9, steer: 0.35 } as const;
 
 interface Pose {
   q: Quaternion[];
@@ -73,12 +79,15 @@ export class ModelRobot implements TourRobot {
   present = 0;
   seated = 0;
   headYaw = 0;
+  steer = 0;
 
   private readonly rig = new Group();
   private readonly model: Group;
   private readonly bones: Bone[] = [];
   private readonly poses: Record<PoseName, Pose>;
   private readonly head: Bone | null;
+  /** Upper arm and forearm bones per side (+1 left, -1 right), for holding the steering wheel. */
+  private readonly arms: { side: number; upper: Bone; fore: Bone | undefined }[] = [];
   private readonly headMarker = new Object3D();
   private readonly hoverField = new Group();
   private readonly rings: Mesh<TorusGeometry, MeshBasicMaterial>[] = [];
@@ -112,8 +121,11 @@ export class ModelRobot implements TourRobot {
         material.dispose();
         hasScreen = true;
       } else if (material.transparent) {
+        // Cut-out instead of blended. It must write depth too, or whatever is
+        // drawn after it (the road, the car) covers it.
         material.transparent = false;
         material.alphaTest = 0.5;
+        material.depthWrite = true;
       }
     });
     if (!hasScreen) {
@@ -156,6 +168,17 @@ export class ModelRobot implements TourRobot {
       this.bones.find((bone) => /^DEF-?Head$/i.test(bone.name)) ??
       this.bones.find((bone) => /head/i.test(bone.name)) ??
       null;
+    // glTF bone names lose their dots ("DEF-upper_arm.L" → "DEF-upper_armL").
+    for (const [letter, side] of [
+      ["L", 1],
+      ["R", -1],
+    ] as const) {
+      const bone = (part: string) =>
+        this.bones.find((b) => new RegExp(`^DEF-${part}\\.?${letter}$`).test(b.name));
+      const upper = bone("upper_arm");
+      if (upper) this.arms.push({ side, upper, fore: bone("forearm") });
+    }
+
     this.root.updateMatrixWorld(true);
     if (this.head) {
       this.head.add(this.headMarker);
@@ -241,6 +264,21 @@ export class ModelRobot implements TourRobot {
         .lerp(present.p[k]!, wPresent)
         .lerp(this.v.copy(wave.p[k]!).lerp(waveAlt.p[k]!, flap), wWave)
         .lerp(seated.p[k]!, wSeated);
+    }
+
+    // Seated: both hands up on the steering wheel. Steering right lifts the
+    // left hand and drops the right, as if turning the rim.
+    if (wSeated > 0) {
+      const steer = clamp(this.steer, -1, 1);
+      for (const { side, upper, fore } of this.arms) {
+        const lift = ARM_REACH.forward + side * steer * ARM_REACH.steer;
+        upper.quaternion.multiply(
+          this.q.setFromEuler(this.e.set(lift * wSeated, 0, -ARM_REACH.inward * side * wSeated)),
+        );
+        fore?.quaternion.multiply(this.q.setFromEuler(this.e.set(ARM_REACH.elbow * wSeated, 0, 0)));
+      }
+      // Lean into the bend.
+      this.rig.rotation.z += -steer * 0.12 * wSeated;
     }
 
     // Head: droops when off, turns on request.

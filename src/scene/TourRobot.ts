@@ -23,6 +23,8 @@ export interface TourRobot {
   seated: number;
   /** Head turn in radians; π looks backwards (used while driving). */
   headYaw: number;
+  /** Steering while seated, -1 (full left) … 1 (full right): the hands turn the wheel. */
+  steer: number;
   update(dt: number, time: number): void;
   /** World position just above the head, for the speech bubble. */
   headTop(out: Vector3): Vector3;

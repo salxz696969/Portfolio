@@ -52,6 +52,8 @@ export interface TourOptions {
   faceUrl: string;
   /** The loaded robot model; without it (or if it's unusable) the built-in robot is used. */
   robotModel?: GLTF;
+  /** The loaded car model; without it (or if it's unusable) the built-in car is used. */
+  carModel?: GLTF;
   /** What the robot's screen shows once it has booted. Defaults to the photo. */
   faceStyle?: FaceStyle;
 }
@@ -214,6 +216,8 @@ export class Tour {
   private viewDistance = VIEW_DISTANCE;
   private readonly view = { pitch: 0, zoom: 1 };
   private waveNow = 0;
+  /** Whether the robot was in its seat last frame, to bounce the car as it lands or leaves. */
+  private wasSeated: boolean | null = null;
   private bubbleMessage = "";
   private bubbleWidth = 0;
   private readonly robotVelocity = new Vector3();
@@ -280,7 +284,7 @@ export class Tour {
       lookAhead: LOOK_AHEAD,
     });
     this.road = new Road(this.path, stops, fonts.mono);
-    this.car = new Car();
+    this.car = new Car(options.carModel);
     this.car.group.scale.setScalar(CAR_SCALE);
 
     this.stage.camera.add(this.robot.root, this.ring.group);
@@ -323,8 +327,7 @@ export class Tour {
     window.addEventListener("resize", this.onResize);
     gsap.ticker.add(this.frame);
 
-    this.redrawWhenFontsLoad();
-  }
+    this.redrawWhenFontsLoad();  }
 
   /** Switches the robot's lines and the ring's labels to another language. */
   setCopy(copy: TourCopy) {
@@ -634,10 +637,12 @@ export class Tour {
         target.position.y += w * 1.0 * sc;
         pitch = turn(0.15, 0.85);
         break;
-      case 3:
-        target.position.y += w * 0.9 * sc;
-        yaw = turn(0.05, 0.75);
+      case 3: {
+        // Spin over the car, hover above the open cabin, then drop into the seat.
+        target.position.y += w * 0.9 * sc + smoothstep(0.45, 0.7, t) * (1 - smoothstep(0.78, 0.97, t)) * 0.9;
+        yaw = turn(0.05, 0.6);
         break;
+      }
       case 5:
         target.position.y += w * 1.2 * sc;
         roll = -turn(0.2, 0.9);
@@ -708,8 +713,16 @@ export class Tour {
     const greet = (atHero || atContact) && time % 7 < 2.2 ? 1 : 0;
     this.waveNow = damp(this.waveNow, Math.max(greet, intro.wave), 6, dt);
     robot.wave = this.waveNow;
-    // Parked, it turns its head to the camera at the side of the road.
-    robot.headYaw = robot.seated > 0.9 && Math.abs(this.carSpeed) < 1.5 ? -Math.PI / 2 : 0;
+    // Driving: hands on the wheel, steering with the car. Parked, it turns its
+    // head to the camera at the side of the road.
+    const parked = Math.abs(this.carSpeed) < 1.5;
+    robot.steer = this.car.steering * robot.seated;
+    robot.headYaw = robot.seated > 0.9 && parked ? -Math.PI / 2 : this.car.steering * 0.35 * robot.seated;
+
+    // The car sinks as the robot lands in the seat and springs up as it jumps out.
+    const inSeat = robot.seated > 0.97;
+    if (this.wasSeated !== null && inSeat !== this.wasSeated) this.car.bump(inSeat ? 1 : -0.6);
+    this.wasSeated = inSeat;
     robot.update(dt, time);
   }
 

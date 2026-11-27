@@ -42,6 +42,8 @@ export class Robot implements TourRobot {
   seated = 0;
   /** Head turn in radians; π looks backwards (used while driving). */
   headYaw = 0;
+  /** Steering while seated, -1 … 1. */
+  steer = 0;
 
   private readonly rig = new Group();
   private readonly head = new Group();
@@ -225,6 +227,10 @@ export class Robot implements TourRobot {
     rightZ = lerp(rightZ, 0.12, this.seated);
     leftZ = lerp(leftZ, -0.12, this.seated);
     armX = lerp(armX, -1.15, this.seated);
+    // Hands on the wheel: both arms swing round together as it steers.
+    const steerTwist = this.steer * 0.35;
+    rightZ += steerTwist;
+    leftZ += steerTwist;
     const droopArms = (1 - power) * 0.15;
     this.armRight.rotation.set(armX, 0, damp(this.armRight.rotation.z, rightZ - droopArms, 10, dt));
     this.armLeft.rotation.set(armX, 0, damp(this.armLeft.rotation.z, leftZ + droopArms, 10, dt));

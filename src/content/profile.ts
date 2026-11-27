@@ -15,6 +15,8 @@ export const profile = {
   facePath: "/face.webp",
   /** Rigged robot model (not in git, see scripts/robot-model/README.md). */
   robotModelPath: "/models/robot.glb",
+  /** The car the robot drives: Kenney Car Kit's sports hatchback (CC0, in git). */
+  carModelPath: "/car/hatchback-sports.glb",
   /** The robot's screen: "simple" (glowing eyes) or "photo" (facePath). */
   robotFace: "simple",
 } as const;

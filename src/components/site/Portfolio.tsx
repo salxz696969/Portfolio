@@ -35,6 +35,7 @@ export function Portfolio() {
         copy={tourCopy}
         faceUrl={profile.facePath}
         modelUrl={profile.robotModelPath}
+        carModelUrl={profile.carModelPath}
         faceStyle={profile.robotFace}
       />
       <Nav dict={dict} />
