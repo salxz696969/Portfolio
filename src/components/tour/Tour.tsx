@@ -7,6 +7,8 @@ import styles from "./Tour.module.css";
 interface TourProps {
   copy: TourCopy;
   faceUrl: string;
+  /** Rigged robot model; the scene falls back to its built-in robot without it. */
+  modelUrl?: string;
 }
 
 /**
@@ -15,7 +17,7 @@ interface TourProps {
  * the scene can't start, the page switches to its plain layout. A language
  * change updates the running tour instead of restarting it.
  */
-export function Tour({ copy, faceUrl }: TourProps) {
+export function Tour({ copy, faceUrl, modelUrl }: TourProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const spaceRef = useRef<HTMLDivElement>(null);
@@ -36,17 +38,28 @@ export function Tour({ copy, faceUrl }: TourProps) {
 
     let cancelled = false;
     import("@/scene")
-      .then(({ createTour }) => {
+      .then(async ({ createTour }) => {
         if (cancelled) return;
-        handleRef.current = createTour({
+        const startCopy = copyRef.current;
+        const handle = await createTour({
           container,
           bubble,
           space,
-          copy: copyRef.current,
+          copy: startCopy,
           faceUrl,
+          modelUrl,
         });
+        // Unmounted while the model loaded: tear the new tour straight down.
+        if (cancelled) {
+          handle.destroy();
+          return;
+        }
+        handleRef.current = handle;
+        // The language changed while the model loaded.
+        if (copyRef.current !== startCopy) handle.setCopy(copyRef.current);
       })
       .catch((error: unknown) => {
+        if (cancelled) return;
         console.error("Robot tour could not start; showing the plain page.", error);
         document.documentElement.dataset.tour = "off";
       });
@@ -56,7 +69,7 @@ export function Tour({ copy, faceUrl }: TourProps) {
       handleRef.current?.destroy();
       handleRef.current = null;
     };
-  }, [faceUrl]);
+  }, [faceUrl, modelUrl]);
 
   return (
     <>

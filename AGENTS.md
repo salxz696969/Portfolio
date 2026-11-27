@@ -53,6 +53,8 @@ deploy/              nginx config for the image, VPS scripts and systemd units
 - **Choreography** (`scene/Tour.ts`): stations `hero → about → ringIn → ringOut → carIn → carOut → contact`, each at a scroll offset measured on every ScrollTrigger refresh. The robot lerps between the two surrounding stations' poses, plus a trick per transition (loop, flip, spin into the car, roll out). Robot and ring are children of the camera (placed in camera space from DOM rects); the road and car are world space.
 - **Drive** (`scene/drivePath.ts`, unit-tested): the road slides towards the camera; the car parks at each sign (`hold` keeps it still at the ends of each segment). Cards are DOM, positioned each frame from the projected sign (one shared spot on phones).
 - Robot face: `scene/FaceScreen.ts` draws the boot log and `public/face.webp` on a canvas texture.
+- Robot body: `scene/ModelRobot.ts` drives the rigged Robotz model (`public/models/robot.glb`) by blending poses sampled from its pose clip, with the face canvas on its `face_screen` material. `createTour()` loads the model first; if it's missing or unusable the tour uses the built-in `scene/Robot.ts`. Both implement `TourRobot`, the only robot API `Tour` uses.
+- The model is licensed (Fab Standard License) and **not in git** (`public/models/` is ignored; the repo is public). Rebuild it with Blender as in `scripts/robot-model/README.md`, and never commit it.
 
 ## Content
 

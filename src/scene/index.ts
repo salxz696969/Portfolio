@@ -1,3 +1,5 @@
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { loadRobotModel } from "./ModelRobot";
 import { Tour, type TourCopy, type TourOptions } from "./Tour";
 
 export type { RobotLines, TourCopy, TourOptions } from "./Tour";
@@ -9,7 +11,22 @@ export interface TourHandle {
   destroy(): void;
 }
 
-/** Starts the robot tour. Throws if WebGL or a required page element is missing. */
-export function createTour(options: TourOptions): TourHandle {
-  return new Tour(options);
+/**
+ * Starts the robot tour. Loads the robot model first when `modelUrl` is given;
+ * if it can't be loaded the built-in robot is used. Rejects if WebGL or a
+ * required page element is missing.
+ */
+export async function createTour(
+  options: Omit<TourOptions, "robotModel"> & { modelUrl?: string },
+): Promise<TourHandle> {
+  const { modelUrl, ...rest } = options;
+  let robotModel: GLTF | undefined;
+  if (modelUrl) {
+    try {
+      robotModel = await loadRobotModel(modelUrl);
+    } catch (error) {
+      console.warn("Robot model could not be loaded; using the built-in robot.", error);
+    }
+  }
+  return new Tour({ ...rest, robotModel });
 }

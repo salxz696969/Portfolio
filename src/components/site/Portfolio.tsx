@@ -31,7 +31,7 @@ export function Portfolio() {
       <a className="skip-link" href="#about">
         {dict.nav.skip}
       </a>
-      <Tour copy={tourCopy} faceUrl={profile.facePath} />
+      <Tour copy={tourCopy} faceUrl={profile.facePath} modelUrl={profile.robotModelPath} />
       <Nav dict={dict} />
       <SocialDock dict={dict} />
       <main>

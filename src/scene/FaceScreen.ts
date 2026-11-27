@@ -36,10 +36,12 @@ export class FaceScreen {
   /**
    * @param faceUrl Transparent cut-out of the face (see scripts/make-face.mjs).
    * @param monoFont CSS font-family for the boot log.
+   * @param flipY False for meshes with glTF-style UVs (origin at the top left).
    */
   constructor(
     faceUrl: string,
     private readonly monoFont: string,
+    { flipY = true }: { flipY?: boolean } = {},
   ) {
     this.canvas = document.createElement("canvas");
     this.canvas.width = W;
@@ -47,6 +49,7 @@ export class FaceScreen {
     this.ctx = this.canvas.getContext("2d")!;
     this.texture = new CanvasTexture(this.canvas);
     this.texture.colorSpace = SRGBColorSpace;
+    this.texture.flipY = flipY;
     this.texture.anisotropy = 4;
 
     this.scanlines = document.createElement("canvas");

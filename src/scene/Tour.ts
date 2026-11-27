@@ -2,6 +2,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { Euler, Quaternion, Vector3 } from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { Car } from "./Car";
 import { distanceAt, currentStop, legProgress, planDrive, type DrivePlan } from "./drivePath";
 import {
@@ -17,8 +18,10 @@ import {
 } from "./math";
 import { Ring, type RingGroup, type SceneFonts } from "./Ring";
 import { Road, SIGN_SPACING } from "./Road";
-import { Robot, ROBOT_CENTER_Y, ROBOT_HEIGHT } from "./Robot";
+import { ModelRobot } from "./ModelRobot";
+import { Robot } from "./Robot";
 import { Stage, type ScreenPoint } from "./Stage";
+import { ROBOT_CENTER_Y, ROBOT_HEIGHT, type TourRobot } from "./TourRobot";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -45,6 +48,20 @@ export interface TourOptions {
   space: HTMLElement;
   copy: TourCopy;
   faceUrl: string;
+  /** The loaded robot model; without it (or if it's unusable) the built-in robot is used. */
+  robotModel?: GLTF;
+}
+
+/** The model robot when a usable model was loaded, otherwise the built-in one. */
+function createRobot(options: TourOptions, monoFont: string): TourRobot {
+  if (options.robotModel) {
+    try {
+      return new ModelRobot(options.robotModel, options.faceUrl, monoFont);
+    } catch (error) {
+      console.warn("Robot model is unusable; using the built-in robot.", error);
+    }
+  }
+  return new Robot(options.faceUrl, monoFont);
 }
 
 /** Where the robot is at each step of the tour, in scroll order. */
@@ -110,7 +127,7 @@ type LineKey = keyof RobotLines;
  */
 export class Tour {
   private readonly stage: Stage;
-  private readonly robot: Robot;
+  private readonly robot: TourRobot;
   private readonly ring: Ring;
   private readonly road: Road;
   private readonly car: Car;
@@ -223,7 +240,7 @@ export class Tour {
     this.fonts = fonts;
 
     this.stage = new Stage(options.container);
-    this.robot = new Robot(options.faceUrl, fonts.mono);
+    this.robot = createRobot(options, fonts.mono);
     this.ring = new Ring(options.copy.stack, fonts);
     this.road = new Road(this.dom.cards.length, fonts.mono);
     this.car = new Car();

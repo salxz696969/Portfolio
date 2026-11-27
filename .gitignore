@@ -6,3 +6,5 @@ next-env.d.ts
 *.local
 .env*
 .DS_Store
+# Licensed robot model (Fab Standard License): served by the site, never committed.
+public/models/

@@ -13,6 +13,8 @@ export const profile = {
   cvPath: "/Sao_Visal_CV.pdf",
   tuiUrl: "https://portfolio-tui.saovisal.me",
   facePath: "/face.webp",
+  /** Rigged robot model (not in git, see scripts/robot-model/README.md). */
+  robotModelPath: "/models/robot.glb",
 } as const;
 
 export type SocialId = "github" | "linkedin" | "email" | "phone";

@@ -18,20 +18,17 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { disposeTree } from "./dispose";
 import { FaceScreen } from "./FaceScreen";
 import { clamp, damp, lerp } from "./math";
+import type { TourRobot } from "./TourRobot";
 
 const CYAN = 0x00c7ff;
 
-/** Height of the robot from flame tip to antenna, at scale 1. */
-export const ROBOT_HEIGHT = 2.45;
-/** Vertical offset from the root origin to the robot's visual centre, at scale 1. */
-export const ROBOT_CENTER_Y = 0.2;
-
 /**
- * A small hovering robot with a screen for a face. The director sets the
- * root transform; the robot animates its own limbs, thruster and lights from
- * a few high-level controls (power, thrust, wave, present, seated, headYaw).
+ * A small hovering robot built from primitives, with a screen for a face.
+ * Used when the robot model can't be loaded. The director sets the root
+ * transform; the robot animates its own limbs, thruster and lights from a few
+ * high-level controls (power, thrust, wave, present, seated, headYaw).
  */
-export class Robot {
+export class Robot implements TourRobot {
   readonly root = new Group();
   readonly screen: FaceScreen;
 
