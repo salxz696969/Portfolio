@@ -30,6 +30,7 @@ export class Car {
   private readonly body = new Group();
   private readonly wheels: Group[] = [];
   private pitch = 0;
+  private roll = 0;
   private lastSpeed = 0;
 
   constructor() {
@@ -133,13 +134,18 @@ export class Car {
     this.body.add(this.seat);
   }
 
-  /** `speed` in world units per second. */
-  update(dt: number, speed: number, time: number) {
+  /**
+   * `speed` in world units per second; `turn` is how fast the car is turning,
+   * in radians per second (positive = right), and makes the body lean out of the bend.
+   */
+  update(dt: number, speed: number, time: number, turn = 0) {
     for (const wheel of this.wheels) wheel.rotation.x -= (speed * dt) / WHEEL_RADIUS;
     const accel = dt > 0 ? (speed - this.lastSpeed) / dt : 0;
     this.lastSpeed = speed;
     this.pitch = damp(this.pitch, clamp(accel * 0.004, -0.05, 0.05), 5, dt);
+    this.roll = damp(this.roll, clamp(turn * 0.09, -0.08, 0.08), 6, dt);
     this.body.rotation.x = this.pitch;
+    this.body.rotation.z = this.roll;
     this.body.position.y = Math.sin(time * 14) * 0.012 * clamp(speed / 6);
   }
 
