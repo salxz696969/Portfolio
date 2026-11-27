@@ -1,9 +1,10 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import { Euler, Quaternion, Vector3 } from "three";
+import { Euler, Group, Quaternion, Vector3 } from "three";
 import { Car } from "./Car";
 import { distanceAt, currentStop, legProgress, planDrive, type DrivePlan } from "./drivePath";
+import { joggedRoad, newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
 import {
   arc,
   clamp,
@@ -18,7 +19,7 @@ import {
 import { Ring, type RingGroup, type SceneFonts } from "./Ring";
 import { Road, SIGN_SPACING } from "./Road";
 import { Robot, ROBOT_CENTER_Y, ROBOT_HEIGHT } from "./Robot";
-import { Stage, type ScreenPoint } from "./Stage";
+import { Stage, TAN_HALF_FOV, type ScreenPoint } from "./Stage";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -54,10 +55,20 @@ type Station = (typeof STATIONS)[number];
 const ROBOT_DISTANCE = 10;
 const RING_DISTANCE = 13;
 const ROAD_Y = -2;
-const CAR_Z = 0;
 const CAR_SCALE = 1.25;
 const SEATED_SCALE = 0.56 * CAR_SCALE;
-const LOOK_AHEAD = 4.5;
+/** The car parks this far short of each sign, so the sign stands just ahead of it. */
+const LOOK_AHEAD = 2.5;
+/** How far back the road's back straights are from its front ones. */
+const ROAD_DEPTH = 6;
+/** Camera distance from the front straights on a wide screen (further on narrow ones). */
+const VIEW_DISTANCE = 13;
+/** The car sits this far left of centre (at VIEW_DISTANCE), leaving room for the sign ahead. */
+const CAR_LEFT = 1.5;
+/** Where the car sits below the centre of the frame, as a share of half the frame height. */
+const CAR_LOW = 0.3;
+/** Camera height while the road is on screen. */
+const CAMERA_LIFT = 2;
 /** Robot size relative to the ring it stands on. */
 const RING_ROBOT_SCALE = 0.55;
 /** Yaw per station: the robot turns slightly towards the text beside it. */
@@ -114,6 +125,9 @@ export class Tour {
   private readonly ring: Ring;
   private readonly road: Road;
   private readonly car: Car;
+  /** Holds the road and the car; slid sideways so the camera keeps up with the car. */
+  private readonly world = new Group();
+  private readonly path: RoadPath;
   private readonly plan: DrivePlan;
   private readonly fonts: SceneFonts;
   private readonly reducedMotion: boolean;
@@ -173,11 +187,15 @@ export class Tour {
   private distance = 0;
   private carSpeed = 0;
   private carLead = 0;
+  /** Road distance of the car, including its surge, arrival and departure. */
+  private carS = 0;
+  private carHeading = 0;
+  /** Camera distance from the front straights; further back on narrow screens. */
+  private viewDistance = VIEW_DISTANCE;
+  private readonly view = { pitch: 0, zoom: 1 };
   private waveNow = 0;
   private bubbleMessage = "";
   private bubbleWidth = 0;
-  /** Shrinks the car (and the robot in it) on narrow screens. */
-  private carFit = 1;
   private readonly robotVelocity = new Vector3();
   private readonly smoothPose = newPose();
 
@@ -191,6 +209,8 @@ export class Tour {
   private readonly q2 = new Quaternion();
   private readonly e1 = new Euler();
   private readonly point: ScreenPoint = { x: 0, y: 0, visible: false };
+  private readonly carPoint = newRoadPoint();
+  private readonly eyePoint = newRoadPoint();
 
   private destroyed = false;
 
@@ -225,19 +245,28 @@ export class Tour {
     this.stage = new Stage(options.container);
     this.robot = new Robot(options.faceUrl, fonts.mono);
     this.ring = new Ring(options.copy.stack, fonts);
-    this.road = new Road(this.dom.cards.length, fonts.mono);
-    this.car = new Car();
-    this.car.group.scale.setScalar(CAR_SCALE);
-    this.plan = planDrive({
-      count: this.dom.cards.length,
+    const stops = this.dom.cards.length;
+    this.path = joggedRoad({
       spacing: SIGN_SPACING,
-      carZ: CAR_Z,
+      count: stops,
+      depth: ROAD_DEPTH,
+      leadIn: 60,
+      tail: 100,
+    });
+    this.plan = planDrive({
+      count: stops,
+      spacing: SIGN_SPACING,
+      carZ: 0,
       lookAhead: LOOK_AHEAD,
     });
+    this.road = new Road(this.path, stops, fonts.mono);
+    this.car = new Car();
+    this.car.group.scale.setScalar(CAR_SCALE);
 
     this.stage.camera.add(this.robot.root, this.ring.group);
-    this.road.group.position.y = ROAD_Y;
-    this.stage.scene.add(this.road.group, this.car.group);
+    this.world.position.y = ROAD_Y;
+    this.world.add(this.road.group, this.car.group);
+    this.stage.scene.add(this.world);
     this.road.setPresence(0);
     this.car.group.visible = false;
 
@@ -359,8 +388,7 @@ export class Tour {
       height: card.offsetHeight,
     }));
     this.navHeight = this.dom.nav.offsetHeight;
-    this.carFit = clamp(this.stage.aspect * 1.25, 0.55, 1);
-    this.car.group.scale.setScalar(CAR_SCALE * this.carFit);
+    this.viewDistance = VIEW_DISTANCE * clamp(1.2 / this.stage.aspect, 1, 2.2);
   };
 
   /** Fly in, land, shut down, reboot (the face boots up), then wave hello. */
@@ -440,9 +468,9 @@ export class Tour {
     const presence = Math.min(enter, leave);
     const leaving = scroll > s.carOut;
 
+    this.updateDrive(dt, time, presence, enter, leaving);
     this.updateCamera(presence);
     this.updateRing(dt);
-    this.updateDrive(dt, time, presence, enter, leaving);
     const segment = locate(
       STATIONS.map((id) => s[id]),
       scroll,
@@ -458,9 +486,10 @@ export class Tour {
   private updateCamera(presence: number) {
     const k = smoothstep(0, 1, presence);
     const camera = this.stage.camera;
-    camera.position.y = 1.0 * k;
-    camera.rotation.x = -0.12 * k;
+    camera.position.y = CAMERA_LIFT * k;
+    camera.rotation.x = this.view.pitch * k;
     camera.updateMatrixWorld();
+    this.stage.setZoom(lerp(1, this.view.zoom, presence));
 
     const space = this.dom.space.style;
     space.opacity = presence.toFixed(3);
@@ -502,20 +531,27 @@ export class Tour {
     this.distance = distance;
     this.carSpeed = damp(this.carSpeed, rawSpeed, 6, dt);
 
-    this.road.setOffset(distance);
     this.road.setPresence(presence);
 
-    // The car surges ahead (into the screen) when you scroll fast, then drifts back.
-    this.carLead = damp(this.carLead, -clamp(this.carSpeed * 0.25, 0, 4), 2.2, dt);
+    // The car surges ahead when you scroll fast, then drifts back. It drives in
+    // from the left and, once you scroll past, off to the right.
+    this.carLead = damp(this.carLead, clamp(this.carSpeed * 0.25, 0, 4), 2.2, dt);
     const arriving = (1 - easeOutCubic(enter)) * 18;
-    const departing = leaving ? (1 - presence) ** 2 * -48 : 0;
-    this.car.group.position.set(0, ROAD_Y, CAR_Z + this.carLead + arriving + departing);
+    const departing = leaving ? (1 - presence) ** 2 * 48 : 0;
+    this.carS = distance + this.carLead - arriving + departing;
+    const car = sampleRoad(this.path, this.carS, this.carPoint);
+    this.car.group.position.set(car.x, 0, car.z);
+    this.car.group.rotation.y = -car.heading;
+    const turn = dt > 0 ? (car.heading - this.carHeading) / dt : 0;
+    this.carHeading = car.heading;
     this.car.group.visible = presence > 0.001;
     this.car.update(
       dt,
       Math.max(this.carSpeed, leaving ? (1 - presence) * 30 : 0, enter < 1 ? 8 : 0),
       time,
+      turn,
     );
+    this.followCar(distance);
 
     const legs = legProgress(this.plan, distance);
     const stop = currentStop(this.plan, distance);
@@ -524,6 +560,26 @@ export class Tour {
       const fill = item.querySelector<HTMLElement>("i");
       if (fill) fill.style.transform = `scaleX(${legs[i]!.toFixed(3)})`;
     });
+  }
+
+  /**
+   * Slides the world so the camera, standing at the side of the road, keeps
+   * pace with the car; when the road cuts to the back the camera zooms in so
+   * the car keeps its size. The camera itself never moves sideways: the robot
+   * and the ring are placed in camera space.
+   */
+  private followCar(distance: number) {
+    const road = sampleRoad(this.path, distance, this.eyePoint);
+    const near = this.viewDistance;
+    const eyeX = road.x + (CAR_LEFT * near) / VIEW_DISTANCE;
+    // Front straights are at z = 0, so the camera stands at z = near.
+    const reach = near - road.z;
+    const zoom = reach / near;
+    // Tilt down so the car sits CAR_LOW below the centre of the frame.
+    const drop = CAMERA_LIFT - ROAD_Y;
+    this.view.zoom = zoom;
+    this.view.pitch = Math.atan((CAR_LOW * TAN_HALF_FOV) / zoom) - Math.atan(drop / reach);
+    this.world.position.set(-eyeX, ROAD_Y, this.stage.camera.position.z - near);
   }
 
   private updateRobot(dt: number, time: number, index: number, t: number) {
@@ -631,7 +687,8 @@ export class Tour {
     const greet = (atHero || atContact) && time % 7 < 2.2 ? 1 : 0;
     this.waveNow = damp(this.waveNow, Math.max(greet, intro.wave), 6, dt);
     robot.wave = this.waveNow;
-    robot.headYaw = robot.seated > 0.9 && Math.abs(this.carSpeed) < 1.5 ? Math.PI : 0;
+    // Parked, it turns its head to the camera at the side of the road.
+    robot.headYaw = robot.seated > 0.9 && Math.abs(this.carSpeed) < 1.5 ? -Math.PI / 2 : 0;
     robot.update(dt, time);
   }
 
@@ -670,7 +727,7 @@ export class Tour {
         camera.worldToLocal(out.position);
         this.car.seat.getWorldQuaternion(out.quaternion);
         out.quaternion.premultiply(this.q2.copy(camera.quaternion).invert());
-        out.scale = SEATED_SCALE * this.carFit;
+        out.scale = SEATED_SCALE;
         return;
       }
     }
@@ -680,18 +737,17 @@ export class Tour {
     const { width, height } = this.stage;
     const mobile = width < 760;
     const sectionTop = this.dom.experience.getBoundingClientRect().top;
-    const carZ = this.car.group.position.z;
     const shown = smoothstep(0.65, 1, presence);
 
     this.dom.cards.forEach((card, i) => {
       const size = this.cardSizes[i] ?? { width: 340, height: 240 };
-      // rel < 0: the sign is ahead of the car. On phones every card shares one
-      // spot, so only the stop the car is parked at may show.
-      const rel = this.road.signZ(i) - carZ;
+      // rel < 0: the sign is ahead of the car (in road distance). On phones every
+      // card shares one spot, so only the stop the car is parked at may show.
+      const rel = this.carS - this.road.signDistance(i);
       const opacity =
         (mobile
           ? 1 - smoothstep(2.5, 6, Math.abs(rel + LOOK_AHEAD))
-          : smoothstep(-24, -10, rel) * (1 - smoothstep(-1, 2.5, rel))) * shown;
+          : smoothstep(-16, -8, rel) * (1 - smoothstep(-1, 2.5, rel))) * shown;
 
       card.style.opacity = opacity.toFixed(3);
       card.style.visibility = opacity > 0.01 ? "visible" : "hidden";

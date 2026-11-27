@@ -21,6 +21,10 @@ export interface ScreenPoint {
 }
 
 const FOV = 35;
+/** tan(half the vertical field of view) at zoom 1. */
+export const TAN_HALF_FOV = Math.tan(((FOV / 2) * Math.PI) / 180);
+const FOG_NEAR = 32;
+const FOG_FAR = 96;
 
 /**
  * Renderer, camera and lights. The canvas covers the viewport, so viewport
@@ -37,7 +41,9 @@ export class Stage {
   height = 1;
 
   private readonly environment: Texture;
-  private readonly tanHalfFov = Math.tan(((FOV / 2) * Math.PI) / 180);
+  private readonly fog = new Fog(0x00102a, FOG_NEAR, FOG_FAR);
+  private tanHalfFov = TAN_HALF_FOV;
+  private zoom = 1;
   private readonly scratch = new Vector3();
 
   constructor(container: HTMLElement) {
@@ -65,7 +71,7 @@ export class Stage {
     this.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
     this.scene.environment = this.environment;
-    this.scene.fog = new Fog(0x00102a, 32, 96);
+    this.scene.fog = this.fog;
 
     this.camera.position.set(0, 0, 10);
     this.scene.add(this.camera);
@@ -92,6 +98,21 @@ export class Stage {
 
   get aspect() {
     return this.width / this.height;
+  }
+
+  /**
+   * Zooms the lens: 1 is the normal view, 2 shows half as much. The fog
+   * recedes with it so a zoomed-in subject far away stays clear.
+   */
+  setZoom(zoom: number) {
+    if (Math.abs(zoom - this.zoom) < 1e-4) return;
+    this.zoom = zoom;
+    this.tanHalfFov = TAN_HALF_FOV / zoom;
+    this.camera.fov = (2 * Math.atan(this.tanHalfFov) * 180) / Math.PI;
+    this.camera.updateProjectionMatrix();
+    const reach = zoom ** 0.7;
+    this.fog.near = FOG_NEAR * reach;
+    this.fog.far = FOG_FAR * reach;
   }
 
   /** Half the visible height, in world units, at `distance` in front of the camera. */
