@@ -4,6 +4,7 @@ import Lenis from "lenis";
 import { Euler, Quaternion, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { Car } from "./Car";
+import type { FaceStyle } from "./FaceScreen";
 import { distanceAt, currentStop, legProgress, planDrive, type DrivePlan } from "./drivePath";
 import {
   arc,
@@ -50,18 +51,20 @@ export interface TourOptions {
   faceUrl: string;
   /** The loaded robot model; without it (or if it's unusable) the built-in robot is used. */
   robotModel?: GLTF;
+  /** What the robot's screen shows once it has booted. Defaults to the photo. */
+  faceStyle?: FaceStyle;
 }
 
 /** The model robot when a usable model was loaded, otherwise the built-in one. */
 function createRobot(options: TourOptions, monoFont: string): TourRobot {
   if (options.robotModel) {
     try {
-      return new ModelRobot(options.robotModel, options.faceUrl, monoFont);
+      return new ModelRobot(options.robotModel, options.faceUrl, monoFont, options.faceStyle);
     } catch (error) {
       console.warn("Robot model is unusable; using the built-in robot.", error);
     }
   }
-  return new Robot(options.faceUrl, monoFont);
+  return new Robot(options.faceUrl, monoFont, options.faceStyle);
 }
 
 /** Where the robot is at each step of the tour, in scroll order. */
@@ -394,23 +397,24 @@ export class Tour {
     state.fly = 0;
     state.active = true;
     screen.setMode("off");
-    const timeline = gsap.timeline({ delay: 0.35 });
+    // Kept short: the face is up about 3 s after the robot appears.
+    const timeline = gsap.timeline({ delay: 0.15 });
     timeline
-      .to(state, { fly: 1, duration: 1.8, ease: "power3.out" })
-      .to(state, { land: 1, duration: 0.45, ease: "power1.inOut" }, ">-0.15")
-      .to(state, { power: 0, duration: 0.4, ease: "power2.in" })
+      .to(state, { fly: 1, duration: 1.2, ease: "power3.out" })
+      .to(state, { land: 1, duration: 0.35, ease: "power1.inOut" }, ">-0.12")
+      .to(state, { power: 0, duration: 0.25, ease: "power2.in" })
       .add(() => screen.kick(0.4))
-      .to(state, { power: 1, duration: 0.7, ease: "steps(7)" }, "+=0.5")
-      .add(() => screen.setMode("boot"), "<0.2")
+      .to(state, { power: 1, duration: 0.4, ease: "steps(5)" }, "+=0.15")
+      .add(() => screen.setMode("boot"), "<0.1")
       .add(() => {
         state.line = "greeting";
-      }, "+=2.9")
+      }, "+=1.5")
       .to(state, { wave: 1, duration: 0.3 }, "<")
       .add(() => {
         state.line = "tour";
-      }, "+=1.8")
-      .to(state, { wave: 0, duration: 0.4 }, "+=0.6")
-      .to({}, { duration: 2.2 });
+      }, "+=1.6")
+      .to(state, { wave: 0, duration: 0.4 }, "+=0.5")
+      .to({}, { duration: 1.5 });
 
     // Scrolling during the intro fast-forwards it.
     const skip = () => {

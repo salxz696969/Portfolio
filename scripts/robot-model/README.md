@@ -18,9 +18,11 @@ Needs Blender 5.3 (`winget install BlenderFoundation.Blender`) and
 ./scripts/robot-model/run-guarded.ps1 -Blend ROBOTZ.blend -Script scripts/robot-model/slim.py `
   -ScriptArgs ROBOTZ_web.blend -Log slim.log
 
-# 2. Export head 1 + body 1 + arms 2 (the robot on the Fab cover), face fitted inside the screen.
+# 2. Export the TV robot (head, body and arms all from style 3; "H4 · B4 · A4" in the
+#    Robot Lab's 1-based numbering), the face filling its screen.
 ./scripts/robot-model/run-guarded.ps1 -Blend ROBOTZ_web.blend -Script scripts/robot-model/export_bot.py `
-  -ScriptArgs 1,1,2,public/models/robot.glb,contain -Log export.log
+  -ScriptArgs 3,public/models/robot.glb -Log export.log
+# Mix parts with "<head> <body> <arms> <out.glb> [cover|contain]", e.g. 1,1,2,...,contain for the Fab cover robot.
 ```
 
 `export_bot.py` finds the head's dark screen, gives it a `face_screen` material

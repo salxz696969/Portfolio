@@ -16,7 +16,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { disposeTree } from "./dispose";
-import { FaceScreen } from "./FaceScreen";
+import { FaceScreen, type FaceStyle } from "./FaceScreen";
 import { clamp, damp, lerp } from "./math";
 import type { TourRobot } from "./TourRobot";
 
@@ -54,8 +54,8 @@ export class Robot implements TourRobot {
   private headYawNow = 0;
   private droop = 0;
 
-  constructor(faceUrl: string, monoFont: string) {
-    this.screen = new FaceScreen(faceUrl, monoFont);
+  constructor(faceUrl: string, monoFont: string, faceStyle: FaceStyle = "photo") {
+    this.screen = new FaceScreen(faceUrl, monoFont, { style: faceStyle });
     this.root.add(this.rig);
 
     const shell = new MeshPhysicalMaterial({
@@ -185,6 +185,7 @@ export class Robot implements TourRobot {
 
   update(dt: number, time: number) {
     const power = clamp(this.power);
+    this.screen.happy = this.wave > 0.5;
     this.screen.update(dt, time);
 
     // Bob gently while hovering; sit still in the car.

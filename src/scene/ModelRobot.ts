@@ -3,7 +3,9 @@ import {
   AnimationMixer,
   Box3,
   type Bone,
-  ConeGeometry,
+  CanvasTexture,
+  CircleGeometry,
+  DoubleSide,
   Euler,
   Group,
   type Material,
@@ -13,11 +15,12 @@ import {
   PointLight,
   Quaternion,
   SkinnedMesh,
+  TorusGeometry,
   Vector3,
 } from "three";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { disposeTree } from "./dispose";
-import { FaceScreen } from "./FaceScreen";
+import { FaceScreen, type FaceStyle } from "./FaceScreen";
 import { clamp, damp } from "./math";
 import { ROBOT_CENTER_Y, type TourRobot } from "./TourRobot";
 
@@ -33,6 +36,20 @@ type PoseName = keyof typeof FRAMES;
 interface Pose {
   q: Quaternion[];
   p: Vector3[];
+}
+
+/** A soft cyan disc that fades to nothing at the edge, for the hover glow. */
+function radialGlow() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gradient.addColorStop(0, "rgba(150, 235, 255, 0.9)");
+  gradient.addColorStop(0.35, "rgba(0, 199, 255, 0.45)");
+  gradient.addColorStop(1, "rgba(0, 199, 255, 0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 128, 128);
+  return new CanvasTexture(canvas);
 }
 
 /** Loads the robot model (a rigged glTF with a pose clip and a `face_screen` material). */
@@ -63,8 +80,9 @@ export class ModelRobot implements TourRobot {
   private readonly poses: Record<PoseName, Pose>;
   private readonly head: Bone | null;
   private readonly headMarker = new Object3D();
-  private readonly flame = new Group();
-  private readonly flameMaterials: MeshBasicMaterial[] = [];
+  private readonly hoverField = new Group();
+  private readonly rings: Mesh<TorusGeometry, MeshBasicMaterial>[] = [];
+  private readonly hoverGlow: Mesh<CircleGeometry, MeshBasicMaterial>;
   private readonly thrusterLight = new PointLight(CYAN, 0, 3.2, 2);
   private readonly q = new Quaternion();
   private readonly v = new Vector3();
@@ -72,7 +90,7 @@ export class ModelRobot implements TourRobot {
   private headYawNow = 0;
   private droop = 0;
 
-  constructor(gltf: GLTF, faceUrl: string, monoFont: string) {
+  constructor(gltf: GLTF, faceUrl: string, monoFont: string, faceStyle: FaceStyle = "photo") {
     const clip = gltf.animations[0];
     if (!clip) throw new Error("Robot model has no pose clip");
     this.model = gltf.scene;
@@ -80,7 +98,7 @@ export class ModelRobot implements TourRobot {
     this.rig.add(this.model);
 
     // glTF UVs have their origin at the top left, so the canvas must not be flipped.
-    this.screen = new FaceScreen(faceUrl, monoFont, { flipY: false });
+    this.screen = new FaceScreen(faceUrl, monoFont, { flipY: false, style: faceStyle });
     const screenMaterial = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
     let hasScreen = false;
     this.model.traverse((node) => {
@@ -147,27 +165,29 @@ export class ModelRobot implements TourRobot {
       this.headMarker.position.set(0, top + 0.1, 0);
     }
 
-    // Thruster flame under the base: cones pointing down; scaling the group lengthens it.
-    this.flame.position.y = bottom + 0.05;
-    for (const [radius, length, color, opacity] of [
-      [0.13, 0.6, 0x37d2ff, 0.55],
-      [0.065, 0.36, 0xe6fbff, 0.9],
-    ] as const) {
-      const material = new MeshBasicMaterial({
-        color,
+    // Hover field under the base: glowing rings over a soft glow, no flame.
+    const glowMaterial = (opacity: number, map?: CanvasTexture) =>
+      new MeshBasicMaterial({
+        color: map ? 0xffffff : CYAN,
+        map,
         transparent: true,
         opacity,
         blending: AdditiveBlending,
         depthWrite: false,
         toneMapped: false,
+        side: DoubleSide,
       });
-      this.flameMaterials.push(material);
-      const cone = new Mesh(new ConeGeometry(radius, length, 20, 1, true), material);
-      cone.rotation.x = Math.PI;
-      cone.position.y = -length / 2;
-      this.flame.add(cone);
+    this.hoverField.position.y = bottom - 0.03;
+    for (let i = 0; i < 3; i++) {
+      const ring = new Mesh(new TorusGeometry(0.32 - i * 0.075, 0.017, 8, 64), glowMaterial(0.8));
+      ring.rotation.x = Math.PI / 2;
+      this.rings.push(ring);
+      this.hoverField.add(ring);
     }
-    this.rig.add(this.flame);
+    this.hoverGlow = new Mesh(new CircleGeometry(0.44, 48), glowMaterial(1, radialGlow()));
+    this.hoverGlow.rotation.x = -Math.PI / 2;
+    this.hoverField.add(this.hoverGlow);
+    this.rig.add(this.hoverField);
     this.thrusterLight.position.y = bottom - 0.3;
     this.rig.add(this.thrusterLight);
   }
@@ -181,19 +201,24 @@ export class ModelRobot implements TourRobot {
     this.rig.position.y = Math.sin(time * 2.1) * 0.05 * hover;
     this.rig.rotation.z = Math.sin(time * 1.3) * 0.03 * hover;
 
-    // Thruster flame.
+    // Hover rings: they pulse, turn and spread further apart with more thrust.
     const thrust = clamp(this.thrust) * power * (1 - this.seated);
-    const flicker = 1 + Math.sin(time * 43) * 0.07 + (Math.random() - 0.5) * 0.08;
-    this.flame.visible = thrust > 0.02;
-    this.flame.scale.set(
-      0.8 + thrust * 0.35,
-      (0.25 + thrust * 1.15) * flicker,
-      0.8 + thrust * 0.35,
-    );
-    this.flameMaterials.forEach((material, i) => {
-      material.opacity = (i === 0 ? 0.55 : 0.9) * Math.min(1, thrust * 2);
+    const strength = Math.min(1, thrust * 2);
+    this.hoverField.visible = thrust > 0.02;
+    this.rings.forEach((ring, i) => {
+      const pulse = Math.sin(time * 4 - i * 0.9);
+      const s = 1 + 0.08 * pulse + thrust * 0.12;
+      ring.scale.set(s, s, 1);
+      ring.position.y = -i * (0.07 + thrust * 0.08);
+      ring.rotation.z = time * (i % 2 ? -0.8 : 0.8);
+      ring.material.opacity = (0.8 - i * 0.18) * (0.75 + 0.25 * pulse) * strength;
     });
+    this.hoverGlow.position.y = -0.1 - thrust * 0.1;
+    this.hoverGlow.material.opacity = 0.9 * strength;
     this.thrusterLight.intensity = thrust * 6;
+
+    // The face smiles while waving.
+    this.screen.happy = this.wave > 0.5;
 
     // Pose: a slow idle sway, with present, a waving arm and sitting blended on top.
     const { idle, idleAlt, present, wave, waveAlt, seated } = this.poses;

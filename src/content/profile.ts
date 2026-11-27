@@ -15,6 +15,8 @@ export const profile = {
   facePath: "/face.webp",
   /** Rigged robot model (not in git, see scripts/robot-model/README.md). */
   robotModelPath: "/models/robot.glb",
+  /** The robot's screen: "simple" (glowing eyes) or "photo" (facePath). */
+  robotFace: "simple",
 } as const;
 
 export type SocialId = "github" | "linkedin" | "email" | "phone";

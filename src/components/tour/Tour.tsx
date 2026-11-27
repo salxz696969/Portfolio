@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { TourCopy, TourHandle } from "@/scene";
+import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
 import styles from "./Tour.module.css";
 
 interface TourProps {
@@ -9,6 +9,8 @@ interface TourProps {
   faceUrl: string;
   /** Rigged robot model; the scene falls back to its built-in robot without it. */
   modelUrl?: string;
+  /** What the robot's screen shows once booted. */
+  faceStyle?: FaceStyle;
 }
 
 /**
@@ -17,7 +19,7 @@ interface TourProps {
  * the scene can't start, the page switches to its plain layout. A language
  * change updates the running tour instead of restarting it.
  */
-export function Tour({ copy, faceUrl, modelUrl }: TourProps) {
+export function Tour({ copy, faceUrl, modelUrl, faceStyle }: TourProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const spaceRef = useRef<HTMLDivElement>(null);
@@ -48,6 +50,7 @@ export function Tour({ copy, faceUrl, modelUrl }: TourProps) {
           copy: startCopy,
           faceUrl,
           modelUrl,
+          faceStyle,
         });
         // Unmounted while the model loaded: tear the new tour straight down.
         if (cancelled) {
@@ -69,7 +72,7 @@ export function Tour({ copy, faceUrl, modelUrl }: TourProps) {
       handleRef.current?.destroy();
       handleRef.current = null;
     };
-  }, [faceUrl, modelUrl]);
+  }, [faceUrl, modelUrl, faceStyle]);
 
   return (
     <>
