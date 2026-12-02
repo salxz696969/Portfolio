@@ -16,7 +16,7 @@ export const profile = {
    * message to the address the key was made for. It is a public key, meant to
    * sit in front-end code. Get one at https://web3forms.com.
    */
-  contactFormKey: "",
+  contactFormKey: "b72b695a-37d8-4838-b10b-e96a550f2ba3",
   tuiUrl: "https://portfolio-tui.saovisal.me",
   facePath: "/face.webp",
   /** Rigged robot model (not in git, see scripts/robot-model/README.md). */
