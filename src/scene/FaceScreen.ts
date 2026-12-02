@@ -1,14 +1,17 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
+import { robotFaces, type FaceStyle } from "@/content/robotFace";
 import { rgba, scenePalette } from "./palette";
 
 export type ScreenMode = "off" | "boot" | "face";
-/** "photo": Visal's photo on a cyan display. "simple": glowing robot eyes and a mouth. */
-export type FaceStyle = "photo" | "simple";
 
 const W = 512;
 const H = 384;
 const BOOT_SECONDS = 1.3;
 const LINE_SECONDS = 0.1;
+const FACE_REVEAL_SECONDS = 0.4;
+// The eyes on the features texture occupy their own band between the brows and mouth.
+const EYE_TOP = 108;
+const EYE_END = 182;
 
 const BOOT_LINES = [
   "VISAL.OS v1.0",
@@ -30,14 +33,14 @@ export class FaceScreen {
   mode: ScreenMode = "off";
   /** Called once when the boot log finishes and the face appears. */
   onBooted: (() => void) | null = null;
-  /** The simple face smiles with closed eyes while this is set (e.g. waving). */
+  /** The pixel features smile with closed eyes while this is set (e.g. waving). */
   happy = false;
 
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly scanlines: HTMLCanvasElement;
-  private readonly style: FaceStyle;
-  private face: HTMLImageElement | null = null;
+  private readonly artwork: Partial<Record<FaceStyle, HTMLImageElement>> = {};
+  private style: FaceStyle = "cartoon";
   private modeTime = 0;
   private glitch = 0;
   private nextGlitch = 6;
@@ -48,16 +51,13 @@ export class FaceScreen {
   private nextLook = 2.5;
 
   /**
-   * @param faceUrl Transparent cut-out of the face (see scripts/make-face.mjs); used by the photo style.
    * @param monoFont CSS font-family for the boot log.
-   * @param flipY False for meshes with glTF-style UVs (origin at the top left).
+   * @param options Set flipY to false for meshes with glTF-style UVs.
    */
   constructor(
-    faceUrl: string,
     private readonly monoFont: string,
-    { flipY = true, style = "photo" }: { flipY?: boolean; style?: FaceStyle } = {},
+    { flipY = true }: { flipY?: boolean } = {},
   ) {
-    this.style = style;
     this.canvas = document.createElement("canvas");
     this.canvas.width = W;
     this.canvas.height = H;
@@ -74,11 +74,11 @@ export class FaceScreen {
     s.fillStyle = "rgba(0, 0, 0, 0.16)";
     for (let y = 0; y < H; y += 3) s.fillRect(0, y, W, 1);
 
-    if (style === "photo") {
+    for (const style of ["cartoon", "features"] as const) {
       const img = new Image();
       img.decoding = "async";
-      img.onload = () => (this.face = img);
-      img.src = faceUrl;
+      img.onload = () => (this.artwork[style] = img);
+      img.src = robotFaces[style];
     }
 
     this.draw(0);
@@ -90,6 +90,16 @@ export class FaceScreen {
     this.modeTime = 0;
     if (mode === "face") this.glitch = 1;
     this.sinceDraw = 1;
+  }
+
+  setStyle(style: FaceStyle) {
+    if (style === this.style) return;
+    this.style = style;
+    if (this.mode === "face") {
+      this.modeTime = Math.max(this.modeTime, FACE_REVEAL_SECONDS);
+      this.kick(0.25);
+      this.sinceDraw = 1;
+    }
   }
 
   /** Short glitch burst, e.g. when the robot lands or does a trick. */
@@ -143,8 +153,11 @@ export class FaceScreen {
 
     if (this.mode === "off") this.drawOff();
     else if (this.mode === "boot") this.drawBoot();
-    else if (this.style === "simple") this.drawSimple(time);
-    else this.drawFace(time);
+    else {
+      const art = this.artwork[this.style];
+      if (art) this.drawFace(art, time);
+      else this.drawSimple(time);
+    }
 
     if (this.glitch > 0.02) this.drawGlitch();
 
@@ -201,7 +214,7 @@ export class FaceScreen {
     c.drawImage(this.scanlines, 0, 0);
   }
 
-  /** Two glowing eyes and a mouth on a dark display. */
+  /** Drawn while the requested artwork loads or if it cannot be loaded. */
   private drawSimple(time: number) {
     const c = this.ctx;
     const bg = c.createRadialGradient(W / 2, H * 0.47, 20, W / 2, H / 2, W * 0.65);
@@ -267,57 +280,40 @@ export class FaceScreen {
     this.drawVignette();
   }
 
-  private drawFace(time: number) {
+  private drawFace(art: HTMLImageElement, time: number) {
     const c = this.ctx;
-    const t = this.modeTime;
 
     const bg = c.createRadialGradient(W / 2, H * 0.42, 20, W / 2, H / 2, W * 0.62);
-    bg.addColorStop(0, "#0d4a7a");
-    bg.addColorStop(1, "#021230");
+    bg.addColorStop(0, "#142a4b");
+    bg.addColorStop(1, "#031027");
     c.fillStyle = bg;
     c.fillRect(0, 0, W, H);
 
-    c.strokeStyle = rgba(lit(), 0.07);
-    c.lineWidth = 1;
-    for (let x = 16; x < W; x += 32) {
-      c.beginPath();
-      c.moveTo(x, 0);
-      c.lineTo(x, H);
-      c.stroke();
-    }
-    for (let y = 16; y < H; y += 32) {
-      c.beginPath();
-      c.moveTo(0, y);
-      c.lineTo(W, y);
-      c.stroke();
-    }
-
     // Reveal: a scan line wipes the face in from the top.
-    const reveal = Math.min(1, t / 0.4);
+    const reveal = Math.min(1, this.modeTime / FACE_REVEAL_SECONDS);
     const wipeY = reveal * (H + 20);
-    if (this.face) {
-      c.save();
-      c.beginPath();
-      c.rect(0, 0, W, wipeY);
-      c.clip();
-      const s = 452;
-      c.drawImage(this.face, (W - s) / 2, -22, s, s);
-      // Fade the shirt collar out at the bottom.
-      const fade = c.createLinearGradient(0, H * 0.78, 0, H);
-      fade.addColorStop(0, "rgba(2, 18, 48, 0)");
-      fade.addColorStop(1, "rgba(2, 18, 48, 0.95)");
-      c.fillStyle = fade;
-      c.fillRect(0, H * 0.7, W, H * 0.3);
-      c.restore();
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, W, wipeY);
+    c.clip();
+    if (this.style === "features") {
+      const eyeHeight = EYE_END - EYE_TOP;
+      const drawnHeight = this.happy || this.blink > 0 ? 14 : eyeHeight;
+      const y = EYE_TOP + (eyeHeight - drawnHeight) / 2;
+      c.imageSmoothingEnabled = false;
+      c.drawImage(art, 0, 0, W, EYE_TOP, 0, 0, W, EYE_TOP);
+      c.drawImage(art, 0, EYE_TOP, W, eyeHeight, this.look * 8, y, W, drawnHeight);
+      c.drawImage(art, 0, EYE_END, W, H - EYE_END, 0, EYE_END, W, H - EYE_END);
+    } else {
+      // Allow for the rigged model's display cropping the texture at the top and bottom.
+      c.drawImage(art, 24, 18, W - 48, H - 36);
     }
+    c.restore();
     if (reveal < 1) {
       c.fillStyle = "rgba(160, 235, 255, 0.85)";
       c.fillRect(0, wipeY - 3, W, 3);
     }
 
-    // Display texture: cyan tint, scanlines, a slow bright band, vignette.
-    c.fillStyle = rgba(lit(), 0.07);
-    c.fillRect(0, 0, W, H);
     c.drawImage(this.scanlines, 0, 0);
     this.drawBand(time);
     this.drawVignette();

@@ -77,6 +77,7 @@ export interface Dictionary {
     locationLabel: string;
   };
   robot: {
+    switchFace: string;
     greeting: string;
     tour: string;
     about: string;

@@ -16,7 +16,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { disposeTree } from "./dispose";
-import { FaceScreen, type FaceStyle } from "./FaceScreen";
+import { FaceScreen } from "./FaceScreen";
 import { clamp, damp, lerp } from "./math";
 import { hexNumber, scenePalette } from "./palette";
 import type { TourRobot } from "./TourRobot";
@@ -30,6 +30,7 @@ import type { TourRobot } from "./TourRobot";
 export class Robot implements TourRobot {
   readonly root = new Group();
   readonly screen: FaceScreen;
+  readonly faceMesh: Mesh;
 
   /** 0 = shut down (lights off, head drooped) … 1 = running. */
   power = 1;
@@ -62,8 +63,8 @@ export class Robot implements TourRobot {
   private headPitchNow = 0;
   private droop = 0;
 
-  constructor(faceUrl: string, monoFont: string, faceStyle: FaceStyle = "photo") {
-    this.screen = new FaceScreen(faceUrl, monoFont, { style: faceStyle });
+  constructor(monoFont: string) {
+    this.screen = new FaceScreen(monoFont);
     this.root.add(this.rig);
 
     const shell = new MeshPhysicalMaterial({
@@ -101,12 +102,12 @@ export class Robot implements TourRobot {
     bezel.position.z = 0.345;
     this.head.add(bezel);
 
-    const display = new Mesh(
+    this.faceMesh = new Mesh(
       new PlaneGeometry(0.8, 0.6),
       new MeshBasicMaterial({ map: this.screen.texture, transparent: true, toneMapped: false }),
     );
-    display.position.z = 0.381;
-    this.head.add(display);
+    this.faceMesh.position.z = 0.381;
+    this.head.add(this.faceMesh);
 
     for (const side of [-1, 1]) {
       const ear = new Mesh(new CylinderGeometry(0.13, 0.13, 0.1, 24), dark);

@@ -129,6 +129,7 @@ export const en: Dictionary = {
     locationLabel: "Location",
   },
   robot: {
+    switchFace: "Toggle the robot’s pixel features",
     greeting: "Hi! I'm Visal 👋",
     tour: "Scroll down, I'll show you around.",
     about: "This is me!",

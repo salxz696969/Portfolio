@@ -17,8 +17,6 @@ export const profile = {
   robotModelPath: "/models/robot.glb",
   /** The car the robot drives: Kenney Car Kit's sports hatchback (CC0, in git). */
   carModelPath: "/car/hatchback-sports.glb",
-  /** The robot's screen: "simple" (glowing eyes) or "photo" (facePath). */
-  robotFace: "simple",
 } as const;
 
 export type SocialId = "github" | "linkedin" | "email" | "phone";

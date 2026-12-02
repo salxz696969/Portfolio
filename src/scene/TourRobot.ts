@@ -1,4 +1,4 @@
-import type { Group, Vector3 } from "three";
+import type { Group, Mesh, Vector3 } from "three";
 import type { FaceScreen } from "./FaceScreen";
 
 /** Height of the robot from thruster flame tip to the top of its head, at scale 1. */
@@ -13,6 +13,7 @@ export const ROBOT_CENTER_Y = 0.2;
 export interface TourRobot {
   readonly root: Group;
   readonly screen: FaceScreen;
+  readonly faceMesh: Mesh;
   /** 0 = shut down (lights off, head drooped) … 1 = running. */
   power: number;
   /** Thruster strength, 0..1. */
