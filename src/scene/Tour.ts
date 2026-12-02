@@ -104,7 +104,6 @@ const DRIVE_RESPONSE = 3;
 /** How high the robot jumps out of the seat before it stands up and leaves (world units). */
 const CAR_CLEARANCE = 1;
 /** Below this road speed the car counts as stopped (the robot looks at the camera). */
-const PARKED_SPEED = 0.6;
 /**
  * A stop's card shows while the car is between this far before its sign and
  * this far past it (road units). The windows of neighbouring signs don't
@@ -805,14 +804,19 @@ export class Tour {
     const greet = (atHero || atContact) && time % 7 < 2.2 ? 1 : 0;
     this.waveNow = damp(this.waveNow, Math.max(greet, intro.wave, 0.7 * swipe * onDeck), 6, dt);
     robot.wave = this.waveNow;
-    // Driving: hands on the wheel, steering with the car. When the car is
-    // still, it turns its head to the camera at the side of the road.
-    const parked = Math.abs(this.carSpeed) < PARKED_SPEED;
+    // Driving: hands on the wheel, steering with the car, and its face turned
+    // to the camera the whole time, whichever way the road turns.
     robot.steer = this.car.steering * robot.seated;
-    robot.headYaw =
-      robot.seated > 0.9 && parked
-        ? -Math.PI / 2
-        : this.car.steering * 0.35 * robot.seated;
+    if (robot.seated > 0) {
+      const head = root.worldToLocal(robot.headTop(this.v1));
+      const eye = root.worldToLocal(this.stage.camera.getWorldPosition(this.v2)).sub(head);
+      const look = Math.atan2(eye.x, eye.z);
+      const lookUp = -clamp(Math.atan2(eye.y, Math.hypot(eye.x, eye.z)), -0.35, 0.45);
+      robot.headYaw = look * robot.seated;
+      robot.headPitch += lookUp * robot.seated;
+    } else {
+      robot.headYaw = 0;
+    }
 
     // The car sinks as the robot lands in the seat and springs up as it jumps out.
     const inSeat = robot.seated > 0.97;

@@ -234,6 +234,8 @@ export class Robot implements TourRobot {
     this.droop = damp(this.droop, (1 - power) * 0.5, 6, dt);
     this.headYawNow = damp(this.headYawNow, this.headYaw, 4, dt);
     this.headPitchNow = damp(this.headPitchNow, this.headPitch, 4, dt);
+    // Turn, then nod about the turned head.
+    this.head.rotation.order = "YXZ";
     this.head.rotation.set(this.droop + this.headPitchNow + this.seated * 0.06, this.headYawNow, 0);
 
     // Arms: rest → present → wave, then seated (hands on the wheel) on top.

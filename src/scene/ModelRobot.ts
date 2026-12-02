@@ -128,6 +128,7 @@ export class ModelRobot implements TourRobot {
   private readonly q = new Quaternion();
   private readonly v = new Vector3();
   private readonly e = new Euler();
+  private readonly headEuler = new Euler(0, 0, 0, "YXZ");
   private readonly up = new Vector3(0, 1, 0);
   private readonly rigWorld = new Quaternion();
   private headYawNow = 0;
@@ -350,7 +351,9 @@ export class ModelRobot implements TourRobot {
     this.headYawNow = damp(this.headYawNow, this.headYaw, 4, dt);
     this.headPitchNow = damp(this.headPitchNow, this.headPitch, 4, dt);
     this.head?.quaternion.multiply(
-      this.q.setFromEuler(this.e.set(this.droop + this.headPitchNow, this.headYawNow, 0)),
+      // Turn, then nod about the turned head, so looking up stays a nod
+      // even with the head turned far round.
+      this.q.setFromEuler(this.headEuler.set(this.droop + this.headPitchNow, this.headYawNow, 0)),
     );
   }
 
