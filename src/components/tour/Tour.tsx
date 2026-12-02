@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { FaceStyle } from "@/content/robotFace";
-import type { TourCopy, TourHandle } from "@/scene";
+import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
 import { DEFAULT_PALETTE, isPaletteId, paletteById, paletteCss, type PaletteId } from "@/scene/palette";
 import { isDeckDesign, type DeckDesign } from "@/scene/deckLayouts";
 import { DesignPicker } from "./DesignPicker";
@@ -10,13 +9,13 @@ import styles from "./Tour.module.css";
 
 interface TourProps {
   copy: TourCopy;
-  faceStyle: FaceStyle;
-  faceToggleLabel: string;
-  onFaceToggle: () => void;
+  faceUrl: string;
   /** Rigged robot model; the scene falls back to its built-in robot without it. */
   modelUrl?: string;
   /** Car model; the scene falls back to its built-in car without it. */
   carModelUrl?: string;
+  /** What the robot's screen shows once booted. */
+  faceStyle?: FaceStyle;
 }
 
 /** The design picker (robot animations, colour palettes) only exists on the dev server. */
@@ -40,21 +39,12 @@ function saved<T>(key: string, valid: (value: unknown) => value is T, fallback: 
  * the scene can't start, the page switches to its plain layout. A language
  * change updates the running tour instead of restarting it.
  */
-export function Tour({
-  copy,
-  faceStyle,
-  faceToggleLabel,
-  onFaceToggle,
-  modelUrl,
-  carModelUrl,
-}: TourProps) {
+export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const spaceRef = useRef<HTMLDivElement>(null);
-  const faceButtonRef = useRef<HTMLButtonElement>(null);
   const handleRef = useRef<TourHandle | null>(null);
   const copyRef = useRef(copy);
-  const faceStyleRef = useRef(faceStyle);
   const restoreScrollRef = useRef<number | null>(null);
   const [deckDesign, setDeckDesign] = useState(() =>
     saved(DECK_DESIGN_KEY, isDeckDesign, DEFAULT_DECK_DESIGN),
@@ -65,11 +55,6 @@ export function Tour({
   );
   // False while hydrating (the server has no picker), true after.
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
-
-  useEffect(() => {
-    faceStyleRef.current = faceStyle;
-    handleRef.current?.setFaceStyle(faceStyle);
-  }, [faceStyle]);
 
   useEffect(() => {
     copyRef.current = copy;
@@ -98,8 +83,7 @@ export function Tour({
     const container = stageRef.current;
     const bubble = bubbleRef.current;
     const space = spaceRef.current;
-    const faceButton = faceButtonRef.current;
-    if (!container || !bubble || !space || !faceButton) return;
+    if (!container || !bubble || !space) return;
     if (document.documentElement.dataset.tour !== "on") return;
 
     let cancelled = false;
@@ -111,10 +95,11 @@ export function Tour({
           container,
           bubble,
           space,
-          faceButton,
           copy: startCopy,
+          faceUrl,
           modelUrl,
           carModelUrl,
+          faceStyle,
           deckDesign: deckDesignRef.current,
           palette: paletteById(paletteId),
         });
@@ -131,7 +116,6 @@ export function Tour({
         // The language or the deck design changed while the model loaded.
         if (copyRef.current !== startCopy) handle.setCopy(copyRef.current);
         handle.setDeckDesign(deckDesignRef.current);
-        handle.setFaceStyle(faceStyleRef.current);
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -146,21 +130,12 @@ export function Tour({
       handleRef.current?.destroy();
       handleRef.current = null;
     };
-  }, [modelUrl, carModelUrl, paletteId]);
+  }, [faceUrl, modelUrl, carModelUrl, faceStyle, paletteId]);
 
   return (
     <>
       <div ref={spaceRef} className={styles.space} aria-hidden="true" />
       <div ref={stageRef} className={styles.stage} aria-hidden="true" />
-      <button
-        ref={faceButtonRef}
-        className={styles.faceToggle}
-        type="button"
-        aria-label={faceToggleLabel}
-        aria-pressed={faceStyle === "features"}
-        title={faceToggleLabel}
-        onClick={onFaceToggle}
-      />
       <div className={styles.overlay} aria-hidden="true">
         <div ref={bubbleRef} className={styles.bubble}>
           <span data-tour-bubble-text />

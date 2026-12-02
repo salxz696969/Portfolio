@@ -17,7 +17,7 @@ interface DesignPickerProps {
  * colour palettes on the running site. Not rendered in production builds.
  */
 export function DesignPicker({ deckDesign, onDeckDesign, palette, onPalette }: DesignPickerProps) {
-  const [open, setOpen] = useState(() => !window.matchMedia("(max-width: 900px)").matches);
+  const [open, setOpen] = useState(true);
 
   return (
     <aside className={styles.picker} data-open={open || undefined} aria-label="Design picker">

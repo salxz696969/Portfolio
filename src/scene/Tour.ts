@@ -3,9 +3,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { Euler, Group, Quaternion, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import type { FaceStyle } from "@/content/robotFace";
 import { Car } from "./Car";
-import { FaceToggle } from "./FaceToggle";
+import type { FaceStyle } from "./FaceScreen";
 import { distanceAt, currentStop, legProgress, planDrive, type DrivePlan } from "./drivePath";
 import { joggedRoad, newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
 import {
@@ -54,13 +53,14 @@ export interface TourOptions {
   bubble: HTMLElement;
   /** Backdrop faded in behind the road. */
   space: HTMLElement;
-  /** Accessible button placed over the robot's display. */
-  faceButton: HTMLButtonElement;
   copy: TourCopy;
+  faceUrl: string;
   /** The loaded robot model; without it (or if it's unusable) the built-in robot is used. */
   robotModel?: GLTF;
   /** The loaded car model; without it (or if it's unusable) the built-in car is used. */
   carModel?: GLTF;
+  /** What the robot's screen shows once it has booted. Defaults to the photo. */
+  faceStyle?: FaceStyle;
   /** How the tech-stack hologram panels slide. */
   deckDesign?: DeckDesign;
 }
@@ -69,12 +69,12 @@ export interface TourOptions {
 function createRobot(options: TourOptions, monoFont: string): TourRobot {
   if (options.robotModel) {
     try {
-      return new ModelRobot(options.robotModel, monoFont);
+      return new ModelRobot(options.robotModel, options.faceUrl, monoFont, options.faceStyle);
     } catch (error) {
       console.warn("Robot model is unusable; using the built-in robot.", error);
     }
   }
-  return new Robot(monoFont);
+  return new Robot(options.faceUrl, monoFont, options.faceStyle);
 }
 
 /** Where the robot is at each step of the tour, in scroll order. */
@@ -168,7 +168,6 @@ type LineKey = keyof RobotLines;
 export class Tour {
   private readonly stage: Stage;
   private readonly robot: TourRobot;
-  private readonly faceToggle: FaceToggle;
   private readonly deck: HoloDeck;
   private readonly road: Road;
   private readonly car: Car;
@@ -305,11 +304,6 @@ export class Tour {
 
     this.stage = new Stage(options.container);
     this.robot = createRobot(options, fonts.mono);
-    this.faceToggle = new FaceToggle(
-      options.faceButton,
-      this.robot.faceMesh,
-      this.robot.screen.texture.flipY,
-    );
     this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "circle");    const stops = this.dom.cards.length;
     this.cardPop = this.dom.cards.map(() => 0);
     this.path = joggedRoad({
@@ -388,10 +382,6 @@ export class Tour {
     this.deck.setDesign(design);
   }
 
-  setFaceStyle(style: FaceStyle) {
-    this.robot.screen.setStyle(style);
-  }
-
   destroy() {
     this.destroyed = true;
     gsap.ticker.remove(this.frame);
@@ -412,7 +402,6 @@ export class Tour {
       element.removeAttribute("data-active");
     }
 
-    this.faceToggle.destroy();
     this.robot.dispose();
     this.deck.dispose();
     this.road.dispose();
@@ -554,7 +543,6 @@ export class Tour {
     this.updateRobot(dt, time, segment.index, segment.t);
 
     this.stage.scene.updateMatrixWorld();
-    this.faceToggle.update(this.stage, this.robot.screen.mode === "face");
     this.updateCards(presence, dt);
     this.updateBubble(segment.index, segment.t);
     this.stage.render();

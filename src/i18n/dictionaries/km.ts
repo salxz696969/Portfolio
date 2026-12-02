@@ -127,7 +127,6 @@ export const km: Dictionary = {
     locationLabel: "ទីតាំង",
   },
   robot: {
-    switchFace: "ប្ដូរទម្រង់មុខភីកសែលរបស់រ៉ូបូត",
     greeting: "សួស្តី! ខ្ញុំឈ្មោះ វិសាល 👋",
     tour: "រំកិលចុះក្រោម ខ្ញុំនឹងនាំអ្នកដើរមើល។",
     about: "នេះគឺជាខ្ញុំ!",

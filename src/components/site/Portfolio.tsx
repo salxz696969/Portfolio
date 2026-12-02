@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { profile } from "@/content/profile";
-import type { FaceStyle } from "@/content/robotFace";
 import { stack } from "@/content/stack";
 import { useLocale } from "@/i18n/LocaleProvider";
 import type { TourCopy } from "@/scene";
@@ -19,7 +18,6 @@ import { Tour } from "@/components/tour/Tour";
 /** The one-page portfolio in the current language. */
 export function Portfolio() {
   const { dict } = useLocale();
-  const [faceStyle, setFaceStyle] = useState<FaceStyle>("cartoon");
   const tourCopy = useMemo<TourCopy>(
     () => ({
       robot: dict.robot,
@@ -28,10 +26,6 @@ export function Portfolio() {
     [dict],
   );
 
-  function toggleFace() {
-    setFaceStyle((style) => (style === "cartoon" ? "features" : "cartoon"));
-  }
-
   return (
     <>
       <a className="skip-link" href="#about">
@@ -39,16 +33,15 @@ export function Portfolio() {
       </a>
       <Tour
         copy={tourCopy}
-        faceStyle={faceStyle}
-        faceToggleLabel={dict.robot.switchFace}
-        onFaceToggle={toggleFace}
+        faceUrl={profile.facePath}
         modelUrl={profile.robotModelPath}
         carModelUrl={profile.carModelPath}
+        faceStyle={profile.robotFace}
       />
       <Nav dict={dict} />
       <SocialDock dict={dict} />
       <main>
-        <Hero dict={dict} faceStyle={faceStyle} onFaceToggle={toggleFace} />
+        <Hero dict={dict} />
         <About dict={dict} />
         <Stack dict={dict} />
         <Experience dict={dict} />

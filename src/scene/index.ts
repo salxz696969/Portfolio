@@ -1,5 +1,4 @@
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import type { FaceStyle } from "@/content/robotFace";
 import { loadCarModel } from "./Car";
 import { loadRobotModel } from "./ModelRobot";
 import { DEFAULT_PALETTE, paletteById, setScenePalette, type Palette } from "./palette";
@@ -8,6 +7,7 @@ import { Tour, type TourCopy, type TourOptions } from "./Tour";
 
 export type { RobotLines, TourCopy, TourOptions } from "./Tour";
 export type { DeckGroup } from "./HoloDeck";
+export type { FaceStyle } from "./FaceScreen";
 export type { DeckDesign } from "./deckLayouts";
 
 export interface TourHandle {
@@ -15,8 +15,6 @@ export interface TourHandle {
   setCopy(copy: TourCopy): void;
   /** Switches how the tech-stack panels slide. */
   setDeckDesign(design: DeckDesign): void;
-  /** Switches between the cartoon portrait and the pixel features. */
-  setFaceStyle(style: FaceStyle): void;
   destroy(): void;
 }
 

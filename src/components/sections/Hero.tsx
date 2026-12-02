@@ -1,19 +1,10 @@
 import { profile } from "@/content/profile";
-import { robotFaces, type FaceStyle } from "@/content/robotFace";
 import type { Dictionary } from "@/i18n";
 import { SocialLinks } from "@/components/social/SocialLinks";
 import { reveal } from "@/components/ui/reveal";
 import styles from "./Hero.module.css";
 
-export function Hero({
-  dict,
-  faceStyle,
-  onFaceToggle,
-}: {
-  dict: Dictionary;
-  faceStyle: FaceStyle;
-  onFaceToggle: () => void;
-}) {
+export function Hero({ dict }: { dict: Dictionary }) {
   return (
     <section id="home" className={styles.hero} aria-labelledby="hero-title">
       <div className={`container ${styles.grid}`}>
@@ -43,20 +34,16 @@ export function Hero({
           </div>
         </div>
 
-        {/* The robot lands here. Without WebGL, keep the face switch in the static screen. */}
+        {/* The robot lands here. Without WebGL, the face photo stands in for it. */}
         <div className={styles.anchor} data-tour-anchor="hero">
-          <button
-            type="button"
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimisation */}
+          <img
             className={styles.fallbackFace}
-            aria-label={dict.robot.switchFace}
-            aria-pressed={faceStyle === "features"}
-            title={dict.robot.switchFace}
-            onClick={onFaceToggle}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimisation */}
-            <img src={robotFaces[faceStyle]} alt="" width={512} height={384} loading="lazy" />
-            <span aria-hidden="true">⇄</span>
-          </button>
+            src={profile.facePath}
+            alt=""
+            width={512}
+            height={512}
+          />
         </div>
       </div>
 

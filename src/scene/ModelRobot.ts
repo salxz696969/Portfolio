@@ -21,7 +21,7 @@ import {
 } from "three";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { disposeTree } from "./dispose";
-import { FaceScreen } from "./FaceScreen";
+import { FaceScreen, type FaceStyle } from "./FaceScreen";
 import { clamp, damp } from "./math";
 import { hexNumber, rgba, scenePalette } from "./palette";
 import { ROBOT_CENTER_Y, type TourRobot } from "./TourRobot";
@@ -90,7 +90,6 @@ export function loadRobotModel(url: string): Promise<GLTF> {
 export class ModelRobot implements TourRobot {
   readonly root = new Group();
   readonly screen: FaceScreen;
-  readonly faceMesh: Mesh;
 
   power = 1;
   thrust = 0.45;
@@ -125,7 +124,7 @@ export class ModelRobot implements TourRobot {
   private headPitchNow = 0;
   private droop = 0;
 
-  constructor(gltf: GLTF, monoFont: string) {
+  constructor(gltf: GLTF, faceUrl: string, monoFont: string, faceStyle: FaceStyle = "photo") {
     const clip = gltf.animations[0];
     if (!clip) throw new Error("Robot model has no pose clip");
     this.model = gltf.scene;
@@ -133,9 +132,9 @@ export class ModelRobot implements TourRobot {
     this.rig.add(this.model);
 
     // glTF UVs have their origin at the top left, so the canvas must not be flipped.
-    this.screen = new FaceScreen(monoFont, { flipY: false });
+    this.screen = new FaceScreen(faceUrl, monoFont, { flipY: false, style: faceStyle });
     const screenMaterial = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
-    let faceMesh: Mesh | undefined;
+    let hasScreen = false;
     this.model.traverse((node) => {
       if ((node as Bone).isBone) this.bones.push(node as Bone);
       if (!(node instanceof Mesh)) return;
@@ -145,7 +144,7 @@ export class ModelRobot implements TourRobot {
       if (material.name === "face_screen") {
         node.material = screenMaterial;
         material.dispose();
-        faceMesh = node;
+        hasScreen = true;
       } else if (material.transparent) {
         // Cut-out instead of blended. It must write depth too, or whatever is
         // drawn after it (the road, the car) covers it.
@@ -154,12 +153,10 @@ export class ModelRobot implements TourRobot {
         material.depthWrite = true;
       }
     });
-    if (!faceMesh) {
+    if (!hasScreen) {
       screenMaterial.dispose();
-      this.screen.texture.dispose();
       throw new Error("Robot model has no face_screen material");
     }
-    this.faceMesh = faceMesh;
 
     // Sample the poses from the clip.
     const mixer = new AnimationMixer(this.model);
