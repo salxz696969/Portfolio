@@ -103,10 +103,12 @@ const CAMERA_LIFT = 2;
 const DRIVE_RESPONSE = 3;
 /** How high the robot jumps out of the seat before it stands up and leaves (world units). */
 const CAR_CLEARANCE = 1;
-/** Around this road speed the robot turns from the road to the camera as the car stops. */
-const PARKED_SPEED = 0.6;
-/** How far the seated robot may turn its head (radians; π/2 is sideways). */
-const HEAD_TURN_LIMIT = Math.PI / 2 + 0.15;
+/**
+ * How far the seated robot may turn its head (radians; π/2 is sideways).
+ * The drive needs up to about 2.3 (the car heading away on a diagonal); with
+ * the steering wheel dropped the head clears the cabin that far round.
+ */
+const HEAD_TURN_LIMIT = 2.5;
 /**
  * A stop's card shows while the car is between this far before its sign and
  * this far past it (road units). The windows of neighbouring signs don't
@@ -807,24 +809,21 @@ export class Tour {
     const greet = (atHero || atContact) && time % 7 < 2.2 ? 1 : 0;
     this.waveNow = damp(this.waveNow, Math.max(greet, intro.wave, 0.7 * swipe * onDeck), 6, dt);
     robot.wave = this.waveNow;
-    // Driving: hands on the wheel, eyes on the road (glancing into the
-    // turns). As the car comes to a stop it turns its face to the camera,
-    // wherever the camera is, and back to the road as it pulls away.
+    // Driving: hands on the wheel, and its face turned to the camera the
+    // whole time, wherever the road takes the car.
     robot.steer = this.car.steering * robot.seated;
     if (robot.seated > 0) {
-      const stopped = 1 - smoothstep(PARKED_SPEED * 0.4, PARKED_SPEED * 1.6, Math.abs(this.carSpeed));
       const head = root.worldToLocal(robot.headTop(this.v1));
       const eye = root.worldToLocal(this.stage.camera.getWorldPosition(this.v2)).sub(head);
-      // No further round than just past sideways: when the car stops heading
-      // away, a full turn would swing the back of the head into the wheel.
       const look = clamp(Math.atan2(eye.x, eye.z), -HEAD_TURN_LIMIT, HEAD_TURN_LIMIT);
       const lookUp = -clamp(Math.atan2(eye.y, Math.hypot(eye.x, eye.z)), -0.35, 0.45);
-      robot.headYaw = lerp(this.car.steering * 0.35, look, stopped) * robot.seated;
-      robot.headPitch += lookUp * stopped * robot.seated;
+      robot.headYaw = look * robot.seated;
+      robot.headPitch += lookUp * robot.seated;
       // The head is wider than the gap to the steering wheel, so the wheel
-      // drops towards the dashboard (the hands following it) as it turns.
-      robot.wheelDrop = stopped;
-      this.car.dropWheel(stopped);
+      // sits low on its dashboard hinge (the hands following it) while the
+      // robot drives.
+      robot.wheelDrop = robot.seated;
+      this.car.dropWheel(robot.seated);
     } else {
       robot.headYaw = 0;
       robot.wheelDrop = 0;
