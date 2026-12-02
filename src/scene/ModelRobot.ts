@@ -327,7 +327,8 @@ export class ModelRobot implements TourRobot {
         fore?.quaternion.multiply(this.q.setFromEuler(this.e.set(elbow * wSeated, 0, 0)));
       }
       // Lean into the bend.
-      this.rig.rotation.z += -steer * 0.12 * wSeated;
+      // Only away from the door: leaning towards it pushes the hip through the panel.
+      this.rig.rotation.z += -Math.min(steer, 0) * 0.12 * wSeated;
     }
 
     // At the touch screen: the robot's left hand (side +1, on the viewer's
