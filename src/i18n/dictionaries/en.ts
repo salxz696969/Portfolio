@@ -33,7 +33,7 @@ export const en: Dictionary = {
     kicker: "hello, world",
     titleBefore: "Hi, I'm",
     titleAfter: ".",
-    lead: "I build full-stack web apps and AI tools, from the database to the interface. Right now I'm an AI Developer Intern at CamCyber.",
+    lead: "I build full-stack web apps and AI tools, from the database to the interface.",
     contact: "Contact me",
     cv: "Download CV",
     scroll: "scroll, I'll show you around",
