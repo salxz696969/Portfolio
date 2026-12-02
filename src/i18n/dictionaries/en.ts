@@ -41,9 +41,7 @@ export const en: Dictionary = {
   about: {
     title: "Who I am",
     paragraphs: [
-      "I'm a Full-Stack Developer with hands-on experience in web development and AI applications through internships and team projects. I enjoy solving real-world problems, learning new technologies and building practical software.",
-      "I'm in the final year of a Computer Science degree at CADT, specialising in Software Engineering. At NEXT MAKE I worked on a full-stack web app for a Japanese client; now, at CamCyber, I build AI chatbot features and MCP integrations that let outside AI apps work with the platform. I also mentor CADT juniors as they build their first real projects.",
-    ],
+      "I'm a Full-Stack Developer with hands-on experience in web development and AI applications through internships and team projects. I enjoy solving real-world problems, learning new technologies and building practical software.",    ],
     facts: [
       { label: "Currently", value: "AI Developer Intern @ CamCyber" },
       { label: "Studying", value: "Computer Science (SE) @ CADT" },
