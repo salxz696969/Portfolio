@@ -330,6 +330,11 @@ export class Tour {
     this.road = new Road(this.path, stops, fonts.mono);
     this.car = new Car(options.carModel);
     this.car.group.scale.setScalar(CAR_SCALE);
+    if (this.robot instanceof Robot) {
+      // The round fallback body needs more room beside the door.
+      const seat = this.car.seat.position;
+      seat.x = Math.max(0, seat.x - 0.07);
+    }
 
     this.stage.camera.add(this.robot.root, this.deck.group);
     this.world.position.y = ROAD_Y;

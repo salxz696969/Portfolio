@@ -30,6 +30,7 @@ import type { TourRobot } from "./TourRobot";
  * `touch` lowers it onto the glass.
  */
 const SWEEP = { forward: -1.3, out: 0.5, right: 0.3, left: -0.3, touch: 0.12 };
+const SHOULDER_OFFSET = 0.47;
 
 /**
  * A small hovering robot built from primitives, with a screen for a face.
@@ -161,7 +162,7 @@ export class Robot implements TourRobot {
       [this.armLeft, -1],
       [this.armRight, 1],
     ] as const) {
-      arm.position.set(side * 0.47, 0.13, 0);
+      arm.position.set(side * SHOULDER_OFFSET, 0.13, 0);
       const upper = new Mesh(new CapsuleGeometry(0.078, 0.26, 6, 14), shell);
       upper.position.y = -0.2;
       const hand = new Mesh(new SphereGeometry(0.1, 20, 14), dark);
@@ -257,6 +258,10 @@ export class Robot implements TourRobot {
     rightX = lerp(rightX, s.forward + s.touch * clamp(this.touch), onConsole);
     leftX = lerp(leftX, -0.6, onConsole);
     const sweepY = lerp(s.right, s.left, across) * onConsole;
+    // Pull the shoulders in when seated so both arms stay inside the door.
+    const shoulder = lerp(SHOULDER_OFFSET, 0.18, this.seated);
+    this.armRight.position.x = shoulder;
+    this.armLeft.position.x = -shoulder;
     rightZ = lerp(rightZ, 0.12, this.seated);
     leftZ = lerp(leftZ, -0.12, this.seated);
     // Hands on the wheel, lower when it has dropped (the car stopped).
