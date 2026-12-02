@@ -22,6 +22,16 @@ import { hexNumber, scenePalette } from "./palette";
 import type { TourRobot } from "./TourRobot";
 
 /**
+ * The swiping arm at the touch screen: raised forward (x), slightly out (z),
+ * then turned about the vertical (y) from `right` (finger at the viewer's
+ * right edge) to `left`. The arm is short and the body round, so the sweep
+ * stays in front of its own side (any further in and the arm sinks into the
+ * body); the fingertip glow carries the swipe across the rest of the screen.
+ * `touch` lowers it onto the glass.
+ */
+const SWEEP = { forward: -1.3, out: 0.5, right: 0.3, left: -0.3, touch: 0.12 };
+
+/**
  * A small hovering robot built from primitives, with a screen for a face.
  * Used when the robot model can't be loaded. The director sets the root
  * transform; the robot animates its own limbs, thruster and lights from a few
@@ -233,16 +243,17 @@ export class Robot implements TourRobot {
     let leftZ = lerp(-0.22, -0.4, this.present);
     let rightX = 0;
     let leftX = 0;
-    // At the touch screen: both arms forward, the right one dipping on a tap.
+    // At the touch screen: the arm on the viewer's right (armRight, at +x)
+    // reaches forward over the screen and sweeps sideways from the shoulder,
+    // in front of the body, as the finger swipes; the other arm rests.
     const onConsole = clamp(this.console) * (1 - this.seated);
-    rightZ = lerp(rightZ, 0.18, onConsole);
-    leftZ = lerp(leftZ, -0.18, onConsole);
-    // Facing the viewer, the left arm swipes across the screen (swinging in
-    // as the finger moves to the viewer's left); the right arm rests.
     const across = (1 - clamp(this.swipe, -1, 1)) / 2;
-    leftZ = lerp(leftZ, lerp(-0.18, 0.45, across), onConsole);
-    rightX = lerp(rightX, -0.6, onConsole);
-    leftX = lerp(leftX, -0.85 + 0.12 * clamp(this.touch), onConsole);
+    const s = SWEEP;
+    rightZ = lerp(rightZ, s.out, onConsole);
+    leftZ = lerp(leftZ, -0.18, onConsole);
+    rightX = lerp(rightX, s.forward + s.touch * clamp(this.touch), onConsole);
+    leftX = lerp(leftX, -0.6, onConsole);
+    const sweepY = lerp(s.right, s.left, across) * onConsole;
     rightZ = lerp(rightZ, 0.12, this.seated);
     leftZ = lerp(leftZ, -0.12, this.seated);
     rightX = lerp(rightX, -1.15, this.seated);
@@ -252,7 +263,9 @@ export class Robot implements TourRobot {
     rightZ += steerTwist;
     leftZ += steerTwist;
     const droopArms = (1 - power) * 0.15;
-    this.armRight.rotation.set(rightX, 0, damp(this.armRight.rotation.z, rightZ - droopArms, 10, dt));
+    // Y before X: the sweep turns the forward-raised arm about the vertical.
+    this.armRight.rotation.order = "YXZ";
+    this.armRight.rotation.set(rightX, sweepY, damp(this.armRight.rotation.z, rightZ - droopArms, 10, dt));
     this.armLeft.rotation.set(leftX, 0, damp(this.armLeft.rotation.z, leftZ + droopArms, 10, dt));
   }
 

@@ -41,23 +41,27 @@ type PoseName = keyof typeof FRAMES;
 const ARM_REACH = { forward: 0.8, inward: 0.4, elbow: -0.9, steer: 0.35 } as const;
 /**
  * Extra arm rotation (on top of the idle pose) for working the touch screen.
- * The swiping hand (the robot's left, on the viewer's right) comes forward
- * over the screen; swinging the upper arm in carries the finger across it,
- * and a small dip of shoulder and elbow puts the fingertip on the glass. The
- * other hand rests by the screen's edge.
+ * The swiping arm (the robot's left, on the viewer's right) is raised forward
+ * over the screen, then turned about the body's vertical axis at the
+ * shoulder, so the hand sweeps sideways in front of the body instead of
+ * swinging through it. A small dip of shoulder and elbow puts the fingertip
+ * on the glass. The other hand rests by the screen's edge.
  */
 const CONSOLE_REACH = {
-  forward: 0.9,
-  /** Upper-arm swing in, with the finger at the viewer's right edge … left edge. */
-  inwardRight: -0.35,
-  inwardLeft: 1.05,
-  elbow: -0.5,
-  touchForward: -0.16,
-  touchElbow: 0.14,
+  forward: 1.2,
+  /** Held out from the side, so the upper arm clears the chest as it sweeps. */
+  out: 0.45,
+  /** Turn about the vertical with the finger at the viewer's right edge … left edge.
+   *  Further in than this and the upper arm sinks into the chest. */
+  sweepRight: 0.3,
+  sweepLeft: -0.5,
+  elbow: -0.35,
+  touchForward: -0.14,
+  touchElbow: 0.12,
   restForward: 0.45,
   restInward: 0.2,
   restElbow: -0.5,
-} as const;
+};
 
 interface Pose {
   q: Quaternion[];
@@ -124,6 +128,8 @@ export class ModelRobot implements TourRobot {
   private readonly q = new Quaternion();
   private readonly v = new Vector3();
   private readonly e = new Euler();
+  private readonly up = new Vector3(0, 1, 0);
+  private readonly rigWorld = new Quaternion();
   private headYawNow = 0;
   private headPitchNow = 0;
   private droop = 0;
@@ -318,14 +324,23 @@ export class ModelRobot implements TourRobot {
       const r = CONSOLE_REACH;
       const across = (1 - clamp(this.swipe, -1, 1)) / 2;
       const touch = clamp(this.touch);
+      this.rig.getWorldQuaternion(this.rigWorld);
       for (const { side, upper, fore } of this.arms) {
         const swiping = side > 0;
         const forward = swiping ? r.forward + r.touchForward * touch : r.restForward;
-        const inward = swiping ? lerp(r.inwardRight, r.inwardLeft, across) : r.restInward;
+        const inward = swiping ? -r.out : r.restInward;
         const elbow = swiping ? r.elbow + r.touchElbow * touch : r.restElbow;
         upper.quaternion.multiply(
           this.q.setFromEuler(this.e.set(forward * wConsole, 0, -inward * side * wConsole)),
         );
+        if (swiping && upper.parent) {
+          // The body's up, in the shoulder's space: turning about it sweeps
+          // the raised arm sideways in front of the chest.
+          upper.parent.getWorldQuaternion(this.q).invert();
+          this.v.copy(this.up).applyQuaternion(this.rigWorld).applyQuaternion(this.q).normalize();
+          const sweep = lerp(r.sweepRight, r.sweepLeft, across) * wConsole;
+          upper.quaternion.premultiply(this.q.setFromAxisAngle(this.v, sweep));
+        }
         fore?.quaternion.multiply(this.q.setFromEuler(this.e.set(elbow * wConsole, 0, 0)));
       }
     }

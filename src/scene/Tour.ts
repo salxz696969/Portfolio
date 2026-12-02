@@ -305,7 +305,8 @@ export class Tour {
 
     this.stage = new Stage(options.container);
     this.robot = createRobot(options, fonts.mono);
-    this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "drum");    const stops = this.dom.cards.length;
+    this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "drum");
+    const stops = this.dom.cards.length;
     this.cardPop = this.dom.cards.map(() => 0);
     this.path = joggedRoad({
       spacing: SIGN_SPACING,
