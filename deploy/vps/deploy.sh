@@ -44,6 +44,13 @@ SOURCE_DIR=$(mktemp -d "$base/source.XXXXXXXX")
 trap 'rm -rf -- "$SOURCE_DIR"' EXIT
 git --git-dir="$base/source.git" archive "$sha" | tar -x -C "$SOURCE_DIR"
 
+# Files that may not be in the public repo (the licensed robot model) live in
+# private-assets/, laid out like public/, and are added to every build.
+private="$base/private-assets"
+if [[ -d $private ]]; then
+  cp -R -- "$private/." "$SOURCE_DIR/public/"
+fi
+
 compose=(docker compose --project-directory "$base" -f "$base/compose.yml")
 current=$(cat "$base/current" 2>/dev/null || true)
 
@@ -51,7 +58,9 @@ smoke_test() {
   local url="http://127.0.0.1:$WEB_PORT"
   curl -fsS --max-time 10 "$url/" | grep -q 'Sao Visal' &&
     curl -fsS --max-time 10 -o /dev/null "$url/face.webp" &&
-    curl -fsS --max-time 10 -o /dev/null "$url/Sao_Visal_CV.pdf"
+    curl -fsS --max-time 10 -o /dev/null "$url/Sao_Visal_CV.pdf" &&
+    { [[ ! -f $private/models/robot.glb ]] ||
+      curl -fsS --max-time 10 -o /dev/null "$url/models/robot.glb"; }
 }
 
 if [[ $current == "$sha" ]] && smoke_test; then

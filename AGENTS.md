@@ -58,7 +58,7 @@ deploy/              nginx config for the image, VPS scripts and systemd units
 - Robot face: `scene/FaceScreen.ts` draws the boot log and `public/face.webp` on a canvas texture.
 - Robot body: `scene/ModelRobot.ts` drives the rigged Robotz model (`public/models/robot.glb`) by blending poses sampled from its pose clip, with the face canvas on its `face_screen` material. `createTour()` loads the model first; if it's missing or unusable the tour uses the built-in `scene/Robot.ts`. Both implement `TourRobot`, the only robot API `Tour` uses.
 - Car: `scene/Car.ts` loads Kenney's Car Kit sports hatchback (`public/car/`, CC0, so it is in git). It cuts the roof off in the body's shader (open top, so the robot shows from the side), repaints the paint and trim cells of Kenney's palette texture blue and navy, and adds a right-hand-drive cabin whose steering wheel turns with the road. The robot's hands reach it through `ARM_REACH` in `ModelRobot.ts`; move the two together. Without the model the built-in open-top car is used.
-- The model is licensed (Fab Standard License) and **not in git** (`public/models/` is ignored; the repo is public). Rebuild it with Blender as in `scripts/robot-model/README.md`, and never commit it.
+- The model is licensed (Fab Standard License) and **not in git** (`public/models/` is ignored; the repo is public). Rebuild it with Blender as in `scripts/robot-model/README.md`, and never commit it. Production gets it from `/opt/saovisal-portfolio/private-assets/` on the VPS, which `deploy.sh` copies into `public/` before each build; the same README says how to host it on a URL instead when moving to Vercel.
 
 ## Content
 
