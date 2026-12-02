@@ -69,9 +69,11 @@ export interface Dictionary {
     emailLabel: string;
     messageLabel: string;
     send: string;
-    gmail: string;
+    sending: string;
+    sent: string;
+    /** Shown when sending fails; followed by a link to email directly. */
+    failed: string;
     invalid: string;
-    opening: string;
     /** `{name}` is replaced with the sender's name. */
     subject: string;
     locationLabel: string;

@@ -55,15 +55,42 @@
   gap: 12px;
 }
 
-.actions [aria-disabled="true"] {
-  cursor: pointer;
+.actions button:disabled {
+  cursor: progress;
   opacity: 0.75;
+}
+
+.field input:disabled,
+.field textarea:disabled {
+  opacity: 0.6;
 }
 
 .status {
   color: var(--muted);
   font-family: var(--mono);
   font-size: 0.8rem;
+}
+
+.status[data-status="sent"] {
+  color: var(--accent);
+}
+
+.status[data-status="failed"],
+.status[data-status="invalid"] {
+  color: var(--danger);
+}
+
+.status a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 @media (max-width: 900px) {
