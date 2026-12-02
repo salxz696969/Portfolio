@@ -46,6 +46,8 @@ const PAINT: { col: number; row: number; top: string; bottom: string }[] = [
 ];
 /** Steering-wheel turn and front-wheel angle at full lock, in radians. */
 const WHEEL_LOCK = 1.7;
+/** How far the steering column tips down at its dashboard hinge when the car stops, in radians. */
+const WHEEL_DROP = 0.65;
 const TYRE_LOCK = 0.42;
 
 /** Loads the car model (Kenney Car Kit's sports hatchback, CC0). */
@@ -115,6 +117,8 @@ export class Car {
   private readonly frontWheels: Object3D[] = [];
   /** Turns about its local z axis; positive is anticlockwise as the driver sees it. */
   private readonly steeringWheel = new Group();
+  /** The steering column's hinge at the dashboard (the built-in car has none). */
+  private readonly wheelHinge = new Group();
   private wheelRadius = 0.28;
   /** +1 when the wheels' spin axis points the car's +x, -1 when the model turned them round. */
   private spinSign = 1;
@@ -179,6 +183,14 @@ export class Car {
     this.body.rotation.x = this.pitchSpring.x;
     this.body.rotation.z = this.roll;
     this.body.position.y = road + this.sink;
+  }
+
+  /**
+   * Tips the steering wheel down towards the dashboard, 0 (driving) … 1
+   * (stopped), clear of the driver's head as it turns to the camera.
+   */
+  dropWheel(amount: number) {
+    this.wheelHinge.rotation.x = WHEEL_DROP * clamp(amount);
   }
 
   /** Knocks the suspension: positive pushes the body down (the robot landing in the seat). */
@@ -296,10 +308,14 @@ export class Car {
     }
 
     // Steering wheel where the robot's hands rest (see ModelRobot's ARM_REACH), on
-    // a column to the dashboard, its face tilted up towards the driver.
+    // a column to the dashboard, its face tilted up towards the driver. The
+    // column hinges at the dashboard, so the wheel can drop out of the way
+    // when the car stops (`dropWheel`).
     const rimMaterial = new MeshStandardMaterial({ color: 0x2c3c62, roughness: 0.5, metalness: 0.3 });
+    this.wheelHinge.position.set(at.wheel.x, at.wheel.y, at.dashZ);
+    this.body.add(this.wheelHinge);
     const column = new Group();
-    column.position.set(at.wheel.x, at.wheel.y, at.wheel.z);
+    column.position.set(0, 0, at.wheel.z - at.dashZ);
     column.rotation.x = -0.45;
     const radius = at.wheel.radius;
     const rim = new Mesh(new TorusGeometry(radius, 0.02, 10, 36), rimMaterial);
@@ -314,7 +330,7 @@ export class Car {
     shaft.rotation.x = Math.PI / 2;
     shaft.position.z = -reach / 2;
     column.add(this.steeringWheel, shaft);
-    this.body.add(column);
+    this.wheelHinge.add(column);
 
     this.seat.position.set(at.seatX, at.seatY, at.seatZ - 0.02);
     this.seat.rotation.y = Math.PI;

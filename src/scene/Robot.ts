@@ -53,6 +53,7 @@ export class Robot implements TourRobot {
   headYaw = 0;
   /** Steering while seated, -1 … 1. */
   steer = 0;
+  wheelDrop = 0;
   console = 0;
   swipe = 1;
   touch = 0;
@@ -258,8 +259,10 @@ export class Robot implements TourRobot {
     const sweepY = lerp(s.right, s.left, across) * onConsole;
     rightZ = lerp(rightZ, 0.12, this.seated);
     leftZ = lerp(leftZ, -0.12, this.seated);
-    rightX = lerp(rightX, -1.15, this.seated);
-    leftX = lerp(leftX, -1.15, this.seated);
+    // Hands on the wheel, lower when it has dropped (the car stopped).
+    const wheelX = -1.15 + 0.6 * clamp(this.wheelDrop);
+    rightX = lerp(rightX, wheelX, this.seated);
+    leftX = lerp(leftX, wheelX, this.seated);
     // Hands on the wheel: both arms swing round together as it steers.
     const steerTwist = this.steer * 0.35;
     rightZ += steerTwist;

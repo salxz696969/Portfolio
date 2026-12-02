@@ -38,7 +38,15 @@ type PoseName = keyof typeof FRAMES;
  * on the car's steering wheel: shoulder forward, arms in, elbows bent, and how
  * far a full turn moves each hand along the rim.
  */
-const ARM_REACH = { forward: 0.8, inward: 0.4, elbow: -0.9, steer: 0.35 } as const;
+const ARM_REACH = {
+  forward: 0.8,
+  inward: 0.4,
+  elbow: -0.9,
+  steer: 0.35,
+  /** Shoulder and elbow change that follows the wheel down when the car stops (Car's WHEEL_DROP). */
+  dropForward: -1.0,
+  dropElbow: 0,
+} as const;
 /**
  * Extra arm rotation (on top of the idle pose) for working the touch screen.
  * The swiping arm (the robot's left, on the viewer's right) is raised forward
@@ -105,6 +113,7 @@ export class ModelRobot implements TourRobot {
   seated = 0;
   headYaw = 0;
   steer = 0;
+  wheelDrop = 0;
   console = 0;
   swipe = 1;
   touch = 0;
@@ -307,12 +316,15 @@ export class ModelRobot implements TourRobot {
     // left hand and drops the right, as if turning the rim.
     if (wSeated > 0) {
       const steer = clamp(this.steer, -1, 1);
+      const A = ARM_REACH;
+      const drop = clamp(this.wheelDrop);
       for (const { side, upper, fore } of this.arms) {
-        const lift = ARM_REACH.forward + side * steer * ARM_REACH.steer;
+        const lift = A.forward + A.dropForward * drop + side * steer * A.steer;
         upper.quaternion.multiply(
-          this.q.setFromEuler(this.e.set(lift * wSeated, 0, -ARM_REACH.inward * side * wSeated)),
+          this.q.setFromEuler(this.e.set(lift * wSeated, 0, -A.inward * side * wSeated)),
         );
-        fore?.quaternion.multiply(this.q.setFromEuler(this.e.set(ARM_REACH.elbow * wSeated, 0, 0)));
+        const elbow = A.elbow + A.dropElbow * drop;
+        fore?.quaternion.multiply(this.q.setFromEuler(this.e.set(elbow * wSeated, 0, 0)));
       }
       // Lean into the bend.
       this.rig.rotation.z += -steer * 0.12 * wSeated;

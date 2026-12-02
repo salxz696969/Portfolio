@@ -25,6 +25,8 @@ export interface TourRobot {
   headYaw: number;
   /** Steering while seated, -1 (full left) … 1 (full right): the hands turn the wheel. */
   steer: number;
+  /** How far the steering wheel has dropped (the car stopped), 0..1: the hands follow it down. */
+  wheelDrop: number;
   /** Working a touch screen in front of it, 0..1: the hands come up over the screen. */
   console: number;
   /**

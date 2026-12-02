@@ -821,8 +821,14 @@ export class Tour {
       const lookUp = -clamp(Math.atan2(eye.y, Math.hypot(eye.x, eye.z)), -0.35, 0.45);
       robot.headYaw = lerp(this.car.steering * 0.35, look, stopped) * robot.seated;
       robot.headPitch += lookUp * stopped * robot.seated;
+      // The head is wider than the gap to the steering wheel, so the wheel
+      // drops towards the dashboard (the hands following it) as it turns.
+      robot.wheelDrop = stopped;
+      this.car.dropWheel(stopped);
     } else {
       robot.headYaw = 0;
+      robot.wheelDrop = 0;
+      this.car.dropWheel(0);
     }
 
     // The car sinks as the robot lands in the seat and springs up as it jumps out.
