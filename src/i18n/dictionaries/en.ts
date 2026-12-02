@@ -42,7 +42,7 @@ export const en: Dictionary = {
     title: "Who I am",
     paragraphs: [
       "I'm a Full-Stack Developer with hands-on experience in web development and AI applications through internships and team projects. I enjoy solving real-world problems, learning new technologies and building practical software.",
-      "I'm a third-year Computer Science student at CADT, specialising in Software Engineering. I've built the backends for KOMPLEX, After School and Kanji-Clone (GraphQL APIs, SQL and NoSQL databases, Cloudflare R2 storage and the Gemini API) and the mobile UI for Dak Louk.",
+      "I'm in the final year of a Computer Science degree at CADT, specialising in Software Engineering. At NEXT MAKE I worked on a full-stack web app for a Japanese client; now, at CamCyber, I build AI chatbot features and MCP integrations that let outside AI apps work with the platform. I also mentor CADT juniors as they build their first real projects.",
     ],
     facts: [
       { label: "Currently", value: "AI Developer Intern @ CamCyber" },
@@ -75,7 +75,7 @@ export const en: Dictionary = {
         role: "B.Sc. Computer Science · Software Engineering",
         period: "2024 – Present",
         points: [
-          "Third-year student focused on software engineering, system design and building real projects in teams.",
+          "Final-year student focused on software engineering, system design and building real projects in teams.",
         ],
       },
       ngep2: {
