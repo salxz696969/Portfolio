@@ -582,7 +582,7 @@ export class Tour {
     this.fingerX = damp(this.fingerX, stroke.x, 14, dt);
     this.fingerTouch = damp(this.fingerTouch, stroke.touch, 20, dt);
 
-    this.deck.update(this.deckPos, this.deckSpeed, time, this.fingerX, this.fingerTouch, this.swipeDirection);
+    this.deck.update(this.deckPos, this.deckSpeed, time, this.fingerX, this.fingerTouch);
 
     // Glue the deck to its placeholder in the stack section.
     const rect = this.dom.anchors.ring.getBoundingClientRect();

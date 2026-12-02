@@ -30,7 +30,7 @@ export interface Palette {
 export const PALETTES = [
   {
     id: "neon",
-    label: "Current: neon cyan",
+    label: "Old: neon cyan",
     bg: "#000a1f",
     bgDeep: "#000c24",
     bgRaise: "#000f2e",
@@ -107,7 +107,8 @@ export const PALETTES = [
 
 export type PaletteId = (typeof PALETTES)[number]["id"];
 
-export const DEFAULT_PALETTE: PaletteId = "neon";
+/** The site's colours (keep src/styles/globals.css in step with it). */
+export const DEFAULT_PALETTE: PaletteId = "azure";
 
 export const isPaletteId = (value: unknown): value is PaletteId =>
   PALETTES.some((palette) => palette.id === value);

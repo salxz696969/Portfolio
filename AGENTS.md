@@ -25,7 +25,7 @@ Never run `pnpm build` on the laptop (full frontend builds freeze it). CI builds
 
 ## Stack
 
-Next.js 16 App Router, static export (`output: "export"`), TypeScript (strict), CSS Modules, three.js, GSAP ScrollTrigger, Lenis. Fonts via `next/font`: Be Vietnam Pro + DM Mono, Kantumruy Pro for Khmer. Design tokens (navy `#000a1f`, cyan `#00c7ff`) are in `src/styles/globals.css`.
+Next.js 16 App Router, static export (`output: "export"`), TypeScript (strict), CSS Modules, three.js, GSAP ScrollTrigger, Lenis. Fonts via `next/font`: Be Vietnam Pro + DM Mono, Kantumruy Pro for Khmer. Design tokens (deep navy `#040e21`, azure `#2aa6e8`, no neon glow) are in `src/styles/globals.css` and match the default "azure" palette in `src/scene/palette.ts`; change both together.
 
 ## Layout
 

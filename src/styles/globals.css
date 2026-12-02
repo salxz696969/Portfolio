@@ -1,22 +1,23 @@
-/* Design tokens: navy + cyan, Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
-   The colours match the default palette in src/scene/palette.ts, which can override them. */
+/* Design tokens: deep navy + azure, Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
+   The colours match the default palette ("azure") in src/scene/palette.ts, which the
+   dev-only design picker can override. */
 :root {
-  --bg: #000a1f;
-  --bg-deep: #000c24;
-  --bg-raise: #000f2e;
+  --bg: #040e21;
+  --bg-deep: #030b1b;
+  --bg-raise: #07142c;
   --panel: rgba(0, 18, 48, 0.8);
   --line: rgba(123, 137, 168, 0.2);
   --line-strong: rgb(var(--accent-rgb) / 0.38);
   /* The accent as "r g b", for translucent tints: rgb(var(--accent-rgb) / 0.2). */
-  --accent-rgb: 0 199 255;
+  --accent-rgb: 42 166 232;
   /* Neon strength: 1 glows, 0 is flat. Multiplies the glowing shadows' opacity. */
-  --glow: 1;
-  --accent: #00c7ff;
-  --accent-dim: #009ac5;
-  --accent-ink: #00131f;
-  --text: #eaf1ff;
-  --muted: #b2bbcf;
-  --muted-2: #7b89a8;
+  --glow: 0;
+  --accent: #2aa6e8;
+  --accent-dim: #1a82bd;
+  --accent-ink: #021220;
+  --text: #e6eef9;
+  --muted: #a6b2c8;
+  --muted-2: #6f7f9d;
   --danger: #ff6b8a;
   --radius: 16px;
   --font: var(--font-sans), var(--font-khmer), Inter, system-ui, sans-serif;

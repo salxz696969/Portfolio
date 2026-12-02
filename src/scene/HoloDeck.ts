@@ -82,7 +82,9 @@ const DRUM_STANCE = {
   scale: 1.1,
   side: new Vector3(DRUM_RADIUS + 1.0, -0.6, 0.7),
   sideYaw: -0.35,
-  compact: new Vector3(DRUM_RADIUS * 0.45, -DRUM_HEIGHT / 2 - 0.7, DRUM_RADIUS * 0.8),
+  /** Narrow screens: the drum up top and the robot below it, a little to the right. */
+  compact: new Vector3(0.7, -1.45, DRUM_RADIUS * 0.85),
+  compactLift: 1.25,
   inside: new Vector3(0, -1.35, 0.3),
   /** In the arc the wall rises so the robot's head stays below the current group's icons. */
   insideLift: 0.8,
@@ -111,8 +113,6 @@ export class HoloDeck {
   private readonly pad: Mesh<PlaneGeometry, MeshBasicMaterial>;
   private readonly contact: Group;
   private readonly contactMaterials: MeshBasicMaterial[];
-  /** Which arrow on the touch screen is lit (-1 "<", 1 ">", 0 none), as last drawn. */
-  private padLit = 2;
   private readonly beam: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly placement = newPlacement();
   private readonly glow: number;
@@ -262,7 +262,7 @@ export class HoloDeck {
   /** Size of the panels plus the robot, in deck units, for fitting the deck to its placeholder. */
   fitSize(): { width: number; height: number } {
     if (isDrumDesign(this.design)) {
-      if (this.compact) return { width: DRUM_RADIUS * 2 + 0.5, height: DRUM_HEIGHT + 2.4 };
+      if (this.compact) return { width: DRUM_RADIUS * 2 + 0.4, height: DRUM_HEIGHT + 3.0 };
       return this.design === "arc"
         ? { width: DRUM_RADIUS * 2 + 0.4, height: DRUM_HEIGHT + 1.6 }
         : { width: DRUM_RADIUS * 2 + 2.0, height: DRUM_HEIGHT + 0.9 };
@@ -297,7 +297,11 @@ export class HoloDeck {
       this.group.rotation.x = 0;
       const inside = this.design === "arc";
       const beside = !inside && !compact;
-      this.drum.group.position.set(beside ? DRUM_STANCE.shift : 0, inside ? DRUM_STANCE.insideLift : 0, 0);
+      this.drum.group.position.set(
+        beside ? DRUM_STANCE.shift : 0,
+        inside ? DRUM_STANCE.insideLift : compact ? DRUM_STANCE.compactLift : 0,
+        0,
+      );
       this.robotAt.copy(inside ? DRUM_STANCE.inside : compact ? DRUM_STANCE.compact : DRUM_STANCE.side);
       if (beside) this.robotAt.x += DRUM_STANCE.shift;
       this.robotYaw = beside ? DRUM_STANCE.sideYaw : 0;
@@ -359,18 +363,18 @@ export class HoloDeck {
       drawPanel(this.canvases[index]!, group, index, this.fonts);
       this.textures[index]!.needsUpdate = true;
     });
-    this.padLit = 2;
+    drawPad(this.padCanvas);
+    this.padTexture.needsUpdate = true;
   }
 
   /**
    * Lays the panels out for `position` (0 … count - 1, continuous). `speed`
    * is how fast they are sliding, in panels per second: the beam brightens
    * while the robot is swiping. `fingerX` (-1 viewer's left … 1 right) and
-   * `touch` (0..1) are the robot's finger on the touch screen, swiping
-   * `direction` (1 = right to left, to the next group, lighting ">"; -1 back,
-   * lighting "<"): a glow follows the fingertip on the glass.
+   * `touch` (0..1) are the robot's finger on the touch screen: a glow
+   * follows the fingertip on the glass.
    */
-  update(position: number, speed: number, time: number, fingerX = 0, touch = 0, direction = 1) {
+  update(position: number, speed: number, time: number, fingerX = 0, touch = 0) {
     const atConsole = this.robotStance().console;
     this.pad.material.opacity = 0.82 + 0.18 * touch;
     this.pad.scale.setScalar(this.padBase);
@@ -378,12 +382,6 @@ export class HoloDeck {
     this.contact.position.x = clamp(fingerX, -1, 1) * PAD_W * 0.36;
     this.contact.scale.setScalar(0.7 + 0.3 * touch);
     for (const material of this.contactMaterials) material.opacity = 0.9 * touch;
-    const lit = touch > 0.4 ? direction : 0;
-    if (lit !== this.padLit) {
-      this.padLit = lit;
-      drawPad(this.padCanvas, lit);
-      this.padTexture.needsUpdate = true;
-    }
     const design = this.design;
     if (isDrumDesign(design)) this.drum.update(position);
     const p = this.placement;
@@ -490,10 +488,10 @@ function drawPanel(canvas: HTMLCanvasElement, group: DeckGroup, index: number, f
 }
 
 /**
- * The touch screen: only a "<" at the left and a ">" at the right. The one
- * the robot is swiping towards (`lit`: -1 "<", 1 ">", 0 none) lights up.
+ * The touch screen: plain glass, a soft sheen across the top and a thin
+ * rim, nothing on it; the fingertip glow (see `contact`) shows the swipe.
  */
-function drawPad(canvas: HTMLCanvasElement, lit: number) {
+function drawPad(canvas: HTMLCanvasElement) {
   const { accent } = scenePalette();
   const c = canvas.getContext("2d")!;
   const w = canvas.width;
@@ -501,28 +499,20 @@ function drawPad(canvas: HTMLCanvasElement, lit: number) {
   c.clearRect(0, 0, w, h);
   c.beginPath();
   c.roundRect(6, 6, w - 12, h - 12, 26);
-  c.fillStyle = "rgba(4, 30, 66, 0.6)";
+  const glass = c.createLinearGradient(0, 0, w, h);
+  glass.addColorStop(0, "rgba(14, 58, 110, 0.55)");
+  glass.addColorStop(1, "rgba(3, 22, 52, 0.5)");
+  c.fillStyle = glass;
   c.fill();
+  c.save();
+  c.clip();
+  const sheen = c.createLinearGradient(0, 0, w * 0.6, h);
+  sheen.addColorStop(0, "rgba(255, 255, 255, 0.12)");
+  sheen.addColorStop(0.45, "rgba(255, 255, 255, 0)");
+  c.fillStyle = sheen;
+  c.fillRect(0, 0, w, h);
+  c.restore();
   c.lineWidth = 3;
-  c.strokeStyle = rgba(accent, 0.7);
+  c.strokeStyle = rgba(accent, 0.55);
   c.stroke();
-
-  c.lineCap = "round";
-  c.lineJoin = "round";
-  for (const side of [-1, 1]) {
-    const on = side === lit;
-    const x = w / 2 + side * w * 0.3;
-    const y = h / 2;
-    const arm = h * 0.17;
-    c.lineWidth = on ? 16 : 11;
-    c.strokeStyle = on ? accent : rgba(accent, 0.45);
-    c.shadowColor = accent;
-    c.shadowBlur = on ? 24 : 0;
-    c.beginPath();
-    c.moveTo(x - side * arm * 0.55, y - arm);
-    c.lineTo(x + side * arm * 0.55, y);
-    c.lineTo(x - side * arm * 0.55, y + arm);
-    c.stroke();
-  }
-  c.shadowBlur = 0;
 }

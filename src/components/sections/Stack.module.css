@@ -156,6 +156,7 @@
   :global(html[data-tour="on"]) .ringAnchor {
     left: 50%;
     top: 60%;
-    width: 92vw;
+    width: 94vw;
+    height: 64vh;
   }
 }
