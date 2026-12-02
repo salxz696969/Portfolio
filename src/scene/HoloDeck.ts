@@ -70,7 +70,6 @@ const CIRCLE = {
   padTilt: -0.75,
   padScale: 1.25,
   /** Where the robot's finger lands on the touch screen (pad space). */
-  touch: new Vector3(-0.1, 0.13, 0.002),
 };
 /** The side designs: robot size (relative to the deck) and its turn towards the panels on its left. */
 const PRESENTER = { scale: 0.55, yaw: -0.6 };
@@ -110,7 +109,10 @@ export class HoloDeck {
   private readonly padCanvas = document.createElement("canvas");
   private readonly padTexture: CanvasTexture;
   private readonly pad: Mesh<PlaneGeometry, MeshBasicMaterial>;
-  private readonly ripple: Mesh<RingGeometry, MeshBasicMaterial>;
+  private readonly contact: Group;
+  private readonly contactMaterials: MeshBasicMaterial[];
+  /** Which arrow on the touch screen is lit (-1 "<", 1 ">", 0 none), as last drawn. */
+  private padLit = 2;
   private readonly beam: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly placement = newPlacement();
   private readonly glow: number;
@@ -120,7 +122,6 @@ export class HoloDeck {
   private padBase = 1;
   private readonly drum: HoloDrum;
   private compact: boolean | null = null;
-  private padActive = -1;
 
   constructor(
     private groups: DeckGroup[],
@@ -198,21 +199,34 @@ export class HoloDeck {
     this.pad.rotation.order = "YXZ";
     this.group.add(this.pad);
 
-    // A ring that spreads from the fingertip on each tap.
-    this.ripple = new Mesh(
-      new RingGeometry(0.05, 0.075, 40),
+    // A soft glow under the fingertip while it is on the glass, with a ring
+    // round it, following the swipe.
+    this.contact = new Group();
+    const contactGlow = new Mesh(
+      new CircleGeometry(0.11, 32),
+      new MeshBasicMaterial({
+        map: softDisc(accent),
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+        toneMapped: false,
+      }),
+    );
+    const contactRing = new Mesh(
+      new RingGeometry(0.045, 0.06, 40),
       new MeshBasicMaterial({
         color: accent,
         transparent: true,
-        opacity: 0,
         depthWrite: false,
         side: DoubleSide,
         blending: glow > 0.5 ? AdditiveBlending : NormalBlending,
         toneMapped: false,
       }),
     );
-    this.ripple.position.copy(CIRCLE.touch);
-    this.pad.add(this.ripple);
+    this.contactMaterials = [contactGlow.material, contactRing.material];
+    this.contact.add(contactGlow, contactRing);
+    this.contact.position.set(0, 0.02, 0.002);
+    this.pad.add(this.contact);
 
     // A faint beam from the pad to the front panel's right edge (placed in setCompact).
     const beamGeometry = new BufferGeometry();
@@ -250,8 +264,8 @@ export class HoloDeck {
     if (isDrumDesign(this.design)) {
       if (this.compact) return { width: DRUM_RADIUS * 2 + 0.5, height: DRUM_HEIGHT + 2.4 };
       return this.design === "arc"
-        ? { width: DRUM_RADIUS * 2 + 0.6, height: DRUM_HEIGHT + 1.9 }
-        : { width: DRUM_RADIUS * 2 + 2.4, height: DRUM_HEIGHT + 1.3 };
+        ? { width: DRUM_RADIUS * 2 + 0.4, height: DRUM_HEIGHT + 1.6 }
+        : { width: DRUM_RADIUS * 2 + 2.0, height: DRUM_HEIGHT + 0.9 };
     }
     if (this.design === "circle") return this.compact ? { width: 4.4, height: 3.6 } : { width: 5.4, height: 3.2 };
     return this.compact
@@ -345,25 +359,31 @@ export class HoloDeck {
       drawPanel(this.canvases[index]!, group, index, this.fonts);
       this.textures[index]!.needsUpdate = true;
     });
-    this.padActive = -1;
+    this.padLit = 2;
   }
 
   /**
    * Lays the panels out for `position` (0 … count - 1, continuous). `speed`
    * is how fast they are sliding, in panels per second: the beam brightens
-   * while the robot is swiping. `tapPhase` (0..1, 1 = no tap) is how far the
-   * robot's tap on the touch screen has got: the screen flashes and dips
-   * under the finger, and a ring spreads from it as the finger lifts.
+   * while the robot is swiping. `fingerX` (-1 viewer's left … 1 right) and
+   * `touch` (0..1) are the robot's finger on the touch screen, swiping
+   * `direction` (1 = right to left, to the next group, lighting ">"; -1 back,
+   * lighting "<"): a glow follows the fingertip on the glass.
    */
-  update(position: number, speed: number, time: number, tapPhase = 1) {
+  update(position: number, speed: number, time: number, fingerX = 0, touch = 0, direction = 1) {
     const atConsole = this.robotStance().console;
-    const press = Math.sin(Math.PI * clamp(tapPhase));
-    this.pad.material.opacity = 0.8 + 0.2 * press;
-    this.pad.scale.setScalar(this.padBase * (1 - 0.05 * press));
-    const spread = clamp((tapPhase - 0.45) / 0.55);
-    this.ripple.visible = atConsole && tapPhase > 0.45 && tapPhase < 1;
-    this.ripple.scale.setScalar(1 + 3.5 * spread);
-    this.ripple.material.opacity = 0.9 * (1 - spread);
+    this.pad.material.opacity = 0.82 + 0.18 * touch;
+    this.pad.scale.setScalar(this.padBase);
+    this.contact.visible = atConsole && touch > 0.02;
+    this.contact.position.x = clamp(fingerX, -1, 1) * PAD_W * 0.36;
+    this.contact.scale.setScalar(0.7 + 0.3 * touch);
+    for (const material of this.contactMaterials) material.opacity = 0.9 * touch;
+    const lit = touch > 0.4 ? direction : 0;
+    if (lit !== this.padLit) {
+      this.padLit = lit;
+      drawPad(this.padCanvas, lit);
+      this.padTexture.needsUpdate = true;
+    }
     const design = this.design;
     if (isDrumDesign(design)) this.drum.update(position);
     const p = this.placement;
@@ -379,13 +399,6 @@ export class HoloDeck {
     const swipe = clamp(Math.abs(speed) * 1.5);
     this.beam.material.opacity =
       (0.16 + 0.12 * this.glow + 0.3 * swipe) * (0.85 + 0.15 * Math.sin(time * 5));
-
-    const active = Math.round(clamp(position, 0, this.count - 1));
-    if (active !== this.padActive) {
-      this.padActive = active;
-      drawPad(this.padCanvas, active, this.count, this.fonts);
-      this.padTexture.needsUpdate = true;
-    }
   }
 
   /** Where the robot hovers, in the deck's parent space (camera space). Expects `group.matrix` to be current. */
@@ -476,8 +489,11 @@ function drawPanel(canvas: HTMLCanvasElement, group: DeckGroup, index: number, f
   drawIconGrid(c, group.items, { left: 56, top: 140, width: TEX_W - 112, height: TEX_H - 184 }, fonts.sans, glow);
 }
 
-/** The control pad: a dot per panel (the front one lit) and "03 / 06". */
-function drawPad(canvas: HTMLCanvasElement, active: number, count: number, fonts: SceneFonts) {
+/**
+ * The touch screen: only a "<" at the left and a ">" at the right. The one
+ * the robot is swiping towards (`lit`: -1 "<", 1 ">", 0 none) lights up.
+ */
+function drawPad(canvas: HTMLCanvasElement, lit: number) {
   const { accent } = scenePalette();
   const c = canvas.getContext("2d")!;
   const w = canvas.width;
@@ -491,17 +507,22 @@ function drawPad(canvas: HTMLCanvasElement, active: number, count: number, fonts
   c.strokeStyle = rgba(accent, 0.7);
   c.stroke();
 
-  const gap = (w - 120) / Math.max(count - 1, 1);
-  for (let i = 0; i < count; i++) {
-    const x = 60 + i * gap;
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  for (const side of [-1, 1]) {
+    const on = side === lit;
+    const x = w / 2 + side * w * 0.3;
+    const y = h / 2;
+    const arm = h * 0.17;
+    c.lineWidth = on ? 16 : 11;
+    c.strokeStyle = on ? accent : rgba(accent, 0.45);
+    c.shadowColor = accent;
+    c.shadowBlur = on ? 24 : 0;
     c.beginPath();
-    c.arc(x, h * 0.42, i === active ? 18 : 10, 0, Math.PI * 2);
-    c.fillStyle = i === active ? accent : rgba(accent, 0.35);
-    c.fill();
+    c.moveTo(x - side * arm * 0.55, y - arm);
+    c.lineTo(x + side * arm * 0.55, y);
+    c.lineTo(x - side * arm * 0.55, y + arm);
+    c.stroke();
   }
-  c.font = `500 44px ${fonts.mono}`;
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.fillStyle = "#d4e4ff";
-  c.fillText(`${String(active + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}`, w / 2, h * 0.75);
+  c.shadowBlur = 0;
 }

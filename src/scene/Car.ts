@@ -288,10 +288,11 @@ export class Car {
     for (const side of [-1, 1]) {
       const x = side * at.seatX;
       add(new Mesh(new RoundedBoxGeometry(0.42, 0.12, 0.42, 3, 0.05), cloth), x, at.seatY - 0.12, at.seatZ);
-      // Low sporty backs and no headrests: the robot's head turns to the camera
-      // when the car stops, and a taller back would cut through it.
-      const back = add(new Mesh(new RoundedBoxGeometry(0.42, 0.34, 0.1, 3, 0.05), cloth), x, at.seatY + 0.05, at.seatZ + 0.27);
-      back.rotation.x = -0.22;
+      // Low sporty backs, set well back, and no headrests: the robot's head
+      // turns to the camera when the car stops, and the back of it reaches
+      // past the cushion.
+      const back = add(new Mesh(new RoundedBoxGeometry(0.42, 0.24, 0.1, 3, 0.05), cloth), x, at.seatY - 0.02, at.seatZ + 0.36);
+      back.rotation.x = -0.32;
     }
 
     // Steering wheel where the robot's hands rest (see ModelRobot's ARM_REACH), on

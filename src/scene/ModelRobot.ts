@@ -22,7 +22,7 @@ import {
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { disposeTree } from "./dispose";
 import { FaceScreen, type FaceStyle } from "./FaceScreen";
-import { clamp, damp } from "./math";
+import { clamp, damp, lerp } from "./math";
 import { hexNumber, rgba, scenePalette } from "./palette";
 import { ROBOT_CENTER_Y, type TourRobot } from "./TourRobot";
 
@@ -40,20 +40,23 @@ type PoseName = keyof typeof FRAMES;
  */
 const ARM_REACH = { forward: 0.8, inward: 0.4, elbow: -0.9, steer: 0.35 } as const;
 /**
- * Extra arm rotation (on top of the idle pose) for working the touch screen:
- * the right upper arm forward and in, the elbow bent so the hand hovers over
- * the screen at waist height, and how far a tap moves the arm and forearm
- * down onto it. The left hand rests on the screen's edge.
+ * Extra arm rotation (on top of the idle pose) for working the touch screen.
+ * The swiping hand (the robot's left, on the viewer's right) comes forward
+ * over the screen; swinging the upper arm in carries the finger across it,
+ * and a small dip of shoulder and elbow puts the fingertip on the glass. The
+ * other hand rests by the screen's edge.
  */
 const CONSOLE_REACH = {
-  forward: 1.15,
-  inward: 0.5,
-  elbow: -0.45,
-  tapForward: -0.55,
-  tapElbow: 0.25,
-  leftForward: 0.55,
-  leftInward: 0.3,
-  leftElbow: -0.6,
+  forward: 0.9,
+  /** Upper-arm swing in, with the finger at the viewer's right edge … left edge. */
+  inwardRight: -0.35,
+  inwardLeft: 1.05,
+  elbow: -0.5,
+  touchForward: -0.16,
+  touchElbow: 0.14,
+  restForward: 0.45,
+  restInward: 0.2,
+  restElbow: -0.5,
 } as const;
 
 interface Pose {
@@ -99,7 +102,8 @@ export class ModelRobot implements TourRobot {
   headYaw = 0;
   steer = 0;
   console = 0;
-  tap = 0;
+  swipe = 1;
+  touch = 0;
   headPitch = 0;
 
   private readonly rig = new Group();
@@ -307,17 +311,18 @@ export class ModelRobot implements TourRobot {
       this.rig.rotation.z += -steer * 0.12 * wSeated;
     }
 
-    // At the touch screen: the right hand over it, pressing on a tap; the
-    // left hand resting on its edge.
+    // At the touch screen: the robot's left hand (side +1, on the viewer's
+    // right when it faces us) swipes; the right hand rests by the edge.
     const wConsole = clamp(this.console) * (1 - wSeated);
     if (wConsole > 0) {
-      const tap = clamp(this.tap);
       const r = CONSOLE_REACH;
+      const across = (1 - clamp(this.swipe, -1, 1)) / 2;
+      const touch = clamp(this.touch);
       for (const { side, upper, fore } of this.arms) {
-        const right = side < 0;
-        const forward = right ? r.forward + r.tapForward * tap : r.leftForward;
-        const inward = right ? r.inward : r.leftInward;
-        const elbow = right ? r.elbow + r.tapElbow * tap : r.leftElbow;
+        const swiping = side > 0;
+        const forward = swiping ? r.forward + r.touchForward * touch : r.restForward;
+        const inward = swiping ? lerp(r.inwardRight, r.inwardLeft, across) : r.restInward;
+        const elbow = swiping ? r.elbow + r.touchElbow * touch : r.restElbow;
         upper.quaternion.multiply(
           this.q.setFromEuler(this.e.set(forward * wConsole, 0, -inward * side * wConsole)),
         );

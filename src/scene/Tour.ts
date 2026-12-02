@@ -23,6 +23,7 @@ import {
   type Spring,
 } from "./math";
 import { deckPosition, type DeckDesign } from "./deckLayouts";
+import { SWIPE_TIME, swipeStroke, type SwipeFrame } from "./swipe";
 import { HoloDeck, type DeckGroup, type SceneFonts } from "./HoloDeck";
 import { Road, SIGN_SPACING } from "./Road";
 import { ModelRobot } from "./ModelRobot";
@@ -104,8 +105,6 @@ const DRIVE_RESPONSE = 3;
 const CAR_CLEARANCE = 1;
 /** Below this road speed the car counts as stopped (the robot looks at the camera). */
 const PARKED_SPEED = 0.6;
-/** How long one tap on the touch screen takes, in seconds. */
-const TAP_TIME = 0.32;
 /**
  * A stop's card shows while the car is between this far before its sign and
  * this far past it (road units). The windows of neighbouring signs don't
@@ -231,10 +230,12 @@ export class Tour {
   /** Which tech-stack panel is at the front (continuous), and how fast that changes. */
   private deckPos = 0;
   private deckSpeed = 0;
-  /** The robot's tap on the touch screen: seconds since it started, how far down the finger is, and the step it was for. */
-  private tapClock = TAP_TIME;
-  private tapNow = 0;
-  private tapStep = 0;
+  /** The robot's swipe on its touch screen: how far through the stroke (1 = resting), which way, and the finger. */
+  private swipePhase = 1;
+  private swipeDirection = 1;
+  private readonly stroke: SwipeFrame = { x: 0, touch: 0 };
+  private fingerX = 0.75;
+  private fingerTouch = 0;
   /** How far each card has popped up, 0..1. */
   private cardPop: number[] = [];
   /** The car's road distance (without its lead) and the camera's, both sprung. */
@@ -304,7 +305,7 @@ export class Tour {
 
     this.stage = new Stage(options.container);
     this.robot = createRobot(options, fonts.mono);
-    this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "circle");    const stops = this.dom.cards.length;
+    this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "drum");    const stops = this.dom.cards.length;
     this.cardPop = this.dom.cards.map(() => 0);
     this.path = joggedRoad({
       spacing: SIGN_SPACING,
@@ -568,18 +569,20 @@ export class Tour {
     this.deckPos = damp(this.deckPos, target, 6, dt);
     this.deckSpeed = damp(this.deckSpeed, dt > 0 ? (this.deckPos - previous) / dt : 0, 8, dt);
 
-    // One tap on the touch screen for every screen that comes to the front
-    // (the finger goes down and back up; a quick scroll starts the next tap
-    // from wherever the finger is).
-    const step = Math.round(this.deckPos);
-    if (step !== this.tapStep) {
-      this.tapStep = step;
-      if (!this.reducedMotion) this.tapClock = 0;
+    // While the drum turns, the robot swipes its touch screen like a tablet:
+    // stroke after stroke the way the drum is going, finishing the stroke it
+    // is on when the scrolling stops, then resting with the finger raised.
+    const turning = !this.reducedMotion && Math.abs(this.deckSpeed) > 0.12;
+    if (turning && this.swipePhase >= 1) {
+      this.swipePhase = 0;
+      this.swipeDirection = Math.sign(this.deckSpeed);
     }
-    this.tapClock = Math.min(TAP_TIME, this.tapClock + dt);
-    this.tapNow = Math.sin((Math.PI * this.tapClock) / TAP_TIME);
+    this.swipePhase = Math.min(1, this.swipePhase + dt / SWIPE_TIME);
+    const stroke = swipeStroke(this.swipePhase, this.swipeDirection, this.stroke);
+    this.fingerX = damp(this.fingerX, stroke.x, 14, dt);
+    this.fingerTouch = damp(this.fingerTouch, stroke.touch, 20, dt);
 
-    this.deck.update(this.deckPos, this.deckSpeed, time, this.tapClock / TAP_TIME);
+    this.deck.update(this.deckPos, this.deckSpeed, time, this.fingerX, this.fingerTouch, this.swipeDirection);
 
     // Glue the deck to its placeholder in the stack section.
     const rect = this.dom.anchors.ring.getBoundingClientRect();
@@ -783,7 +786,8 @@ export class Tour {
     const atConsole = this.deck.robotStance().console;
     const swipe = this.reducedMotion || atConsole ? 0 : clamp(Math.abs(this.deckSpeed) * 1.4);
     robot.console = atConsole ? onDeck : 0;
-    robot.tap = this.tapNow * robot.console;
+    robot.swipe = this.fingerX;
+    robot.touch = this.fingerTouch * robot.console;
     robot.headPitch = 0.28 * robot.console;
     robot.present = Math.max(
       index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0,

@@ -16,10 +16,9 @@ import {
   Vector3,
   type Texture,
 } from "three";
-import { drumAngle, drumStep, type DrumDesign } from "./deckLayouts";
+import { drumStep, type DrumDesign } from "./deckLayouts";
 import { disposeTree } from "./dispose";
 import { drawIconGrid, softDisc, type StackItem } from "./holoDraw";
-import { clamp, smoothstep } from "./math";
 import { rgba, scenePalette } from "./palette";
 
 export interface DrumGroup {
@@ -141,8 +140,11 @@ export class HoloDrum {
           depthWrite: side === FrontSide && design !== "halo",
           toneMapped: false,
         });
+      // The near side is fully lit all the way round to its edges; only the
+      // far side is dimmed. The arc's wall fades smoothly towards its ends.
       const front = new Mesh(geometry, material(FrontSide, this.textures[i]!, 1));
       const back = new Mesh(geometry, material(BackSide, inside ? this.flipped[i]! : this.textures[i]!, inside ? 1 : faint));
+      if (inside) fadeEdgeOn(back.material);
       // The far wall first, then the near one over it.
       back.renderOrder = 1;
       front.renderOrder = 2;
@@ -226,23 +228,30 @@ export class HoloDrum {
     const inside = this.design === "arc";
     // Rigid turn: every group keeps its place on the band.
     this.spin.rotation.y = inside ? Math.PI + position * step : -position * step;
-    // On the arc, groups fade as they come round to the sides.
-    this.backs.forEach((back, i) => {
-      if (!inside) return;
-      const facing = -Math.cos(drumAngle(i, position, count, true));
-      back.material.opacity = smoothstep(-0.05, 0.55, facing);
-    });
-    this.fronts.forEach((front, i) => {
-      if (inside) return;
-      const facing = Math.cos(drumAngle(i, position, count));
-      front.material.opacity = 0.35 + 0.65 * clamp(smoothstep(-0.2, 0.7, facing));
-    });
   }
 
   dispose() {
     disposeTree(this.group);
     this.flipped.forEach((texture) => texture.dispose());
   }
+}
+
+/**
+ * Fades a surface out smoothly as it turns edge-on to the viewer (per pixel,
+ * so neighbouring groups blend with no seam between them).
+ */
+function fadeEdgeOn(material: MeshBasicMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vFacing;")
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\nvFacing = abs(dot(normalize(normalMatrix * normal), normalize(-mvPosition.xyz)));",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vFacing;")
+      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a *= smoothstep(0.08, 0.6, vFacing);");
+  };
 }
 
 /** One group's share of the band: glass (unless bare), a header and the icon grid. */

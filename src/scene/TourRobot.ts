@@ -25,10 +25,15 @@ export interface TourRobot {
   headYaw: number;
   /** Steering while seated, -1 (full left) … 1 (full right): the hands turn the wheel. */
   steer: number;
-  /** Working a touch screen in front of it, 0..1: the right hand hovers over the screen. */
+  /** Working a touch screen in front of it, 0..1: the hands come up over the screen. */
   console: number;
-  /** The finger pressing the touch screen, 0..1 (on top of `console`). */
-  tap: number;
+  /**
+   * Where the swiping finger is across the touch screen (on top of
+   * `console`), -1 (viewer's left edge) … 1 (viewer's right edge).
+   */
+  swipe: number;
+  /** How far the swiping finger is down on the screen, 0 (lifted) … 1 (touching). */
+  touch: number;
   /** Head tilt in radians; positive looks down (at the touch screen). */
   headPitch: number;
   update(dt: number, time: number): void;

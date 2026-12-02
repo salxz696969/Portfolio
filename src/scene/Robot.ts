@@ -44,7 +44,8 @@ export class Robot implements TourRobot {
   /** Steering while seated, -1 … 1. */
   steer = 0;
   console = 0;
-  tap = 0;
+  swipe = 1;
+  touch = 0;
   headPitch = 0;
 
   private readonly rig = new Group();
@@ -236,8 +237,12 @@ export class Robot implements TourRobot {
     const onConsole = clamp(this.console) * (1 - this.seated);
     rightZ = lerp(rightZ, 0.18, onConsole);
     leftZ = lerp(leftZ, -0.18, onConsole);
-    rightX = lerp(rightX, -0.95 + 0.25 * clamp(this.tap), onConsole);
-    leftX = lerp(leftX, -0.7, onConsole);
+    // Facing the viewer, the left arm swipes across the screen (swinging in
+    // as the finger moves to the viewer's left); the right arm rests.
+    const across = (1 - clamp(this.swipe, -1, 1)) / 2;
+    leftZ = lerp(leftZ, lerp(-0.18, 0.45, across), onConsole);
+    rightX = lerp(rightX, -0.6, onConsole);
+    leftX = lerp(leftX, -0.85 + 0.12 * clamp(this.touch), onConsole);
     rightZ = lerp(rightZ, 0.12, this.seated);
     leftZ = lerp(leftZ, -0.12, this.seated);
     rightX = lerp(rightX, -1.15, this.seated);
