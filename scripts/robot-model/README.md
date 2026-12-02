@@ -28,8 +28,9 @@ sees `private-assets/`, so host the file at its own URL instead:
    bucket on a custom domain or Vercel Blob.
 2. Allow the site to fetch it: a CORS rule on the bucket permitting `GET` from
    `https://saovisal.me` (Vercel Blob URLs already allow it).
-3. Set `robotModelPath` in `src/content/profile.ts` to that URL. (The URL is
-   public anyway, since every visitor's browser downloads the model.)
+3. Set `NEXT_PUBLIC_ROBOT_MODEL_URL` to that URL in the hosting project's build
+   environment and redeploy. Next.js embeds the URL in the client bundle. Keep
+   storage credentials in the hosting account.
 
 Without the model the tour still works, with the built-in robot.
 

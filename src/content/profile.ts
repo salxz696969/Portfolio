@@ -20,7 +20,7 @@ export const profile = {
   tuiUrl: "https://portfolio-tui.saovisal.me",
   facePath: "/face.webp",
   /** Rigged robot model (not in git, see scripts/robot-model/README.md). */
-  robotModelPath: "/models/robot.glb",
+  robotModelPath: process.env.NEXT_PUBLIC_ROBOT_MODEL_URL?.trim() || "/models/robot.glb",
   /** The car the robot drives: Kenney Car Kit's sports hatchback (CC0, in git). */
   carModelPath: "/car/hatchback-sports.glb",
   /** The robot's screen: "simple" (glowing eyes) or "photo" (facePath). */
