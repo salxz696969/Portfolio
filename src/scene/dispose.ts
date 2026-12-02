@@ -1,10 +1,10 @@
-import { Material, Mesh, type Object3D, type Texture } from "three";
+import { Line, Material, Mesh, type Object3D, type Texture } from "three";
 
-/** Frees the GPU resources of every mesh under `root`. */
+/** Frees the GPU resources of every mesh and line under `root`. */
 export function disposeTree(root: Object3D) {
   const materials = new Set<Material>();
   root.traverse((node) => {
-    if (!(node instanceof Mesh)) return;
+    if (!(node instanceof Mesh) && !(node instanceof Line)) return;
     node.geometry.dispose();
     const list = Array.isArray(node.material) ? node.material : [node.material];
     for (const material of list) materials.add(material);

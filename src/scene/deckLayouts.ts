@@ -1,11 +1,28 @@
 // How the tech-stack hologram panels are laid out while they slide. Pure maths (no three.js), unit-tested.
 import { clamp, smoothstep } from "./math";
 
-/** The sliding designs to choose from. Every one moves the panels right to left. */
-export const DECK_DESIGNS = ["circle", "carousel", "slides", "cards", "strip", "wheel"] as const;
-export type DeckDesign = (typeof DECK_DESIGNS)[number];
+/**
+ * Drum designs: the groups sit side by side round one turning band (see
+ * HoloDrum.ts) instead of on separate panels.
+ */
+export const DRUM_DESIGNS = ["drum", "prism", "halo", "arc"] as const;
+export type DrumDesign = (typeof DRUM_DESIGNS)[number];
+/** Panel designs: one flat panel per group, placed by `placePanel`. */
+export const PANEL_DESIGNS = ["circle", "carousel", "slides", "cards", "strip", "wheel"] as const;
+export type PanelDesign = (typeof PANEL_DESIGNS)[number];
+
+/** The designs to choose from. Every one moves the groups right to left. */
+export const DECK_DESIGNS = [...DRUM_DESIGNS, ...PANEL_DESIGNS] as const;
+export type DeckDesign = DrumDesign | PanelDesign;
+
+export const isDrumDesign = (design: DeckDesign): design is DrumDesign =>
+  (DRUM_DESIGNS as readonly string[]).includes(design);
 
 export const DECK_DESIGN_LABELS: Record<DeckDesign, string> = {
+  drum: "Glass drum",
+  prism: "Faceted drum",
+  halo: "Floating icon ring",
+  arc: "Curved wall around the robot",
   circle: "Circle around the robot",
   carousel: "Hologram carousel",
   slides: "Slideshow",
@@ -51,7 +68,7 @@ export function deckPosition(progress: number, count: number): number {
  * left). Every design is continuous in `offset`, so the panels glide.
  */
 export function placePanel(
-  design: DeckDesign,
+  design: PanelDesign,
   offset: number,
   count: number,
   out: Placement,
@@ -138,3 +155,20 @@ export function placePanel(
   }
   return out;
 }
+
+/**
+ * Drum designs: where group `index` is round the drum when `position` is at
+ * the front, as an angle from the spot facing the viewer (positive = round to
+ * the viewer's right, so sin(angle) is its sideways place). The drum turns
+ * rigidly, so this is linear in `position`: the next group comes round from
+ * the right. `inside` is for the arc, seen from inside the drum, where the
+ * front spot is the middle of the far wall.
+ */
+export function drumAngle(index: number, position: number, count: number, inside = false): number {
+  const step = (Math.PI * 2) / Math.max(count, 3);
+  const angle = (index - position) * step;
+  return inside ? Math.PI - angle : angle;
+}
+
+/** The angle of one group's share of the drum. */
+export const drumStep = (count: number) => (Math.PI * 2) / Math.max(count, 3);

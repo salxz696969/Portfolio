@@ -20,7 +20,7 @@ interface TourProps {
 
 /** The design picker (robot animations, colour palettes) only exists on the dev server. */
 const PICKER = process.env.NODE_ENV === "development";
-const DEFAULT_DECK_DESIGN: DeckDesign = "circle";
+const DEFAULT_DECK_DESIGN: DeckDesign = "drum";
 const DECK_DESIGN_KEY = "design-deck";
 const PALETTE_KEY = "design-palette";
 

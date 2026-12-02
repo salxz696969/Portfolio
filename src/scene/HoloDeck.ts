@@ -15,9 +15,9 @@ import {
   Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { getIcon } from "@/lib/icons";
 import {
   CIRCLE_RADIUS,
+  isDrumDesign,
   newPlacement,
   PANEL_H,
   PANEL_W,
@@ -25,6 +25,8 @@ import {
   type DeckDesign,
 } from "./deckLayouts";
 import { disposeTree } from "./dispose";
+import { drawIconGrid, softDisc } from "./holoDraw";
+import { DRUM_HEIGHT, DRUM_RADIUS, HoloDrum } from "./HoloDrum";
 import { clamp } from "./math";
 import { rgba, scenePalette } from "./palette";
 
@@ -72,6 +74,25 @@ const CIRCLE = {
 };
 /** The side designs: robot size (relative to the deck) and its turn towards the panels on its left. */
 const PRESENTER = { scale: 0.55, yaw: -0.6 };
+/**
+ * Drum designs: the robot stands at its touch screen to the right of the
+ * drum, turned a little towards it (in front of it on narrow screens), or in
+ * the middle of the arc. The drum moves left so the two together are centred.
+ */
+const DRUM_STANCE = {
+  scale: 1.1,
+  side: new Vector3(DRUM_RADIUS + 1.0, -0.6, 0.7),
+  sideYaw: -0.35,
+  compact: new Vector3(DRUM_RADIUS * 0.45, -DRUM_HEIGHT / 2 - 0.7, DRUM_RADIUS * 0.8),
+  inside: new Vector3(0, -1.35, 0.3),
+  /** In the arc the wall rises so the robot's head stays below the current group's icons. */
+  insideLift: 0.8,
+  insideScale: 0.92,
+  shift: -0.6,
+};
+/** The touch screen's place relative to the robot (turned with it). */
+const PAD_FROM_ROBOT = new Vector3(-0.05, -0.47, 0.6);
+const UP = new Vector3(0, 1, 0);
 
 /**
  * The tech stack as floating hologram panels, one per group, that slide right
@@ -94,6 +115,10 @@ export class HoloDeck {
   private readonly placement = newPlacement();
   private readonly glow: number;
   private readonly robotAt = new Vector3();
+  private robotYaw = 0;
+  /** The touch screen's size before the tap dips it. */
+  private padBase = 1;
+  private readonly drum: HoloDrum;
   private compact: boolean | null = null;
   private padActive = -1;
 
@@ -106,6 +131,8 @@ export class HoloDeck {
     this.glow = glow;
     this.count = groups.length;
     this.group.add(this.panelGroup);
+    this.drum = new HoloDrum(groups, fonts);
+    this.group.add(this.drum.group);
 
     const geometry = new PlaneGeometry(PANEL_W, PANEL_H);
     groups.forEach(() => {
@@ -220,6 +247,12 @@ export class HoloDeck {
 
   /** Size of the panels plus the robot, in deck units, for fitting the deck to its placeholder. */
   fitSize(): { width: number; height: number } {
+    if (isDrumDesign(this.design)) {
+      if (this.compact) return { width: DRUM_RADIUS * 2 + 0.5, height: DRUM_HEIGHT + 2.4 };
+      return this.design === "arc"
+        ? { width: DRUM_RADIUS * 2 + 0.6, height: DRUM_HEIGHT + 1.9 }
+        : { width: DRUM_RADIUS * 2 + 2.4, height: DRUM_HEIGHT + 1.3 };
+    }
     if (this.design === "circle") return this.compact ? { width: 4.4, height: 3.6 } : { width: 5.4, height: 3.2 };
     return this.compact
       ? { width: PANEL_W / PANEL_SHARE.compact, height: PANEL_H + 2.1 }
@@ -242,23 +275,49 @@ export class HoloDeck {
   /** Places the robot, its touch screen and the beam for the current design and screen shape. */
   private layout() {
     const compact = Boolean(this.compact);
+    const drum = isDrumDesign(this.design);
+    this.drum.group.visible = drum;
+    this.panelGroup.visible = !drum;
+    if (isDrumDesign(this.design)) {
+      this.drum.setDesign(this.design);
+      this.group.rotation.x = 0;
+      const inside = this.design === "arc";
+      const beside = !inside && !compact;
+      this.drum.group.position.set(beside ? DRUM_STANCE.shift : 0, inside ? DRUM_STANCE.insideLift : 0, 0);
+      this.robotAt.copy(inside ? DRUM_STANCE.inside : compact ? DRUM_STANCE.compact : DRUM_STANCE.side);
+      if (beside) this.robotAt.x += DRUM_STANCE.shift;
+      this.robotYaw = beside ? DRUM_STANCE.sideYaw : 0;
+      // The pad keeps its place at the robot's hands as the robot grows.
+      const grow = (inside ? DRUM_STANCE.insideScale : DRUM_STANCE.scale) / CIRCLE.robotScale;
+      this.pad.position
+        .copy(PAD_FROM_ROBOT)
+        .multiplyScalar(grow)
+        .applyAxisAngle(UP, this.robotYaw)
+        .add(this.robotAt);
+      this.pad.rotation.set(CIRCLE.padTilt, this.robotYaw, 0);
+      this.padBase = CIRCLE.padScale * grow;
+      this.beam.visible = false;
+      return;
+    }
     if (this.design === "circle") {
+      this.robotYaw = 0;
       this.group.rotation.x = CIRCLE.tilt;
       this.panelGroup.position.set(0, CIRCLE.panelsY, -CIRCLE_RADIUS);
       this.robotAt.copy(CIRCLE.robot);
       this.pad.position.copy(CIRCLE.pad);
       this.pad.rotation.set(CIRCLE.padTilt, 0, 0);
-      this.pad.scale.setScalar(CIRCLE.padScale);
+      this.padBase = CIRCLE.padScale;
       // The robot taps its screen; no beam needed.
       this.beam.visible = false;
       return;
     }
     this.group.rotation.x = 0;
     this.panelGroup.position.set(0, 0, 0);
+    this.robotYaw = PRESENTER.yaw;
     this.robotAt.copy(compact ? ROBOT_COMPACT : ROBOT_WIDE);
     const pad = this.pad.position.copy(this.robotAt).add(PAD_OFFSET);
     this.pad.rotation.set(-0.85, -0.35, 0);
-    this.pad.scale.setScalar(1);
+    this.padBase = 1;
     this.beam.visible = true;
     const edgeX = PANEL_W / 2;
     const edgeY = compact ? -PANEL_H / 2 : 0;
@@ -275,11 +334,13 @@ export class HoloDeck {
   setGroups(groups: DeckGroup[]) {
     if (groups.length !== this.count) throw new Error("HoloDeck: the number of groups cannot change");
     this.groups = groups;
+    this.drum.setGroups(groups);
     this.redraw();
   }
 
   /** Repaints the panels, e.g. once web fonts have loaded. */
   redraw() {
+    this.drum.redraw();
     this.groups.forEach((group, index) => {
       drawPanel(this.canvases[index]!, group, index, this.fonts);
       this.textures[index]!.needsUpdate = true;
@@ -295,16 +356,19 @@ export class HoloDeck {
    * under the finger, and a ring spreads from it as the finger lifts.
    */
   update(position: number, speed: number, time: number, tapPhase = 1) {
+    const atConsole = this.robotStance().console;
     const press = Math.sin(Math.PI * clamp(tapPhase));
     this.pad.material.opacity = 0.8 + 0.2 * press;
-    this.pad.scale.setScalar((this.design === "circle" ? CIRCLE.padScale : 1) * (1 - 0.05 * press));
+    this.pad.scale.setScalar(this.padBase * (1 - 0.05 * press));
     const spread = clamp((tapPhase - 0.45) / 0.55);
-    this.ripple.visible = this.design === "circle" && tapPhase > 0.45 && tapPhase < 1;
+    this.ripple.visible = atConsole && tapPhase > 0.45 && tapPhase < 1;
     this.ripple.scale.setScalar(1 + 3.5 * spread);
     this.ripple.material.opacity = 0.9 * (1 - spread);
+    const design = this.design;
+    if (isDrumDesign(design)) this.drum.update(position);
     const p = this.placement;
-    this.panels.forEach((panel, i) => {
-      placePanel(this.design, i - position, this.count, p);
+    if (!isDrumDesign(design)) this.panels.forEach((panel, i) => {
+      placePanel(design, i - position, this.count, p);
       panel.position.set(p.x, p.y, p.z);
       panel.rotation.y = p.yaw;
       panel.scale.setScalar(p.scale);
@@ -331,16 +395,24 @@ export class HoloDeck {
 
   /**
    * How the robot stands: its size relative to the deck, its turn, and whether
-   * it works the touch screen (the circle, facing the viewer) or presents the
+   * it works the touch screen (the circle and the drums) or presents the
    * panels from the side.
    */
   robotStance(): { scale: number; yaw: number; console: boolean } {
-    return this.design === "circle"
-      ? { scale: CIRCLE.robotScale, yaw: 0, console: true }
-      : { scale: PRESENTER.scale, yaw: PRESENTER.yaw, console: false };
+    const drum = isDrumDesign(this.design);
+    const console = drum || this.design === "circle";
+    const scale = drum
+      ? this.design === "arc"
+        ? DRUM_STANCE.insideScale
+        : DRUM_STANCE.scale
+      : console
+        ? CIRCLE.robotScale
+        : PRESENTER.scale;
+    return { scale, yaw: this.robotYaw, console };
   }
 
   dispose() {
+    this.drum.dispose();
     disposeTree(this.group);
   }
 }
@@ -401,38 +473,7 @@ function drawPanel(canvas: HTMLCanvasElement, group: DeckGroup, index: number, f
   c.fillStyle = "#ffffff";
   c.fillText(group.title, 124, 84);
 
-  // Icon grid, last row centred.
-  const items = group.items;
-  const cols = items.length <= 4 ? items.length : 3;
-  const rows = Math.ceil(items.length / cols);
-  const left = 56;
-  const top = 140;
-  const cellW = (TEX_W - left * 2) / cols;
-  const cellH = (TEX_H - top - 44) / rows;
-  const iconSize = Math.min(96, cellH * 0.46);
-
-  items.forEach((item, i) => {
-    const row = Math.floor(i / cols);
-    const inRow = Math.min(cols, items.length - row * cols);
-    const col = i % cols;
-    const cx = left + (cols - inRow) * (cellW / 2) + col * cellW + cellW / 2;
-    const iconTop = top + row * cellH + (cellH - (iconSize + 46)) / 2;
-    const icon = getIcon(item.icon);
-
-    c.save();
-    c.translate(cx - iconSize / 2, iconTop);
-    c.scale(iconSize / 24, iconSize / 24);
-    c.shadowColor = icon.color;
-    c.shadowBlur = 18 * glow;
-    c.fillStyle = icon.color;
-    c.fill(new Path2D(icon.path));
-    c.restore();
-
-    c.font = `500 27px ${fonts.sans}`;
-    c.textAlign = "center";
-    c.fillStyle = "#d4e4ff";
-    c.fillText(item.name, cx, iconTop + iconSize + 30);
-  });
+  drawIconGrid(c, group.items, { left: 56, top: 140, width: TEX_W - 112, height: TEX_H - 184 }, fonts.sans, glow);
 }
 
 /** The control pad: a dot per panel (the front one lit) and "03 / 06". */
@@ -463,19 +504,4 @@ function drawPad(canvas: HTMLCanvasElement, active: number, count: number, fonts
   c.textBaseline = "middle";
   c.fillStyle = "#d4e4ff";
   c.fillText(`${String(active + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}`, w / 2, h * 0.75);
-}
-
-function softDisc(accent: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const c = canvas.getContext("2d")!;
-  const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
-  g.addColorStop(0, rgba(accent, 0.6));
-  g.addColorStop(0.5, rgba(accent, 0.15));
-  g.addColorStop(1, rgba(accent, 0));
-  c.fillStyle = g;
-  c.fillRect(0, 0, 256, 256);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
 }
