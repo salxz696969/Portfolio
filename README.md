@@ -8,7 +8,7 @@ My portfolio. A small robot with my face on its screen flies in, reboots, says h
 
 Next.js 16 (App Router, static export) · TypeScript · three.js · GSAP ScrollTrigger · Lenis · CSS Modules · Vitest
 
-- The 3D robot, ring, road and car are built in code; no model files.
+- The 3D tour loads a rigged robot and car. It has built-in fallbacks for both.
 - Every section is server-rendered HTML, so the content works without WebGL or JavaScript. The 3D tour loads afterwards and falls back to a plain layout if it can't start.
 - English and Khmer on one page: the switcher changes the text, the robot's speech and the 3D labels in place and remembers the choice.
 
@@ -26,6 +26,10 @@ Text lives in `src/i18n/dictionaries/`; the stack and experience lists live in `
 
 ## Deploy
 
-Pushing to `main` runs CI and then deploys to my VPS (see `.github/workflows/ci-cd.yml` and `deploy/vps/`). The image is a static export served by unprivileged nginx.
+GitHub Actions runs type checking, lint, tests, and a build. Vercel's GitHub
+integration deploys `main` to production and creates previews for other branches.
+The Next.js project exports static files and uses Node.js 22 on Vercel.
 
-Required repository secrets: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`.
+`saovisal.me` is the primary domain. `www.saovisal.me` redirects to it. DNS stays
+with Namecheap. The Vercel project uses `NEXT_PUBLIC_ROBOT_MODEL_URL` to load the
+model from Vercel Blob. See [Robot model](scripts/robot-model/README.md) to update it.
