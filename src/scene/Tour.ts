@@ -105,6 +105,8 @@ const DRIVE_RESPONSE = 3;
 const CAR_CLEARANCE = 1;
 /** Around this road speed the robot turns from the road to the camera as the car stops. */
 const PARKED_SPEED = 0.6;
+/** How far the seated robot may turn its head (radians; π/2 is sideways). */
+const HEAD_TURN_LIMIT = Math.PI / 2 + 0.15;
 /**
  * A stop's card shows while the car is between this far before its sign and
  * this far past it (road units). The windows of neighbouring signs don't
@@ -813,7 +815,9 @@ export class Tour {
       const stopped = 1 - smoothstep(PARKED_SPEED * 0.4, PARKED_SPEED * 1.6, Math.abs(this.carSpeed));
       const head = root.worldToLocal(robot.headTop(this.v1));
       const eye = root.worldToLocal(this.stage.camera.getWorldPosition(this.v2)).sub(head);
-      const look = Math.atan2(eye.x, eye.z);
+      // No further round than just past sideways: when the car stops heading
+      // away, a full turn would swing the back of the head into the wheel.
+      const look = clamp(Math.atan2(eye.x, eye.z), -HEAD_TURN_LIMIT, HEAD_TURN_LIMIT);
       const lookUp = -clamp(Math.atan2(eye.y, Math.hypot(eye.x, eye.z)), -0.35, 0.45);
       robot.headYaw = lerp(this.car.steering * 0.35, look, stopped) * robot.seated;
       robot.headPitch += lookUp * stopped * robot.seated;
