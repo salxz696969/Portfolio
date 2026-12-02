@@ -19,7 +19,7 @@ import {
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { disposeTree } from "./dispose";
-import { clamp, damp } from "./math";
+import { clamp, damp, springTo, type Spring } from "./math";
 import { hexNumber, scenePalette } from "./palette";
 import { radialGlow } from "./textures";
 
@@ -104,7 +104,7 @@ function repaint(map: Texture): Texture {
  * model loaded, otherwise a built-in open-top two-seater. `seat` marks where
  * the robot sits (its rotation turns the robot to face down the road). The
  * wheels roll and steer, the steering wheel turns with the bends, and the body
- * pitches, leans, rumbles and sinks when the robot drops in.
+ * pitches as it speeds up and brakes, leans in bends and sinks when the robot drops in.
  */
 export class Car {
   readonly group = new Group();
@@ -118,7 +118,9 @@ export class Car {
   private wheelRadius = 0.28;
   /** +1 when the wheels' spin axis points the car's +x, -1 when the model turned them round. */
   private spinSign = 1;
-  private pitch = 0;
+  private readonly pitchSpring: Spring = { x: 0, v: 0 };
+  /** Smoothed acceleration along the road. */
+  private accel = 0;
   private roll = 0;
   private steer = 0;
   private lastSpeed = 0;
@@ -159,21 +161,24 @@ export class Car {
     for (const wheel of this.frontWheels) wheel.rotation.y = -this.steer * TYRE_LOCK;
     this.steeringWheel.rotation.z = -this.steer * WHEEL_LOCK;
 
+    // Body pitch like a modern car's suspension: the nose lifts a touch when
+    // pulling away and dips when braking, then settles without wobbling.
     const accel = dt > 0 ? (speed - this.lastSpeed) / dt : 0;
     this.lastSpeed = speed;
-    this.pitch = damp(this.pitch, clamp(accel * 0.004, -0.05, 0.05), 5, dt);
+    this.accel = damp(this.accel, accel, 4, dt);
+    springTo(this.pitchSpring, clamp(this.accel * 0.003, -0.035, 0.035), 6, dt);
     this.roll = damp(this.roll, clamp(turn * 0.09, -0.08, 0.08), 6, dt);
 
-    // Suspension: a damped spring the robot's landing knocks down.
-    this.sinkVelocity += (-60 * this.sink - 7 * this.sinkVelocity) * dt;
+    // Suspension: a well-damped spring the robot's landing knocks down.
+    this.sinkVelocity += (-60 * this.sink - 11 * this.sinkVelocity) * dt;
     this.sink += this.sinkVelocity * dt;
 
-    const moving = clamp(speed / 6);
-    const road = Math.sin(time * 14) * 0.012 * moving + Math.sin(time * 5.3) * 0.006 * moving;
-    const idle = Math.sin(time * 61) * 0.0035 * (1 - moving);
-    this.body.rotation.x = this.pitch;
-    this.body.rotation.z = this.roll + idle * 0.6;
-    this.body.position.y = road + idle + this.sink;
+    // A faint, slow sway from the road while moving; still when stopped.
+    const moving = clamp(speed / 8);
+    const road = Math.sin(time * 6.5) * 0.004 * moving;
+    this.body.rotation.x = this.pitchSpring.x;
+    this.body.rotation.z = this.roll;
+    this.body.position.y = road + this.sink;
   }
 
   /** Knocks the suspension: positive pushes the body down (the robot landing in the seat). */
@@ -283,9 +288,10 @@ export class Car {
     for (const side of [-1, 1]) {
       const x = side * at.seatX;
       add(new Mesh(new RoundedBoxGeometry(0.42, 0.12, 0.42, 3, 0.05), cloth), x, at.seatY - 0.12, at.seatZ);
-      const back = add(new Mesh(new RoundedBoxGeometry(0.42, 0.56, 0.1, 3, 0.05), cloth), x, at.seatY + 0.18, at.seatZ + 0.24);
-      back.rotation.x = -0.18;
-      add(new Mesh(new RoundedBoxGeometry(0.24, 0.14, 0.08, 3, 0.03), cloth), x, at.seatY + 0.55, at.seatZ + 0.3);
+      // Low sporty backs and no headrests: the robot's head turns to the camera
+      // when the car stops, and a taller back would cut through it.
+      const back = add(new Mesh(new RoundedBoxGeometry(0.42, 0.34, 0.1, 3, 0.05), cloth), x, at.seatY + 0.05, at.seatZ + 0.27);
+      back.rotation.x = -0.22;
     }
 
     // Steering wheel where the robot's hands rest (see ModelRobot's ARM_REACH), on

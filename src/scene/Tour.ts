@@ -19,6 +19,8 @@ import {
   locate,
   progressBetween,
   smoothstep,
+  springTo,
+  type Spring,
 } from "./math";
 import { Ring, type RingGroup, type SceneFonts } from "./Ring";
 import { newRingFrame, ringMove, slidePosition, type RingMove, type RingShape } from "./ringMoves";
@@ -96,6 +98,12 @@ const CAR_LEFT = 1.5;
 const CAR_LOW = 0.3;
 /** Camera height while the road is on screen. */
 const CAMERA_LIFT = 2;
+/** How quickly the car (and the camera) catch up with the scroll; lower is lazier. */
+const DRIVE_RESPONSE = 3;
+/** How high the robot jumps out of the seat before it stands up and leaves (world units). */
+const CAR_CLEARANCE = 1;
+/** Below this road speed the car counts as stopped (the robot looks at the camera). */
+const PARKED_SPEED = 0.6;
 /** Robot size relative to the ring it stands on. */
 const RING_ROBOT_SCALE = 0.55;
 /**
@@ -229,7 +237,10 @@ export class Tour {
   private ringHeading = 1;
   /** How far each card has popped up, 0..1. */
   private cardPop: number[] = [];
-  private distance = 0;
+  /** The car's road distance (without its lead) and the camera's, both sprung. */
+  private readonly carRoad: Spring = { x: 0, v: 0 };
+  private readonly eyeRoad: Spring = { x: 0, v: 0 };
+  /** Road speed of the car. */
   private carSpeed = 0;
   private carLead = 0;
   /** Road distance of the car, including its surge, arrival and departure. */
@@ -596,36 +607,41 @@ export class Tour {
     this.dom.steps.forEach((step, i) => step.toggleAttribute("data-active", i === active));
   }
 
+  /**
+   * Scroll sets where the car should be; the car gets there like a car: it
+   * pulls away and brakes smoothly (a critically damped spring), and the
+   * camera follows it the same way, a little behind when it speeds up.
+   */
   private updateDrive(dt: number, time: number, presence: number, enter: number, leaving: boolean) {
     const distance = distanceAt(this.plan, this.driveTrigger.progress);
-    const rawSpeed = dt > 0 ? (distance - this.distance) / dt : 0;
-    this.distance = distance;
-    this.carSpeed = damp(this.carSpeed, rawSpeed, 6, dt);
+    // It drives in from the left and, once you scroll past, off to the right.
+    const arriving = (1 - easeOutCubic(enter)) * 18;
+    const departing = leaving ? (1 - presence) ** 2 * 48 : 0;
+    const carTarget = distance - arriving + departing;
+    if (this.first) {
+      this.carRoad.x = carTarget;
+      this.eyeRoad.x = distance;
+    }
+    springTo(this.carRoad, carTarget, DRIVE_RESPONSE, dt);
+    springTo(this.eyeRoad, distance, DRIVE_RESPONSE, dt);
+    this.carSpeed = this.carRoad.v;
 
     this.road.setPresence(presence);
 
-    // The car surges ahead when you scroll fast, then drifts back. It drives in
-    // from the left and, once you scroll past, off to the right.
-    this.carLead = damp(this.carLead, clamp(this.carSpeed * 0.25, 0, 4), 2.2, dt);
-    const arriving = (1 - easeOutCubic(enter)) * 18;
-    const departing = leaving ? (1 - presence) ** 2 * 48 : 0;
-    this.carS = distance + this.carLead - arriving + departing;
+    // At speed the car pulls a little ahead of the camera, then it catches up.
+    this.carLead = damp(this.carLead, clamp(this.eyeRoad.v * 0.12, 0, 3), 3, dt);
+    this.carS = this.carRoad.x + this.carLead;
     const car = sampleRoad(this.path, this.carS, this.carPoint);
     this.car.group.position.set(car.x, 0, car.z);
     this.car.group.rotation.y = -car.heading;
     const turn = dt > 0 ? (car.heading - this.carHeading) / dt : 0;
     this.carHeading = car.heading;
     this.car.group.visible = presence > 0.001;
-    this.car.update(
-      dt,
-      Math.max(this.carSpeed, leaving ? (1 - presence) * 30 : 0, enter < 1 ? 8 : 0),
-      time,
-      turn,
-    );
-    this.followCar(distance);
+    this.car.update(dt, this.carSpeed, time, turn);
+    this.followCar(this.eyeRoad.x);
 
-    const legs = legProgress(this.plan, distance);
-    const stop = currentStop(this.plan, distance);
+    const legs = legProgress(this.plan, this.eyeRoad.x);
+    const stop = currentStop(this.plan, this.eyeRoad.x);
     this.dom.progress.forEach((item, i) => {
       item.toggleAttribute("data-active", i === stop);
       const fill = item.querySelector<HTMLElement>("i");
@@ -659,7 +675,8 @@ export class Tour {
     this.pose(from, this.poseA);
     this.pose(to, this.poseB);
 
-    const e = easeInOutCubic(t);
+    // Leaving the car, the robot first jumps clear of it before heading off.
+    const e = easeInOutCubic(index === 5 ? smoothstep(0.15, 1, t) : t);
     const target = this.target;
     target.position.lerpVectors(this.poseA.position, this.poseB.position, e);
     target.quaternion.slerpQuaternions(this.poseA.quaternion, this.poseB.quaternion, e);
@@ -690,10 +707,13 @@ export class Tour {
         yaw = turn(0.05, 0.6);
         break;
       }
-      case 5:
-        target.position.y += w * 1.2 * sc;
-        roll = -turn(0.2, 0.9);
+      case 5: {
+        // Jump straight up out of the seat, clear of the car, then tumble away.
+        const jump = easeOutCubic(smoothstep(0, 0.2, t));
+        target.position.y += jump * (1 - e) * CAR_CLEARANCE + w * 0.6 * sc;
+        roll = -turn(0.3, 0.9);
         break;
+      }
     }
 
     // Intro: fly in from the far top-right, bank, land with a small dip.
@@ -749,13 +769,15 @@ export class Tour {
 
     // Body language.
     const robot = this.robot;
+    // It folds into the sitting pose while still above the cabin, and only
+    // stands up once it has jumped clear of the car.
     robot.seated =
       index === 3
-        ? smoothstep(0.78, 1, t)
+        ? smoothstep(0.7, 0.88, t)
         : index === 4
           ? 1
           : index === 5
-            ? 1 - smoothstep(0, 0.22, t)
+            ? 1 - smoothstep(0.06, 0.22, t)
             : 0;
     // On the ring, the chosen ring move drives the body language too.
     const ring = this.ringFrame;
@@ -778,7 +800,7 @@ export class Tour {
     robot.wave = this.waveNow;
     // Driving: hands on the wheel, steering with the car. When the car is
     // still, it turns its head to the camera at the side of the road.
-    const parked = Math.abs(this.carSpeed) < 1.5;
+    const parked = Math.abs(this.carSpeed) < PARKED_SPEED;
     robot.steer = this.car.steering * robot.seated;
     robot.headYaw =
       robot.seated > 0.9 && parked

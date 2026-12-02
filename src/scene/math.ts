@@ -42,6 +42,27 @@ export const arc = (t: number) => Math.sin(Math.PI * clamp(t));
 export const damp = (current: number, target: number, lambda: number, dt: number) =>
   lerp(current, target, 1 - Math.exp(-lambda * dt));
 
+/** Position and velocity of something moved by `springTo`. */
+export interface Spring {
+  x: number;
+  v: number;
+}
+
+/**
+ * Moves a critically damped spring towards `target` for `dt` seconds: it
+ * speeds up and slows down smoothly and, starting still, never overshoots.
+ * `omega` is the response speed (higher follows faster). Exact for a target
+ * that holds still during the step, so any frame rate is stable.
+ */
+export function springTo(spring: Spring, target: number, omega: number, dt: number) {
+  const offset = spring.x - target;
+  const decay = Math.exp(-omega * dt);
+  const k = (spring.v + omega * offset) * dt;
+  spring.x = target + (offset + k) * decay;
+  spring.v = (spring.v - omega * k) * decay;
+  return spring;
+}
+
 export interface Segment {
   /** Index of the stop at or before `value` (last index when past the end). */
   index: number;

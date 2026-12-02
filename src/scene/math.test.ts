@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { damp, locate, progressBetween, smoothstep } from "./math";
+import { damp, locate, progressBetween, smoothstep, springTo } from "./math";
 
 describe("progressBetween", () => {
   it("clamps to 0..1", () => {
@@ -34,6 +34,43 @@ describe("damp", () => {
     let twoSteps = damp(0, 10, 5, 0.05);
     twoSteps = damp(twoSteps, 10, 5, 0.05);
     expect(twoSteps).toBeCloseTo(oneStep, 10);
+  });
+});
+
+describe("springTo", () => {
+  it("speeds up gently, slows down gently and never overshoots", () => {
+    const spring = { x: 0, v: 0 };
+    let previousV = 0;
+    let peaked = false;
+    for (let i = 0; i < 400; i++) {
+      springTo(spring, 10, 3, 1 / 60);
+      expect(spring.x).toBeLessThanOrEqual(10);
+      expect(spring.v).toBeGreaterThanOrEqual(0);
+      if (spring.v < previousV) peaked = true;
+      else expect(peaked).toBe(false); // one smooth rise in speed, then one smooth fall
+      previousV = spring.v;
+    }
+    expect(spring.x).toBeCloseTo(10, 2);
+  });
+
+  it("does not drive backwards when the target stops moving", () => {
+    const spring = { x: 0, v: 0 };
+    let target = 0;
+    for (let i = 0; i < 120; i++) springTo(spring, (target += 0.3), 3, 1 / 60);
+    let previous = spring.x;
+    for (let i = 0; i < 300; i++) {
+      springTo(spring, target, 3, 1 / 60);
+      expect(spring.x).toBeGreaterThanOrEqual(previous - 1e-9);
+      expect(spring.x).toBeLessThanOrEqual(target + 1e-9);
+      previous = spring.x;
+    }
+  });
+
+  it("is frame-rate independent", () => {
+    const one = springTo({ x: 0, v: 0 }, 10, 3, 0.1);
+    const two = springTo(springTo({ x: 0, v: 0 }, 10, 3, 0.05), 10, 3, 0.05);
+    expect(two.x).toBeCloseTo(one.x, 10);
+    expect(two.v).toBeCloseTo(one.v, 10);
   });
 });
 
