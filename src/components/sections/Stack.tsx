@@ -5,9 +5,9 @@ import { SectionTitle } from "@/components/ui/SectionTitle";
 import styles from "./Stack.module.css";
 
 /**
- * Tech stack. With the 3D tour on, this section is pinned and the robot rides
- * a spinning ring drawn in the placeholder; the list below stays for screen
- * readers. Without it, the list is the visible version.
+ * Tech stack. With the 3D tour on, this section is pinned and the robot
+ * presents hologram panels drawn in the placeholder; the list below stays for
+ * screen readers. Without it, the list is the visible version.
  */
 export function Stack({ dict }: { dict: Dictionary }) {
   return (

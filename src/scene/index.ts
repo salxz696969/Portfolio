@@ -2,19 +2,19 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { loadCarModel } from "./Car";
 import { loadRobotModel } from "./ModelRobot";
 import { DEFAULT_PALETTE, paletteById, setScenePalette, type Palette } from "./palette";
-import type { RingMove } from "./ringMoves";
+import type { DeckDesign } from "./deckLayouts";
 import { Tour, type TourCopy, type TourOptions } from "./Tour";
 
 export type { RobotLines, TourCopy, TourOptions } from "./Tour";
-export type { RingGroup } from "./Ring";
+export type { DeckGroup } from "./HoloDeck";
 export type { FaceStyle } from "./FaceScreen";
-export type { RingMove } from "./ringMoves";
+export type { DeckDesign } from "./deckLayouts";
 
 export interface TourHandle {
-  /** Switches the robot's lines and the ring's labels, e.g. after a language change. */
+  /** Switches the robot's lines and the panels' labels, e.g. after a language change. */
   setCopy(copy: TourCopy): void;
-  /** Switches what the robot does on the tech-stack ring. */
-  setRingMove(move: RingMove): void;
+  /** Switches how the tech-stack panels slide. */
+  setDeckDesign(design: DeckDesign): void;
   destroy(): void;
 }
 

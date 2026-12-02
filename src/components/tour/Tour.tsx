@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
 import { DEFAULT_PALETTE, isPaletteId, paletteById, paletteCss, type PaletteId } from "@/scene/palette";
-import { isRingMove, type RingMove } from "@/scene/ringMoves";
+import { isDeckDesign, type DeckDesign } from "@/scene/deckLayouts";
 import { DesignPicker } from "./DesignPicker";
 import styles from "./Tour.module.css";
 
@@ -20,8 +20,8 @@ interface TourProps {
 
 /** The design picker (robot animations, colour palettes) only exists on the dev server. */
 const PICKER = process.env.NODE_ENV === "development";
-const DEFAULT_RING_MOVE: RingMove = "hop";
-const RING_MOVE_KEY = "design-ring-move";
+const DEFAULT_DECK_DESIGN: DeckDesign = "carousel";
+const DECK_DESIGN_KEY = "design-deck";
 const PALETTE_KEY = "design-palette";
 
 const noSubscribe = () => () => undefined;
@@ -46,10 +46,10 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
   const handleRef = useRef<TourHandle | null>(null);
   const copyRef = useRef(copy);
   const restoreScrollRef = useRef<number | null>(null);
-  const [ringMove, setRingMove] = useState(() =>
-    saved(RING_MOVE_KEY, isRingMove, DEFAULT_RING_MOVE),
+  const [deckDesign, setDeckDesign] = useState(() =>
+    saved(DECK_DESIGN_KEY, isDeckDesign, DEFAULT_DECK_DESIGN),
   );
-  const ringMoveRef = useRef(ringMove);
+  const deckDesignRef = useRef(deckDesign);
   const [paletteId, setPaletteId] = useState<PaletteId>(() =>
     saved(PALETTE_KEY, isPaletteId, DEFAULT_PALETTE),
   );
@@ -62,10 +62,10 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
   }, [copy]);
 
   useEffect(() => {
-    ringMoveRef.current = ringMove;
-    handleRef.current?.setRingMove(ringMove);
-    if (PICKER) window.localStorage.setItem(RING_MOVE_KEY, ringMove);
-  }, [ringMove]);
+    deckDesignRef.current = deckDesign;
+    handleRef.current?.setDeckDesign(deckDesign);
+    if (PICKER) window.localStorage.setItem(DECK_DESIGN_KEY, deckDesign);
+  }, [deckDesign]);
 
   // Picker only: the page's colours follow the chosen palette.
   useEffect(() => {
@@ -100,7 +100,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
           modelUrl,
           carModelUrl,
           faceStyle,
-          ringMove: ringMoveRef.current,
+          deckDesign: deckDesignRef.current,
           palette: paletteById(paletteId),
         });
         // Unmounted while the model loaded: tear the new tour straight down.
@@ -113,9 +113,9 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
         const restore = restoreScrollRef.current;
         restoreScrollRef.current = null;
         if (restore !== null) window.scrollTo(0, restore);
-        // The language or the ring move changed while the model loaded.
+        // The language or the deck design changed while the model loaded.
         if (copyRef.current !== startCopy) handle.setCopy(copyRef.current);
-        handle.setRingMove(ringMoveRef.current);
+        handle.setDeckDesign(deckDesignRef.current);
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -143,8 +143,8 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
       </div>
       {PICKER && mounted && (
         <DesignPicker
-          ringMove={ringMove}
-          onRingMove={setRingMove}
+          deckDesign={deckDesign}
+          onDeckDesign={setDeckDesign}
           palette={paletteId}
           onPalette={setPaletteId}
         />

@@ -1,22 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import { DECK_DESIGN_LABELS, DECK_DESIGNS, type DeckDesign } from "@/scene/deckLayouts";
 import { PALETTES, type PaletteId } from "@/scene/palette";
-import { RING_MOVE_LABELS, RING_MOVES, type RingMove } from "@/scene/ringMoves";
 import styles from "./DesignPicker.module.css";
 
 interface DesignPickerProps {
-  ringMove: RingMove;
-  onRingMove(move: RingMove): void;
+  deckDesign: DeckDesign;
+  onDeckDesign(design: DeckDesign): void;
   palette: PaletteId;
   onPalette(id: PaletteId): void;
 }
 
 /**
- * Development-only panel for trying the robot's tech-stack animations and the
+ * Development-only panel for trying the tech-stack sliding designs and the
  * colour palettes on the running site. Not rendered in production builds.
  */
-export function DesignPicker({ ringMove, onRingMove, palette, onPalette }: DesignPickerProps) {
+export function DesignPicker({ deckDesign, onDeckDesign, palette, onPalette }: DesignPickerProps) {
   const [open, setOpen] = useState(true);
 
   return (
@@ -27,15 +27,15 @@ export function DesignPicker({ ringMove, onRingMove, palette, onPalette }: Desig
       {open && (
         <>
           <fieldset className={styles.group}>
-            <legend>Robot on the tech stack</legend>
-            {RING_MOVES.map((move) => (
+            <legend>Tech stack slides</legend>
+            {DECK_DESIGNS.map((design) => (
               <button
-                key={move}
+                key={design}
                 type="button"
-                aria-pressed={move === ringMove}
-                onClick={() => onRingMove(move)}
+                aria-pressed={design === deckDesign}
+                onClick={() => onDeckDesign(design)}
               >
-                {RING_MOVE_LABELS[move]}
+                {DECK_DESIGN_LABELS[design]}
               </button>
             ))}
             <a className={styles.jump} href="#stack">

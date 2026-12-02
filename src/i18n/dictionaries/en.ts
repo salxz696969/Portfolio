@@ -55,7 +55,7 @@ export const en: Dictionary = {
   },
   stack: {
     title: "Tech stack",
-    hint: "keep scrolling to spin the ring",
+    hint: "keep scrolling to slide through",
     groups: {
       languages: "Languages",
       frontend: "Frontend & Mobile",
@@ -132,7 +132,7 @@ export const en: Dictionary = {
     greeting: "Hi! I'm Visal 👋",
     tour: "Scroll down, I'll show you around.",
     about: "This is me!",
-    stack: "My toolbox. Keep scrolling to spin it!",
+    stack: "My toolbox. Keep scrolling and I'll walk you through it!",
     experience: "Buckle up! 🚗",
     contact: "Thanks for the ride. Say hi!",
   },

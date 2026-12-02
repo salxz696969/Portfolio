@@ -22,8 +22,8 @@ import {
   springTo,
   type Spring,
 } from "./math";
-import { Ring, type RingGroup, type SceneFonts } from "./Ring";
-import { newRingFrame, ringMove, slidePosition, type RingMove, type RingShape } from "./ringMoves";
+import { deckPosition, type DeckDesign } from "./deckLayouts";
+import { HoloDeck, type DeckGroup, type SceneFonts } from "./HoloDeck";
 import { Road, SIGN_SPACING } from "./Road";
 import { ModelRobot } from "./ModelRobot";
 import { Robot } from "./Robot";
@@ -43,7 +43,7 @@ export interface RobotLines {
 
 export interface TourCopy {
   robot: RobotLines;
-  stack: RingGroup[];
+  stack: DeckGroup[];
 }
 
 export interface TourOptions {
@@ -61,8 +61,8 @@ export interface TourOptions {
   carModel?: GLTF;
   /** What the robot's screen shows once it has booted. Defaults to the photo. */
   faceStyle?: FaceStyle;
-  /** What the robot does while the tech-stack ring slides. */
-  ringMove?: RingMove;
+  /** How the tech-stack hologram panels slide. */
+  deckDesign?: DeckDesign;
 }
 
 /** The model robot when a usable model was loaded, otherwise the built-in one. */
@@ -104,8 +104,10 @@ const DRIVE_RESPONSE = 3;
 const CAR_CLEARANCE = 1;
 /** Below this road speed the car counts as stopped (the robot looks at the camera). */
 const PARKED_SPEED = 0.6;
-/** Robot size relative to the ring it stands on. */
+/** Robot size relative to the hologram deck it presents. */
 const RING_ROBOT_SCALE = 0.55;
+/** The presenting robot turns towards the panels on its left. */
+const PRESENTER_YAW = -0.6;
 /**
  * A stop's card shows while the car is between this far before its sign and
  * this far past it (road units). The windows of neighbouring signs don't
@@ -168,7 +170,7 @@ type LineKey = keyof RobotLines;
 export class Tour {
   private readonly stage: Stage;
   private readonly robot: TourRobot;
-  private readonly ring: Ring;
+  private readonly deck: HoloDeck;
   private readonly road: Road;
   private readonly car: Car;
   /** Holds the road and the car; slid sideways so the camera keeps up with the car. */
@@ -228,13 +230,9 @@ export class Tour {
 
   // Smoothed state carried between frames.
   private first = true;
-  private ringAngle = 0;
-  private ringSpin = 0;
-  private ringMove: RingMove;
-  private readonly ringShape: RingShape;
-  private readonly ringFrame = newRingFrame();
-  /** +1 while the ring's panels move left, -1 while they move right, smoothed. */
-  private ringHeading = 1;
+  /** Which tech-stack panel is at the front (continuous), and how fast that changes. */
+  private deckPos = 0;
+  private deckSpeed = 0;
   /** How far each card has popped up, 0..1. */
   private cardPop: number[] = [];
   /** The car's road distance (without its lead) and the camera's, both sprung. */
@@ -304,14 +302,7 @@ export class Tour {
 
     this.stage = new Stage(options.container);
     this.robot = createRobot(options, fonts.mono);
-    this.ring = new Ring(options.copy.stack, fonts);
-    this.ringMove = options.ringMove ?? "hop";
-    this.ringShape = {
-      radius: Ring.radius,
-      height: Ring.height,
-      step: this.ring.step,
-      lift: 0.95 * RING_ROBOT_SCALE,
-    };
+    this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "carousel");
     const stops = this.dom.cards.length;
     this.cardPop = this.dom.cards.map(() => 0);
     this.path = joggedRoad({
@@ -331,7 +322,7 @@ export class Tour {
     this.car = new Car(options.carModel);
     this.car.group.scale.setScalar(CAR_SCALE);
 
-    this.stage.camera.add(this.robot.root, this.ring.group);
+    this.stage.camera.add(this.robot.root, this.deck.group);
     this.world.position.y = ROAD_Y;
     this.world.add(this.road.group, this.car.group);
     this.stage.scene.add(this.world);
@@ -350,7 +341,7 @@ export class Tour {
     this.stackTrigger = ScrollTrigger.create({
       trigger: this.dom.stack,
       start: "top top",
-      end: () => `+=${vh() * (this.ring.count - 1) * 0.8}`,
+      end: () => `+=${vh() * (this.deck.count - 1) * 0.8}`,
       pin: true,
       anticipatePin: 1,
       invalidateOnRefresh: true,
@@ -373,11 +364,11 @@ export class Tour {
 
     this.redrawWhenFontsLoad();  }
 
-  /** Switches the robot's lines and the ring's labels to another language. */
+  /** Switches the robot's lines and the panels' labels to another language. */
   setCopy(copy: TourCopy) {
     if (this.destroyed) return;
     this.copy = copy;
-    this.ring.setGroups(copy.stack);
+    this.deck.setGroups(copy.stack);
     this.redrawWhenFontsLoad();
     // Card and section heights change with the language: re-measure once React has painted.
     requestAnimationFrame(() => {
@@ -385,9 +376,9 @@ export class Tour {
     });
   }
 
-  /** Switches what the robot does on the tech-stack ring. */
-  setRingMove(move: RingMove) {
-    this.ringMove = move;
+  /** Switches how the tech-stack panels slide. */
+  setDeckDesign(design: DeckDesign) {
+    this.deck.setDesign(design);
   }
 
   destroy() {
@@ -411,7 +402,7 @@ export class Tour {
     }
 
     this.robot.dispose();
-    this.ring.dispose();
+    this.deck.dispose();
     this.road.dispose();
     this.car.dispose();
     this.stage.dispose();
@@ -522,7 +513,7 @@ export class Tour {
     ])
       .catch(() => undefined)
       .then(() => {
-        if (!this.destroyed) this.ring.redraw();
+        if (!this.destroyed) this.deck.redraw();
       });
   }
 
@@ -543,7 +534,7 @@ export class Tour {
 
     this.updateDrive(dt, time, presence, enter, leaving);
     this.updateCamera(presence);
-    this.updateRing(dt, time);
+    this.updateDeck(dt, time);
     const segment = locate(
       STATIONS.map((id) => s[id]),
       scroll,
@@ -569,26 +560,17 @@ export class Tour {
     space.visibility = presence > 0.001 ? "visible" : "hidden";
   }
 
-  private updateRing(dt: number, time: number) {
-    // Slides from panel to panel, resting on each, like a slideshow.
-    const step = this.ring.step;
-    const target = slidePosition(this.stackTrigger.progress, this.ring.count) * step;
-    const previous = this.ringAngle;
-    this.ringAngle = damp(this.ringAngle, target, 7, dt);
-    this.ringSpin = damp(this.ringSpin, dt > 0 ? (this.ringAngle - previous) / dt : 0, 10, dt);
-    this.ring.setAngle(this.ringAngle);
+  /** The tech-stack hologram panels glide right to left with the scroll, without stopping. */
+  private updateDeck(dt: number, time: number) {
+    const target = deckPosition(this.stackTrigger.progress, this.deck.count);
+    const previous = this.deckPos;
+    this.deckPos = damp(this.deckPos, target, 6, dt);
+    this.deckSpeed = damp(this.deckSpeed, dt > 0 ? (this.deckPos - previous) / dt : 0, 8, dt);
+    this.deck.update(this.deckPos, this.deckSpeed, time);
 
-    // What the robot does on the ring follows how far the current slide has gone.
-    if (Math.abs(this.ringSpin) > 0.05) {
-      this.ringHeading = damp(this.ringHeading, Math.sign(this.ringSpin), 6, dt);
-    }
-    const position = this.ringAngle / step;
-    const slide = this.reducedMotion ? 0 : position - Math.floor(position);
-    ringMove(this.ringMove, slide, this.ringHeading, time, this.ringShape, this.ringFrame);
-
-    // Glue the ring to its placeholder in the stack section.
+    // Glue the deck to its placeholder in the stack section.
     const rect = this.dom.anchors.ring.getBoundingClientRect();
-    const group = this.ring.group;
+    const group = this.deck.group;
     group.visible = rect.bottom > -80 && rect.top < this.stage.height + 80;
     this.stage.screenToCamera(
       rect.left + rect.width / 2,
@@ -596,14 +578,15 @@ export class Tour {
       RING_DISTANCE,
       group.position,
     );
+    this.deck.setCompact(this.stage.aspect < 1.1);
+    const fit = this.deck.fitSize();
     const unitsPerPx = this.stage.unitsPerPixel(RING_DISTANCE);
-    const byWidth = (rect.width * unitsPerPx * 0.92) / (2 * Ring.radius);
-    const byHeight =
-      (rect.height * unitsPerPx) / (Ring.height + 2 * Ring.radius * Math.sin(0.24) + 0.4);
+    const byWidth = (rect.width * unitsPerPx) / fit.width;
+    const byHeight = (rect.height * unitsPerPx) / fit.height;
     group.scale.setScalar(Math.max(0.2, Math.min(byWidth, byHeight)));
     group.updateMatrix();
 
-    const active = Math.round(position);
+    const active = Math.round(this.deckPos);
     this.dom.steps.forEach((step, i) => step.toggleAttribute("data-active", i === active));
   }
 
@@ -779,24 +762,25 @@ export class Tour {
           : index === 5
             ? 1 - smoothstep(0.06, 0.22, t)
             : 0;
-    // On the ring, the chosen ring move drives the body language too.
-    const ring = this.ringFrame;
-    const onRing =
+    // At the tech stack it presents the panels, pointing at them, and swipes
+    // (its arm moving) while they slide.
+    const onDeck =
       index === 2 ? 1 : index === 1 ? smoothstep(0.75, 1, t) : index === 3 ? 1 - smoothstep(0, 0.25, t) : 0;
+    const swipe = this.reducedMotion ? 0 : clamp(Math.abs(this.deckSpeed) * 1.4);
     robot.present = Math.max(
       index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0,
-      ring.present * onRing,
+      (1 - 0.45 * swipe) * onDeck,
     );
     const transit = index === 0 || index === 1 || index === 3 || index === 5 ? arc(t) : 0;
     const speed = this.robotVelocity.length();
-    const cruise = 0.42 + 0.58 * transit + Math.min(0.35, speed * 0.04);
-    robot.thrust = intro.active && intro.fly < 1 ? 1 : lerp(cruise, Math.max(cruise, ring.thrust), onRing);
+    robot.thrust =
+      intro.active && intro.fly < 1 ? 1 : 0.42 + 0.58 * transit + Math.min(0.35, speed * 0.04);
     robot.power = intro.power;
 
     const atHero = index === 0 && t < 0.02 && !intro.active;
     const atContact = index === 5 && t > 0.97;
     const greet = (atHero || atContact) && time % 7 < 2.2 ? 1 : 0;
-    this.waveNow = damp(this.waveNow, Math.max(greet, intro.wave, ring.wave * onRing), 6, dt);
+    this.waveNow = damp(this.waveNow, Math.max(greet, intro.wave, 0.7 * swipe * onDeck), 6, dt);
     robot.wave = this.waveNow;
     // Driving: hands on the wheel, steering with the car. When the car is
     // still, it turns its head to the camera at the side of the road.
@@ -805,7 +789,7 @@ export class Tour {
     robot.headYaw =
       robot.seated > 0.9 && parked
         ? -Math.PI / 2
-        : this.car.steering * 0.35 * robot.seated + ring.headYaw * onRing;
+        : this.car.steering * 0.35 * robot.seated;
 
     // The car sinks as the robot lands in the seat and springs up as it jumps out.
     const inSeat = robot.seated > 0.97;
@@ -834,11 +818,12 @@ export class Tour {
       }
       case "ringIn":
       case "ringOut": {
-        // The chosen ring move (see ringMoves.ts), placed in the ring's space.
-        const frame = this.ringFrame;
-        out.scale = this.ring.group.scale.x * RING_ROBOT_SCALE;
-        this.ring.localPoint(frame.x, frame.y, frame.z, out.position);
-        out.quaternion.setFromEuler(this.e2.set(frame.pitch, frame.yaw, frame.bank));
+        // Hovering beside the panels at its control pad, turned towards them,
+        // leaning a little into each swipe.
+        out.scale = this.deck.group.scale.x * RING_ROBOT_SCALE;
+        this.deck.robotSpot(out.position);
+        const lean = this.reducedMotion ? 0 : clamp(this.deckSpeed * 0.12, -0.12, 0.12);
+        out.quaternion.setFromEuler(this.e2.set(0, PRESENTER_YAW, lean));
         return;
       }
       case "carIn":
