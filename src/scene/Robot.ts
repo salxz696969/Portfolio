@@ -43,6 +43,9 @@ export class Robot implements TourRobot {
   headYaw = 0;
   /** Steering while seated, -1 … 1. */
   steer = 0;
+  console = 0;
+  tap = 0;
+  headPitch = 0;
 
   private readonly rig = new Group();
   private readonly head = new Group();
@@ -56,6 +59,7 @@ export class Robot implements TourRobot {
   private readonly glowLevel = 0.6 + 1.8 * scenePalette().glow;
   private readonly thrusterLight = new PointLight(this.accent, 0, 3.2, 2);
   private headYawNow = 0;
+  private headPitchNow = 0;
   private droop = 0;
 
   constructor(faceUrl: string, monoFont: string, faceStyle: FaceStyle = "photo") {
@@ -218,24 +222,33 @@ export class Robot implements TourRobot {
     // Head: droops when off, turns on request.
     this.droop = damp(this.droop, (1 - power) * 0.5, 6, dt);
     this.headYawNow = damp(this.headYawNow, this.headYaw, 4, dt);
-    this.head.rotation.set(this.droop + this.seated * 0.06, this.headYawNow, 0);
+    this.headPitchNow = damp(this.headPitchNow, this.headPitch, 4, dt);
+    this.head.rotation.set(this.droop + this.headPitchNow + this.seated * 0.06, this.headYawNow, 0);
 
     // Arms: rest → present → wave, then seated (hands on the wheel) on top.
     const wiggle = Math.sin(time * 11) * 0.34;
     let rightZ = lerp(0.22, 1.5, this.present);
     rightZ = lerp(rightZ, 2.55 + wiggle, this.wave);
     let leftZ = lerp(-0.22, -0.4, this.present);
-    let armX = 0;
+    let rightX = 0;
+    let leftX = 0;
+    // At the touch screen: both arms forward, the right one dipping on a tap.
+    const onConsole = clamp(this.console) * (1 - this.seated);
+    rightZ = lerp(rightZ, 0.18, onConsole);
+    leftZ = lerp(leftZ, -0.18, onConsole);
+    rightX = lerp(rightX, -0.95 + 0.25 * clamp(this.tap), onConsole);
+    leftX = lerp(leftX, -0.7, onConsole);
     rightZ = lerp(rightZ, 0.12, this.seated);
     leftZ = lerp(leftZ, -0.12, this.seated);
-    armX = lerp(armX, -1.15, this.seated);
+    rightX = lerp(rightX, -1.15, this.seated);
+    leftX = lerp(leftX, -1.15, this.seated);
     // Hands on the wheel: both arms swing round together as it steers.
     const steerTwist = this.steer * 0.35;
     rightZ += steerTwist;
     leftZ += steerTwist;
     const droopArms = (1 - power) * 0.15;
-    this.armRight.rotation.set(armX, 0, damp(this.armRight.rotation.z, rightZ - droopArms, 10, dt));
-    this.armLeft.rotation.set(armX, 0, damp(this.armLeft.rotation.z, leftZ + droopArms, 10, dt));
+    this.armRight.rotation.set(rightX, 0, damp(this.armRight.rotation.z, rightZ - droopArms, 10, dt));
+    this.armLeft.rotation.set(leftX, 0, damp(this.armLeft.rotation.z, leftZ + droopArms, 10, dt));
   }
 
   /** World position just above the antenna, for the speech bubble. */

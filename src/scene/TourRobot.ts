@@ -25,6 +25,12 @@ export interface TourRobot {
   headYaw: number;
   /** Steering while seated, -1 (full left) … 1 (full right): the hands turn the wheel. */
   steer: number;
+  /** Working a touch screen in front of it, 0..1: the right hand hovers over the screen. */
+  console: number;
+  /** The finger pressing the touch screen, 0..1 (on top of `console`). */
+  tap: number;
+  /** Head tilt in radians; positive looks down (at the touch screen). */
+  headPitch: number;
   update(dt: number, time: number): void;
   /** World position just above the head, for the speech bubble. */
   headTop(out: Vector3): Vector3;

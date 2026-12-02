@@ -39,6 +39,22 @@ type PoseName = keyof typeof FRAMES;
  * far a full turn moves each hand along the rim.
  */
 const ARM_REACH = { forward: 0.8, inward: 0.4, elbow: -0.9, steer: 0.35 } as const;
+/**
+ * Extra arm rotation (on top of the idle pose) for working the touch screen:
+ * the right upper arm forward and in, the elbow bent so the hand hovers over
+ * the screen at waist height, and how far a tap moves the arm and forearm
+ * down onto it. The left hand rests on the screen's edge.
+ */
+const CONSOLE_REACH = {
+  forward: 1.15,
+  inward: 0.5,
+  elbow: -0.45,
+  tapForward: -0.55,
+  tapElbow: 0.25,
+  leftForward: 0.55,
+  leftInward: 0.3,
+  leftElbow: -0.6,
+} as const;
 
 interface Pose {
   q: Quaternion[];
@@ -82,6 +98,9 @@ export class ModelRobot implements TourRobot {
   seated = 0;
   headYaw = 0;
   steer = 0;
+  console = 0;
+  tap = 0;
+  headPitch = 0;
 
   private readonly rig = new Group();
   private readonly model: Group;
@@ -102,6 +121,7 @@ export class ModelRobot implements TourRobot {
   private readonly v = new Vector3();
   private readonly e = new Euler();
   private headYawNow = 0;
+  private headPitchNow = 0;
   private droop = 0;
 
   constructor(gltf: GLTF, faceUrl: string, monoFont: string, faceStyle: FaceStyle = "photo") {
@@ -287,10 +307,31 @@ export class ModelRobot implements TourRobot {
       this.rig.rotation.z += -steer * 0.12 * wSeated;
     }
 
-    // Head: droops when off, turns on request.
+    // At the touch screen: the right hand over it, pressing on a tap; the
+    // left hand resting on its edge.
+    const wConsole = clamp(this.console) * (1 - wSeated);
+    if (wConsole > 0) {
+      const tap = clamp(this.tap);
+      const r = CONSOLE_REACH;
+      for (const { side, upper, fore } of this.arms) {
+        const right = side < 0;
+        const forward = right ? r.forward + r.tapForward * tap : r.leftForward;
+        const inward = right ? r.inward : r.leftInward;
+        const elbow = right ? r.elbow + r.tapElbow * tap : r.leftElbow;
+        upper.quaternion.multiply(
+          this.q.setFromEuler(this.e.set(forward * wConsole, 0, -inward * side * wConsole)),
+        );
+        fore?.quaternion.multiply(this.q.setFromEuler(this.e.set(elbow * wConsole, 0, 0)));
+      }
+    }
+
+    // Head: droops when off, turns and tilts on request.
     this.droop = damp(this.droop, (1 - power) * 0.5, 6, dt);
     this.headYawNow = damp(this.headYawNow, this.headYaw, 4, dt);
-    this.head?.quaternion.multiply(this.q.setFromEuler(this.e.set(this.droop, this.headYawNow, 0)));
+    this.headPitchNow = damp(this.headPitchNow, this.headPitch, 4, dt);
+    this.head?.quaternion.multiply(
+      this.q.setFromEuler(this.e.set(this.droop + this.headPitchNow, this.headYawNow, 0)),
+    );
   }
 
   headTop(out: Vector3) {

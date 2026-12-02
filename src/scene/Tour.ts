@@ -104,10 +104,8 @@ const DRIVE_RESPONSE = 3;
 const CAR_CLEARANCE = 1;
 /** Below this road speed the car counts as stopped (the robot looks at the camera). */
 const PARKED_SPEED = 0.6;
-/** Robot size relative to the hologram deck it presents. */
-const RING_ROBOT_SCALE = 0.55;
-/** The presenting robot turns towards the panels on its left. */
-const PRESENTER_YAW = -0.6;
+/** How long one tap on the touch screen takes, in seconds. */
+const TAP_TIME = 0.32;
 /**
  * A stop's card shows while the car is between this far before its sign and
  * this far past it (road units). The windows of neighbouring signs don't
@@ -233,6 +231,10 @@ export class Tour {
   /** Which tech-stack panel is at the front (continuous), and how fast that changes. */
   private deckPos = 0;
   private deckSpeed = 0;
+  /** The robot's tap on the touch screen: seconds since it started, how far down the finger is, and the step it was for. */
+  private tapClock = TAP_TIME;
+  private tapNow = 0;
+  private tapStep = 0;
   /** How far each card has popped up, 0..1. */
   private cardPop: number[] = [];
   /** The car's road distance (without its lead) and the camera's, both sprung. */
@@ -302,8 +304,7 @@ export class Tour {
 
     this.stage = new Stage(options.container);
     this.robot = createRobot(options, fonts.mono);
-    this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "carousel");
-    const stops = this.dom.cards.length;
+    this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "circle");    const stops = this.dom.cards.length;
     this.cardPop = this.dom.cards.map(() => 0);
     this.path = joggedRoad({
       spacing: SIGN_SPACING,
@@ -566,7 +567,19 @@ export class Tour {
     const previous = this.deckPos;
     this.deckPos = damp(this.deckPos, target, 6, dt);
     this.deckSpeed = damp(this.deckSpeed, dt > 0 ? (this.deckPos - previous) / dt : 0, 8, dt);
-    this.deck.update(this.deckPos, this.deckSpeed, time);
+
+    // One tap on the touch screen for every screen that comes to the front
+    // (the finger goes down and back up; a quick scroll starts the next tap
+    // from wherever the finger is).
+    const step = Math.round(this.deckPos);
+    if (step !== this.tapStep) {
+      this.tapStep = step;
+      if (!this.reducedMotion) this.tapClock = 0;
+    }
+    this.tapClock = Math.min(TAP_TIME, this.tapClock + dt);
+    this.tapNow = Math.sin((Math.PI * this.tapClock) / TAP_TIME);
+
+    this.deck.update(this.deckPos, this.deckSpeed, time, this.tapClock / TAP_TIME);
 
     // Glue the deck to its placeholder in the stack section.
     const rect = this.dom.anchors.ring.getBoundingClientRect();
@@ -762,14 +775,19 @@ export class Tour {
           : index === 5
             ? 1 - smoothstep(0.06, 0.22, t)
             : 0;
-    // At the tech stack it presents the panels, pointing at them, and swipes
-    // (its arm moving) while they slide.
+    // At the tech stack it either works its touch screen (looking down at
+    // it, tapping), or presents the panels from the side, swiping (its arm
+    // moving) while they slide.
     const onDeck =
       index === 2 ? 1 : index === 1 ? smoothstep(0.75, 1, t) : index === 3 ? 1 - smoothstep(0, 0.25, t) : 0;
-    const swipe = this.reducedMotion ? 0 : clamp(Math.abs(this.deckSpeed) * 1.4);
+    const atConsole = this.deck.robotStance().console;
+    const swipe = this.reducedMotion || atConsole ? 0 : clamp(Math.abs(this.deckSpeed) * 1.4);
+    robot.console = atConsole ? onDeck : 0;
+    robot.tap = this.tapNow * robot.console;
+    robot.headPitch = 0.28 * robot.console;
     robot.present = Math.max(
       index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0,
-      (1 - 0.45 * swipe) * onDeck,
+      atConsole ? 0 : (1 - 0.45 * swipe) * onDeck,
     );
     const transit = index === 0 || index === 1 || index === 3 || index === 5 ? arc(t) : 0;
     const speed = this.robotVelocity.length();
@@ -818,12 +836,14 @@ export class Tour {
       }
       case "ringIn":
       case "ringOut": {
-        // Hovering beside the panels at its control pad, turned towards them,
-        // leaning a little into each swipe.
-        out.scale = this.deck.group.scale.x * RING_ROBOT_SCALE;
+        // In the middle of the circle at its touch screen, or beside the
+        // panels at its control pad, leaning a little into each swipe.
+        const stance = this.deck.robotStance();
+        out.scale = this.deck.group.scale.x * stance.scale;
         this.deck.robotSpot(out.position);
-        const lean = this.reducedMotion ? 0 : clamp(this.deckSpeed * 0.12, -0.12, 0.12);
-        out.quaternion.setFromEuler(this.e2.set(0, PRESENTER_YAW, lean));
+        const lean =
+          this.reducedMotion || stance.console ? 0 : clamp(this.deckSpeed * 0.12, -0.12, 0.12);
+        out.quaternion.setFromEuler(this.e2.set(0, stance.yaw, lean));
         return;
       }
       case "carIn":

@@ -10,12 +10,14 @@ import {
   MeshBasicMaterial,
   NormalBlending,
   PlaneGeometry,
+  RingGeometry,
   SRGBColorSpace,
   Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { getIcon } from "@/lib/icons";
 import {
+  CIRCLE_RADIUS,
   newPlacement,
   PANEL_H,
   PANEL_W,
@@ -51,6 +53,25 @@ const PAD_W = 0.78;
 const PAD_H = 0.48;
 /** Share of the placeholder's width the front panel takes. */
 const PANEL_SHARE = { wide: 0.62, compact: 0.96 };
+/**
+ * The "circle" design: the robot in the middle of the ring of screens, the
+ * front screen (the back of the ring) just above its head, the whole ring
+ * tipped towards the viewer so it reads as a circle, and the touch screen
+ * floating in front of the robot at waist height.
+ */
+const CIRCLE = {
+  robot: new Vector3(0, -1.15, 0),
+  robotScale: 0.85,
+  panelsY: 0.2,
+  tilt: 0.2,
+  pad: new Vector3(-0.05, -1.62, 0.6),
+  padTilt: -0.75,
+  padScale: 1.25,
+  /** Where the robot's finger lands on the touch screen (pad space). */
+  touch: new Vector3(-0.1, 0.13, 0.002),
+};
+/** The side designs: robot size (relative to the deck) and its turn towards the panels on its left. */
+const PRESENTER = { scale: 0.55, yaw: -0.6 };
 
 /**
  * The tech stack as floating hologram panels, one per group, that slide right
@@ -68,6 +89,7 @@ export class HoloDeck {
   private readonly padCanvas = document.createElement("canvas");
   private readonly padTexture: CanvasTexture;
   private readonly pad: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  private readonly ripple: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly beam: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly placement = newPlacement();
   private readonly glow: number;
@@ -146,8 +168,24 @@ export class HoloDeck {
         toneMapped: false,
       }),
     );
-    this.pad.rotation.set(-0.85, -0.35, 0, "YXZ");
+    this.pad.rotation.order = "YXZ";
     this.group.add(this.pad);
+
+    // A ring that spreads from the fingertip on each tap.
+    this.ripple = new Mesh(
+      new RingGeometry(0.05, 0.075, 40),
+      new MeshBasicMaterial({
+        color: accent,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: DoubleSide,
+        blending: glow > 0.5 ? AdditiveBlending : NormalBlending,
+        toneMapped: false,
+      }),
+    );
+    this.ripple.position.copy(CIRCLE.touch);
+    this.pad.add(this.ripple);
 
     // A faint beam from the pad to the front panel's right edge (placed in setCompact).
     const beamGeometry = new BufferGeometry();
@@ -182,6 +220,7 @@ export class HoloDeck {
 
   /** Size of the panels plus the robot, in deck units, for fitting the deck to its placeholder. */
   fitSize(): { width: number; height: number } {
+    if (this.design === "circle") return this.compact ? { width: 4.4, height: 3.6 } : { width: 5.4, height: 3.2 };
     return this.compact
       ? { width: PANEL_W / PANEL_SHARE.compact, height: PANEL_H + 2.1 }
       : { width: PANEL_W / PANEL_SHARE.wide, height: PANEL_H + 0.9 };
@@ -191,8 +230,36 @@ export class HoloDeck {
   setCompact(compact: boolean) {
     if (compact === this.compact) return;
     this.compact = compact;
+    this.layout();
+  }
+
+  setDesign(design: DeckDesign) {
+    if (design === this.design) return;
+    this.design = design;
+    this.layout();
+  }
+
+  /** Places the robot, its touch screen and the beam for the current design and screen shape. */
+  private layout() {
+    const compact = Boolean(this.compact);
+    if (this.design === "circle") {
+      this.group.rotation.x = CIRCLE.tilt;
+      this.panelGroup.position.set(0, CIRCLE.panelsY, -CIRCLE_RADIUS);
+      this.robotAt.copy(CIRCLE.robot);
+      this.pad.position.copy(CIRCLE.pad);
+      this.pad.rotation.set(CIRCLE.padTilt, 0, 0);
+      this.pad.scale.setScalar(CIRCLE.padScale);
+      // The robot taps its screen; no beam needed.
+      this.beam.visible = false;
+      return;
+    }
+    this.group.rotation.x = 0;
+    this.panelGroup.position.set(0, 0, 0);
     this.robotAt.copy(compact ? ROBOT_COMPACT : ROBOT_WIDE);
     const pad = this.pad.position.copy(this.robotAt).add(PAD_OFFSET);
+    this.pad.rotation.set(-0.85, -0.35, 0);
+    this.pad.scale.setScalar(1);
+    this.beam.visible = true;
     const edgeX = PANEL_W / 2;
     const edgeY = compact ? -PANEL_H / 2 : 0;
     const position = this.beam.geometry.getAttribute("position") as Float32BufferAttribute;
@@ -211,10 +278,6 @@ export class HoloDeck {
     this.redraw();
   }
 
-  setDesign(design: DeckDesign) {
-    this.design = design;
-  }
-
   /** Repaints the panels, e.g. once web fonts have loaded. */
   redraw() {
     this.groups.forEach((group, index) => {
@@ -227,9 +290,18 @@ export class HoloDeck {
   /**
    * Lays the panels out for `position` (0 … count - 1, continuous). `speed`
    * is how fast they are sliding, in panels per second: the beam brightens
-   * while the robot is swiping.
+   * while the robot is swiping. `tapPhase` (0..1, 1 = no tap) is how far the
+   * robot's tap on the touch screen has got: the screen flashes and dips
+   * under the finger, and a ring spreads from it as the finger lifts.
    */
-  update(position: number, speed: number, time: number) {
+  update(position: number, speed: number, time: number, tapPhase = 1) {
+    const press = Math.sin(Math.PI * clamp(tapPhase));
+    this.pad.material.opacity = 0.8 + 0.2 * press;
+    this.pad.scale.setScalar((this.design === "circle" ? CIRCLE.padScale : 1) * (1 - 0.05 * press));
+    const spread = clamp((tapPhase - 0.45) / 0.55);
+    this.ripple.visible = this.design === "circle" && tapPhase > 0.45 && tapPhase < 1;
+    this.ripple.scale.setScalar(1 + 3.5 * spread);
+    this.ripple.material.opacity = 0.9 * (1 - spread);
     const p = this.placement;
     this.panels.forEach((panel, i) => {
       placePanel(this.design, i - position, this.count, p);
@@ -255,6 +327,17 @@ export class HoloDeck {
   /** Where the robot hovers, in the deck's parent space (camera space). Expects `group.matrix` to be current. */
   robotSpot(out: Vector3) {
     return out.copy(this.robotAt).applyMatrix4(this.group.matrix);
+  }
+
+  /**
+   * How the robot stands: its size relative to the deck, its turn, and whether
+   * it works the touch screen (the circle, facing the viewer) or presents the
+   * panels from the side.
+   */
+  robotStance(): { scale: number; yaw: number; console: boolean } {
+    return this.design === "circle"
+      ? { scale: CIRCLE.robotScale, yaw: 0, console: true }
+      : { scale: PRESENTER.scale, yaw: PRESENTER.yaw, console: false };
   }
 
   dispose() {

@@ -2,10 +2,11 @@
 import { clamp, smoothstep } from "./math";
 
 /** The sliding designs to choose from. Every one moves the panels right to left. */
-export const DECK_DESIGNS = ["carousel", "slides", "cards", "strip", "wheel"] as const;
+export const DECK_DESIGNS = ["circle", "carousel", "slides", "cards", "strip", "wheel"] as const;
 export type DeckDesign = (typeof DECK_DESIGNS)[number];
 
 export const DECK_DESIGN_LABELS: Record<DeckDesign, string> = {
+  circle: "Circle around the robot",
   carousel: "Hologram carousel",
   slides: "Slideshow",
   cards: "Card stack",
@@ -19,6 +20,9 @@ export const isDeckDesign = (value: unknown): value is DeckDesign =>
 /** Size of one panel, in deck units. */
 export const PANEL_W = 3.2;
 export const PANEL_H = 1.78;
+/** The "circle" design: radius of the ring of screens round the robot, and the angle between screens. */
+export const CIRCLE_RADIUS = 3.4;
+const CIRCLE_STEP = 0.62;
 
 /** A panel's place relative to the front spot: x right, y up, z towards the viewer. */
 export interface Placement {
@@ -60,6 +64,19 @@ export function placePanel(
   Object.assign(out, newPlacement());
 
   switch (design) {
+    // Screens on a ring round the robot, all facing it. The front spot is the
+    // back of the ring, behind and above the robot; the next screen waits
+    // round the ring to the right and the last one moves off round the left.
+    case "circle": {
+      const angle = d * CIRCLE_STEP;
+      out.x = CIRCLE_RADIUS * Math.sin(angle);
+      out.z = CIRCLE_RADIUS * (1 - Math.cos(angle));
+      out.yaw = -angle;
+      out.scale = 1 - 0.12 * near;
+      out.opacity = (1 - (d < 0 ? 0.55 : 0.4) * near) * (1 - smoothstep(1.9, 2.7, a));
+      break;
+    }
+
     // The front panel big and flat; its neighbours smaller, set back and
     // turned towards the middle, like a curved holographic display.
     case "carousel": {
