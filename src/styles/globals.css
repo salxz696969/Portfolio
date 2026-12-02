@@ -1,11 +1,16 @@
-/* Design tokens: navy + cyan, Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer). */
+/* Design tokens: navy + cyan, Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
+   The colours match the default palette in src/scene/palette.ts, which can override them. */
 :root {
   --bg: #000a1f;
   --bg-deep: #000c24;
   --bg-raise: #000f2e;
   --panel: rgba(0, 18, 48, 0.8);
   --line: rgba(123, 137, 168, 0.2);
-  --line-strong: rgba(0, 199, 255, 0.38);
+  --line-strong: rgb(var(--accent-rgb) / 0.38);
+  /* The accent as "r g b", for translucent tints: rgb(var(--accent-rgb) / 0.2). */
+  --accent-rgb: 0 199 255;
+  /* Neon strength: 1 glows, 0 is flat. Multiplies the glowing shadows' opacity. */
+  --glow: 1;
   --accent: #00c7ff;
   --accent-dim: #009ac5;
   --accent-ink: #00131f;
@@ -65,8 +70,17 @@ body {
   font-size: 17px;
   line-height: var(--leading);
   background:
-    radial-gradient(1100px 620px at 88% -8%, rgba(0, 199, 255, 0.11), transparent 62%),
-    radial-gradient(900px 520px at -12% 38%, rgba(0, 154, 197, 0.08), transparent 60%), var(--bg);
+    radial-gradient(
+      1100px 620px at 88% -8%,
+      rgb(var(--accent-rgb) / calc(0.03 + 0.08 * var(--glow))),
+      transparent 62%
+    ),
+    radial-gradient(
+      900px 520px at -12% 38%,
+      rgb(var(--accent-rgb) / calc(0.02 + 0.06 * var(--glow))),
+      transparent 60%
+    ),
+    var(--bg);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
@@ -85,7 +99,7 @@ body::before {
 }
 
 ::selection {
-  background: rgba(0, 199, 255, 0.3);
+  background: rgb(var(--accent-rgb) / 0.3);
 }
 
 ::-webkit-scrollbar {
@@ -205,10 +219,10 @@ html[data-locale-pending] :is(header, main, footer, aside) {
 .btn-primary {
   background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 8px 28px -10px rgba(0, 199, 255, 0.7);
+  box-shadow: 0 8px 28px -10px rgb(var(--accent-rgb) / calc(0.7 * var(--glow)));
 }
 .btn-primary:hover {
-  box-shadow: 0 12px 34px -8px rgba(0, 199, 255, 0.85);
+  box-shadow: 0 12px 34px -8px rgb(var(--accent-rgb) / calc(0.85 * var(--glow)));
 }
 
 .btn-ghost {

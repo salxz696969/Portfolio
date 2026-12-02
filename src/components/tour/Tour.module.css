@@ -7,7 +7,11 @@
   opacity: 0;
   pointer-events: none;
   background:
-    radial-gradient(130% 55% at 50% 31%, rgba(0, 199, 255, 0.2), transparent 62%),
+    radial-gradient(
+      130% 55% at 50% 31%,
+      rgb(var(--accent-rgb) / calc(0.05 + 0.15 * var(--glow))),
+      transparent 62%
+    ),
     radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 255, 255, 0.7), transparent),
     radial-gradient(1px 1px at 28% 8%, rgba(255, 255, 255, 0.6), transparent),
     radial-gradient(1.5px 1.5px at 46% 22%, rgba(160, 235, 255, 0.7), transparent),
@@ -15,7 +19,7 @@
     radial-gradient(1.5px 1.5px at 79% 25%, rgba(255, 255, 255, 0.7), transparent),
     radial-gradient(1px 1px at 91% 9%, rgba(160, 235, 255, 0.6), transparent),
     radial-gradient(1px 1px at 37% 28%, rgba(255, 255, 255, 0.5), transparent),
-    linear-gradient(#00040f, #00102a 32%, #000a1f);
+    linear-gradient(var(--bg-deep), var(--bg-raise) 32%, var(--bg));
 }
 
 .stage {

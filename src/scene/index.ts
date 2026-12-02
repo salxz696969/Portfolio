@@ -1,15 +1,20 @@
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { loadCarModel } from "./Car";
 import { loadRobotModel } from "./ModelRobot";
+import { DEFAULT_PALETTE, paletteById, setScenePalette, type Palette } from "./palette";
+import type { RingMove } from "./ringMoves";
 import { Tour, type TourCopy, type TourOptions } from "./Tour";
 
 export type { RobotLines, TourCopy, TourOptions } from "./Tour";
 export type { RingGroup } from "./Ring";
 export type { FaceStyle } from "./FaceScreen";
+export type { RingMove } from "./ringMoves";
 
 export interface TourHandle {
   /** Switches the robot's lines and the ring's labels, e.g. after a language change. */
   setCopy(copy: TourCopy): void;
+  /** Switches what the robot does on the tech-stack ring. */
+  setRingMove(move: RingMove): void;
   destroy(): void;
 }
 
@@ -37,12 +42,15 @@ export async function createTour(
   options: Omit<TourOptions, "robotModel" | "carModel"> & {
     modelUrl?: string;
     carModelUrl?: string;
+    /** Colours the scene is built with; the default palette without it. */
+    palette?: Palette;
   },
 ): Promise<TourHandle> {
-  const { modelUrl, carModelUrl, ...rest } = options;
+  const { modelUrl, carModelUrl, palette, ...rest } = options;
   const [robotModel, carModel] = await Promise.all([
     tryLoad(modelUrl, loadRobotModel, "Robot"),
     tryLoad(carModelUrl, loadCarModel, "Car"),
   ]);
+  setScenePalette(palette ?? paletteById(DEFAULT_PALETTE));
   return new Tour({ ...rest, robotModel, carModel });
 }

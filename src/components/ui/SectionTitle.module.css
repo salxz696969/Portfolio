@@ -14,7 +14,7 @@
   min-width: 48px;
   height: 2px;
   margin-left: 0.4em;
-  background: linear-gradient(90deg, var(--accent), rgba(0, 199, 255, 0));
+  background: linear-gradient(90deg, var(--accent), rgb(var(--accent-rgb) / 0));
 }
 
 .number {

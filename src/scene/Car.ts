@@ -20,7 +20,11 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { disposeTree } from "./dispose";
 import { clamp, damp } from "./math";
+import { hexNumber, scenePalette } from "./palette";
 import { radialGlow } from "./textures";
+
+/** Brightness of the lit trim: bright neon in glowing palettes, a soft light otherwise. */
+const glowLevel = () => 0.5 + 1.7 * scenePalette().glow;
 
 /** Length of the model car's body, in car units (the built-in car is 2.5 long). */
 const MODEL_LENGTH = 2.6;
@@ -259,10 +263,11 @@ export class Car {
   }) {
     const trim = new MeshStandardMaterial({ color: 0x101a30, roughness: 0.7, metalness: 0.2 });
     const cloth = new MeshStandardMaterial({ color: 0x1b2a4a, roughness: 0.85 });
+    const accent = hexNumber(scenePalette().accent);
     const glow = new MeshStandardMaterial({
-      color: 0x00c7ff,
-      emissive: 0x00c7ff,
-      emissiveIntensity: 2.2,
+      color: accent,
+      emissive: accent,
+      emissiveIntensity: glowLevel(),
       toneMapped: false,
     });
     const add = (mesh: Mesh, x: number, y: number, z: number) => {
@@ -325,10 +330,10 @@ export class Car {
       new MeshStandardMaterial({
         color,
         emissive: color,
-        emissiveIntensity: 2.2,
+        emissiveIntensity: glowLevel(),
         toneMapped: false,
       });
-    const cyan = glow(0x00c7ff);
+    const cyan = glow(hexNumber(scenePalette().accent));
 
     const add = (mesh: Mesh, x: number, y: number, z: number) => {
       mesh.position.set(x, y, z);
@@ -413,7 +418,9 @@ export class Car {
       mesh.position.set(0, 0.02, z);
       this.group.add(mesh);
     };
-    pool("0, 199, 255", 0.7, 2.2, 3.4, 0);
-    pool("200, 240, 255", 0.35, 2.8, 6.5, -4.4);
+    // The underglow is neon only; every palette keeps the headlight pool.
+    const { accent, glow } = scenePalette();
+    if (glow > 0) pool(accent, 0.7 * glow, 2.2, 3.4, 0);
+    pool("#c8f0ff", 0.35, 2.8, 6.5, -4.4);
   }
 }

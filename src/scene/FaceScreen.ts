@@ -1,4 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
+import { rgba, scenePalette } from "./palette";
 
 export type ScreenMode = "off" | "boot" | "face";
 /** "photo": Visal's photo on a cyan display. "simple": glowing robot eyes and a mouth. */
@@ -17,7 +18,8 @@ const BOOT_LINES = [
   "> mounting face ..........",
 ];
 
-const GLOW = "#00c7ff";
+/** The screen's lit colour: the palette accent. */
+const lit = () => scenePalette().accent;
 
 /**
  * The robot's face display, drawn on a 2D canvas and used as a texture.
@@ -182,16 +184,16 @@ export class FaceScreen {
     c.textBaseline = "top";
     const shown = Math.floor((t - 0.25) / LINE_SECONDS) + 1;
     BOOT_LINES.slice(0, shown).forEach((line, i) => {
-      c.fillStyle = i === 0 ? GLOW : "#9fdcff";
+      c.fillStyle = i === 0 ? lit() : "#9fdcff";
       c.fillText(line, 34, 40 + i * 40);
     });
 
     // Progress bar.
     const p = Math.max(0, Math.min(1, (t - 0.7) / 0.5));
-    c.strokeStyle = "rgba(0, 199, 255, 0.6)";
+    c.strokeStyle = rgba(lit(), 0.6);
     c.lineWidth = 2;
     c.strokeRect(34, 270, W - 68, 22);
-    c.fillStyle = GLOW;
+    c.fillStyle = lit();
     c.fillRect(38, 274, (W - 76) * p, 14);
 
     // Blinking cursor.
@@ -207,7 +209,7 @@ export class FaceScreen {
     bg.addColorStop(1, "#020b1e");
     c.fillStyle = bg;
     c.fillRect(0, 0, W, H);
-    c.fillStyle = "rgba(0, 199, 255, 0.09)";
+    c.fillStyle = rgba(lit(), 0.09);
     for (let y = 8; y < H; y += 16) for (let x = 8; x < W; x += 16) c.fillRect(x - 1, y - 1, 2, 2);
 
     // Reveal: a scan line wipes the face in from the top.
@@ -217,10 +219,10 @@ export class FaceScreen {
     c.beginPath();
     c.rect(0, 0, W, wipeY);
     c.clip();
-    c.shadowColor = GLOW;
-    c.shadowBlur = 26;
-    c.fillStyle = GLOW;
-    c.strokeStyle = GLOW;
+    c.shadowColor = lit();
+    c.shadowBlur = 8 + 18 * scenePalette().glow;
+    c.fillStyle = lit();
+    c.strokeStyle = lit();
     c.lineCap = "round";
     const lookX = this.look * 14;
     for (const cx of [176, 336]) {
@@ -275,7 +277,7 @@ export class FaceScreen {
     c.fillStyle = bg;
     c.fillRect(0, 0, W, H);
 
-    c.strokeStyle = "rgba(0, 199, 255, 0.07)";
+    c.strokeStyle = rgba(lit(), 0.07);
     c.lineWidth = 1;
     for (let x = 16; x < W; x += 32) {
       c.beginPath();
@@ -314,7 +316,7 @@ export class FaceScreen {
     }
 
     // Display texture: cyan tint, scanlines, a slow bright band, vignette.
-    c.fillStyle = "rgba(0, 199, 255, 0.07)";
+    c.fillStyle = rgba(lit(), 0.07);
     c.fillRect(0, 0, W, H);
     c.drawImage(this.scanlines, 0, 0);
     this.drawBand(time);
@@ -350,7 +352,7 @@ export class FaceScreen {
       const dx = (Math.random() - 0.5) * 70 * this.glitch;
       c.drawImage(this.canvas, 0, y, W, h, dx, y, W, h);
     }
-    c.fillStyle = `rgba(0, 199, 255, ${0.08 * this.glitch})`;
+    c.fillStyle = rgba(lit(), 0.08 * this.glitch);
     c.fillRect(0, 0, W, H);
   }
 }

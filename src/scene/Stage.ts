@@ -12,6 +12,7 @@ import {
   type Texture,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { scenePalette } from "./palette";
 
 export interface ScreenPoint {
   x: number;
@@ -76,10 +77,12 @@ export class Stage {
     this.camera.position.set(0, 0, 10);
     this.scene.add(this.camera);
 
-    this.scene.add(new HemisphereLight(0xcfeaff, 0x000a1f, 1.1));
+    const palette = scenePalette();
+    this.fog.color.set(palette.bgRaise);
+    this.scene.add(new HemisphereLight(0xcfeaff, palette.bg, 1.1));
     const key = new DirectionalLight(0xffffff, 2.2);
     key.position.set(4, 6, 8);
-    const rim = new DirectionalLight(0x00c7ff, 2.4);
+    const rim = new DirectionalLight(palette.accent, 1.2 + 1.2 * palette.glow);
     rim.position.set(-6, 3, -4);
     this.scene.add(key, rim);
 

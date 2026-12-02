@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
+import { DEFAULT_PALETTE, isPaletteId, paletteById, paletteCss, type PaletteId } from "@/scene/palette";
+import { isRingMove, type RingMove } from "@/scene/ringMoves";
+import { DesignPicker } from "./DesignPicker";
 import styles from "./Tour.module.css";
 
 interface TourProps {
@@ -13,6 +16,21 @@ interface TourProps {
   carModelUrl?: string;
   /** What the robot's screen shows once booted. */
   faceStyle?: FaceStyle;
+}
+
+/** The design picker (robot animations, colour palettes) only exists on the dev server. */
+const PICKER = process.env.NODE_ENV === "development";
+const DEFAULT_RING_MOVE: RingMove = "hop";
+const RING_MOVE_KEY = "design-ring-move";
+const PALETTE_KEY = "design-palette";
+
+const noSubscribe = () => () => undefined;
+
+/** A saved picker choice, read on the client only (the server renders the defaults). */
+function saved<T>(key: string, valid: (value: unknown) => value is T, fallback: T): T {
+  if (!PICKER || typeof window === "undefined") return fallback;
+  const value = window.localStorage.getItem(key);
+  return valid(value) ? value : fallback;
 }
 
 /**
@@ -27,11 +45,39 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
   const spaceRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<TourHandle | null>(null);
   const copyRef = useRef(copy);
+  const restoreScrollRef = useRef<number | null>(null);
+  const [ringMove, setRingMove] = useState(() =>
+    saved(RING_MOVE_KEY, isRingMove, DEFAULT_RING_MOVE),
+  );
+  const ringMoveRef = useRef(ringMove);
+  const [paletteId, setPaletteId] = useState<PaletteId>(() =>
+    saved(PALETTE_KEY, isPaletteId, DEFAULT_PALETTE),
+  );
+  // False while hydrating (the server has no picker), true after.
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
 
   useEffect(() => {
     copyRef.current = copy;
     handleRef.current?.setCopy(copy);
   }, [copy]);
+
+  useEffect(() => {
+    ringMoveRef.current = ringMove;
+    handleRef.current?.setRingMove(ringMove);
+    if (PICKER) window.localStorage.setItem(RING_MOVE_KEY, ringMove);
+  }, [ringMove]);
+
+  // Picker only: the page's colours follow the chosen palette.
+  useEffect(() => {
+    if (!PICKER) return;
+    window.localStorage.setItem(PALETTE_KEY, paletteId);
+    const style = document.documentElement.style;
+    const vars = paletteCss(paletteById(paletteId));
+    for (const [name, value] of Object.entries(vars)) style.setProperty(name, value);
+    return () => {
+      for (const name of Object.keys(vars)) style.removeProperty(name);
+    };
+  }, [paletteId]);
 
   useEffect(() => {
     const container = stageRef.current;
@@ -54,6 +100,8 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
           modelUrl,
           carModelUrl,
           faceStyle,
+          ringMove: ringMoveRef.current,
+          palette: paletteById(paletteId),
         });
         // Unmounted while the model loaded: tear the new tour straight down.
         if (cancelled) {
@@ -61,8 +109,13 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
           return;
         }
         handleRef.current = handle;
-        // The language changed while the model loaded.
+        // Rebuilt for a new palette: go back to where the old tour was.
+        const restore = restoreScrollRef.current;
+        restoreScrollRef.current = null;
+        if (restore !== null) window.scrollTo(0, restore);
+        // The language or the ring move changed while the model loaded.
         if (copyRef.current !== startCopy) handle.setCopy(copyRef.current);
+        handle.setRingMove(ringMoveRef.current);
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -72,10 +125,12 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
 
     return () => {
       cancelled = true;
+      // Taking the pins down shortens the page; remember where we were.
+      if (handleRef.current) restoreScrollRef.current = window.scrollY;
       handleRef.current?.destroy();
       handleRef.current = null;
     };
-  }, [faceUrl, modelUrl, carModelUrl, faceStyle]);
+  }, [faceUrl, modelUrl, carModelUrl, faceStyle, paletteId]);
 
   return (
     <>
@@ -86,6 +141,14 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
           <span data-tour-bubble-text />
         </div>
       </div>
+      {PICKER && mounted && (
+        <DesignPicker
+          ringMove={ringMove}
+          onRingMove={setRingMove}
+          palette={paletteId}
+          onPalette={setPaletteId}
+        />
+      )}
     </>
   );
 }

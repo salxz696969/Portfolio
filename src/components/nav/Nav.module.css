@@ -65,12 +65,12 @@
 
 .links a:hover {
   color: var(--text);
-  background: rgba(0, 199, 255, 0.08);
+  background: rgb(var(--accent-rgb) / 0.08);
 }
 
 .links a[aria-current] {
   color: var(--accent);
-  background: rgba(0, 199, 255, 0.08);
+  background: rgb(var(--accent-rgb) / 0.08);
 }
 
 .actions {

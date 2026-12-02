@@ -19,6 +19,7 @@ import {
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { disposeTree } from "./dispose";
 import { distanceToRoad, newRoadPoint, pathEnd, sampleRoad, type RoadPath } from "./roadPath";
+import { scenePalette } from "./palette";
 import { gridTexture, plateTexture, roadTexture, windowsTexture } from "./textures";
 
 export const SIGN_SPACING = 18;
@@ -130,7 +131,7 @@ export class Road {
     );
     const lamps = new InstancedMesh(
       new SphereGeometry(0.1, 12, 8),
-      fade(new MeshBasicMaterial({ color: 0x9fe8ff, toneMapped: false })),
+      fade(new MeshBasicMaterial({ color: scenePalette().tint, toneMapped: false })),
       lampCount,
     );
     const m = new Matrix4();

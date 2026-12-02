@@ -20,23 +20,23 @@ describe("distanceAt", () => {
     expect(distanceAt(plan, 1)).toBe(92);
   });
 
-  it("is parked at every stop", () => {
+  it("reaches every stop at its scroll progress", () => {
     plan.stops.forEach((stop, i) => {
       expect(distanceAt(plan, progressAtStop(plan, i))).toBeCloseTo(stop, 6);
     });
   });
 
-  it("holds still near a stop", () => {
+  it("keeps driving through a stop", () => {
     const at = progressAtStop(plan, 1);
-    expect(distanceAt(plan, at + 0.01)).toBeCloseTo(plan.stops[1]!, 6);
-    expect(distanceAt(plan, at - 0.01)).toBeCloseTo(plan.stops[1]!, 6);
+    expect(distanceAt(plan, at + 0.01)).toBeGreaterThan(plan.stops[1]!);
+    expect(distanceAt(plan, at - 0.01)).toBeLessThan(plan.stops[1]!);
   });
 
-  it("never drives backwards while scrolling forwards", () => {
+  it("always moves forwards while scrolling forwards", () => {
     let previous = -Infinity;
     for (let p = 0; p <= 1.0001; p += 0.002) {
       const d = distanceAt(plan, p);
-      expect(d).toBeGreaterThanOrEqual(previous);
+      expect(d).toBeGreaterThan(previous);
       previous = d;
     }
   });

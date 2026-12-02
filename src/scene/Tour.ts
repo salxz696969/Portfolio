@@ -8,10 +8,12 @@ import type { FaceStyle } from "./FaceScreen";
 import { distanceAt, currentStop, legProgress, planDrive, type DrivePlan } from "./drivePath";
 import { joggedRoad, newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
 import {
+  approach,
   arc,
   clamp,
   damp,
   easeInOutCubic,
+  easeOutBack,
   easeOutCubic,
   lerp,
   locate,
@@ -19,6 +21,7 @@ import {
   smoothstep,
 } from "./math";
 import { Ring, type RingGroup, type SceneFonts } from "./Ring";
+import { newRingFrame, ringMove, slidePosition, type RingMove, type RingShape } from "./ringMoves";
 import { Road, SIGN_SPACING } from "./Road";
 import { ModelRobot } from "./ModelRobot";
 import { Robot } from "./Robot";
@@ -56,6 +59,8 @@ export interface TourOptions {
   carModel?: GLTF;
   /** What the robot's screen shows once it has booted. Defaults to the photo. */
   faceStyle?: FaceStyle;
+  /** What the robot does while the tech-stack ring slides. */
+  ringMove?: RingMove;
 }
 
 /** The model robot when a usable model was loaded, otherwise the built-in one. */
@@ -93,6 +98,17 @@ const CAR_LOW = 0.3;
 const CAMERA_LIFT = 2;
 /** Robot size relative to the ring it stands on. */
 const RING_ROBOT_SCALE = 0.55;
+/**
+ * A stop's card shows while the car is between this far before its sign and
+ * this far past it (road units). The windows of neighbouring signs don't
+ * overlap (SIGN_SPACING apart), so phones, where every card shares one spot,
+ * show one at a time.
+ */
+const CARD_BEFORE = 10;
+const CARD_AFTER = 6;
+/** Seconds a card takes to pop up, and to go. */
+const CARD_POP_IN = 0.45;
+const CARD_POP_OUT = 0.22;
 /** Yaw per station: the robot turns slightly towards the text beside it. */
 const STATION_YAW: Partial<Record<Station, number>> = { hero: -0.32, about: 0.32, contact: 0.3 };
 
@@ -206,6 +222,13 @@ export class Tour {
   private first = true;
   private ringAngle = 0;
   private ringSpin = 0;
+  private ringMove: RingMove;
+  private readonly ringShape: RingShape;
+  private readonly ringFrame = newRingFrame();
+  /** +1 while the ring's panels move left, -1 while they move right, smoothed. */
+  private ringHeading = 1;
+  /** How far each card has popped up, 0..1. */
+  private cardPop: number[] = [];
   private distance = 0;
   private carSpeed = 0;
   private carLead = 0;
@@ -232,6 +255,8 @@ export class Tour {
   private readonly q1 = new Quaternion();
   private readonly q2 = new Quaternion();
   private readonly e1 = new Euler();
+  /** For ring poses: bank (screen plane), then yaw, then pitch in the robot's own frame. */
+  private readonly e2 = new Euler(0, 0, 0, "ZYX");
   private readonly point: ScreenPoint = { x: 0, y: 0, visible: false };
   private readonly carPoint = newRoadPoint();
   private readonly eyePoint = newRoadPoint();
@@ -269,7 +294,15 @@ export class Tour {
     this.stage = new Stage(options.container);
     this.robot = createRobot(options, fonts.mono);
     this.ring = new Ring(options.copy.stack, fonts);
+    this.ringMove = options.ringMove ?? "hop";
+    this.ringShape = {
+      radius: Ring.radius,
+      height: Ring.height,
+      step: this.ring.step,
+      lift: 0.95 * RING_ROBOT_SCALE,
+    };
     const stops = this.dom.cards.length;
+    this.cardPop = this.dom.cards.map(() => 0);
     this.path = joggedRoad({
       spacing: SIGN_SPACING,
       count: stops,
@@ -339,6 +372,11 @@ export class Tour {
     requestAnimationFrame(() => {
       if (!this.destroyed) ScrollTrigger.refresh();
     });
+  }
+
+  /** Switches what the robot does on the tech-stack ring. */
+  setRingMove(move: RingMove) {
+    this.ringMove = move;
   }
 
   destroy() {
@@ -494,7 +532,7 @@ export class Tour {
 
     this.updateDrive(dt, time, presence, enter, leaving);
     this.updateCamera(presence);
-    this.updateRing(dt);
+    this.updateRing(dt, time);
     const segment = locate(
       STATIONS.map((id) => s[id]),
       scroll,
@@ -502,7 +540,7 @@ export class Tour {
     this.updateRobot(dt, time, segment.index, segment.t);
 
     this.stage.scene.updateMatrixWorld();
-    this.updateCards(presence);
+    this.updateCards(presence, dt);
     this.updateBubble(segment.index, segment.t);
     this.stage.render();
   };
@@ -520,13 +558,22 @@ export class Tour {
     space.visibility = presence > 0.001 ? "visible" : "hidden";
   }
 
-  private updateRing(dt: number) {
-    const progress = this.stackTrigger.progress;
-    const target = progress * (this.ring.count - 1) * this.ring.step;
+  private updateRing(dt: number, time: number) {
+    // Slides from panel to panel, resting on each, like a slideshow.
+    const step = this.ring.step;
+    const target = slidePosition(this.stackTrigger.progress, this.ring.count) * step;
     const previous = this.ringAngle;
     this.ringAngle = damp(this.ringAngle, target, 7, dt);
     this.ringSpin = damp(this.ringSpin, dt > 0 ? (this.ringAngle - previous) / dt : 0, 10, dt);
     this.ring.setAngle(this.ringAngle);
+
+    // What the robot does on the ring follows how far the current slide has gone.
+    if (Math.abs(this.ringSpin) > 0.05) {
+      this.ringHeading = damp(this.ringHeading, Math.sign(this.ringSpin), 6, dt);
+    }
+    const position = this.ringAngle / step;
+    const slide = this.reducedMotion ? 0 : position - Math.floor(position);
+    ringMove(this.ringMove, slide, this.ringHeading, time, this.ringShape, this.ringFrame);
 
     // Glue the ring to its placeholder in the stack section.
     const rect = this.dom.anchors.ring.getBoundingClientRect();
@@ -545,7 +592,7 @@ export class Tour {
     group.scale.setScalar(Math.max(0.2, Math.min(byWidth, byHeight)));
     group.updateMatrix();
 
-    const active = Math.round(progress * (this.ring.count - 1));
+    const active = Math.round(position);
     this.dom.steps.forEach((step, i) => step.toggleAttribute("data-active", i === active));
   }
 
@@ -675,14 +722,24 @@ export class Tour {
       smooth.quaternion.slerp(target.quaternion, alpha);
       smooth.scale = damp(smooth.scale, target.scale, 11, dt);
     }
+    // In the car the robot is bolted to the seat: smoothing would leave it
+    // trailing behind (outside the car) whenever the car moves fast on screen.
+    const strapped =
+      index === 3 ? smoothstep(0.8, 0.97, t) : index === 4 ? 1 : index === 5 ? 1 - smoothstep(0, 0.12, t) : 0;
+    if (strapped > 0) {
+      smooth.position.lerp(target.position, strapped);
+      smooth.quaternion.slerp(target.quaternion, strapped);
+      smooth.scale = lerp(smooth.scale, target.scale, strapped);
+    }
     if (dt > 0) this.robotVelocity.subVectors(smooth.position, before).divideScalar(dt);
 
-    // Lean into the direction of travel.
+    // Lean into the direction of travel (not while sitting in the car).
+    const free = 1 - strapped;
     const lean = this.q1.setFromEuler(
       this.e1.set(
-        clamp(this.robotVelocity.y * 0.03, -0.35, 0.35),
+        clamp(this.robotVelocity.y * 0.03, -0.35, 0.35) * free,
         0,
-        clamp(-this.robotVelocity.x * 0.07, -0.55, 0.55),
+        clamp(-this.robotVelocity.x * 0.07, -0.55, 0.55) * free,
       ),
     );
     const root = this.robot.root;
@@ -700,24 +757,33 @@ export class Tour {
           : index === 5
             ? 1 - smoothstep(0, 0.22, t)
             : 0;
-    robot.present =
-      index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0;
+    // On the ring, the chosen ring move drives the body language too.
+    const ring = this.ringFrame;
+    const onRing =
+      index === 2 ? 1 : index === 1 ? smoothstep(0.75, 1, t) : index === 3 ? 1 - smoothstep(0, 0.25, t) : 0;
+    robot.present = Math.max(
+      index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0,
+      ring.present * onRing,
+    );
     const transit = index === 0 || index === 1 || index === 3 || index === 5 ? arc(t) : 0;
     const speed = this.robotVelocity.length();
-    robot.thrust =
-      intro.active && intro.fly < 1 ? 1 : 0.42 + 0.58 * transit + Math.min(0.35, speed * 0.04);
+    const cruise = 0.42 + 0.58 * transit + Math.min(0.35, speed * 0.04);
+    robot.thrust = intro.active && intro.fly < 1 ? 1 : lerp(cruise, Math.max(cruise, ring.thrust), onRing);
     robot.power = intro.power;
 
     const atHero = index === 0 && t < 0.02 && !intro.active;
     const atContact = index === 5 && t > 0.97;
     const greet = (atHero || atContact) && time % 7 < 2.2 ? 1 : 0;
-    this.waveNow = damp(this.waveNow, Math.max(greet, intro.wave), 6, dt);
+    this.waveNow = damp(this.waveNow, Math.max(greet, intro.wave, ring.wave * onRing), 6, dt);
     robot.wave = this.waveNow;
-    // Driving: hands on the wheel, steering with the car. Parked, it turns its
-    // head to the camera at the side of the road.
+    // Driving: hands on the wheel, steering with the car. When the car is
+    // still, it turns its head to the camera at the side of the road.
     const parked = Math.abs(this.carSpeed) < 1.5;
     robot.steer = this.car.steering * robot.seated;
-    robot.headYaw = robot.seated > 0.9 && parked ? -Math.PI / 2 : this.car.steering * 0.35 * robot.seated;
+    robot.headYaw =
+      robot.seated > 0.9 && parked
+        ? -Math.PI / 2
+        : this.car.steering * 0.35 * robot.seated + ring.headYaw * onRing;
 
     // The car sinks as the robot lands in the seat and springs up as it jumps out.
     const inSeat = robot.seated > 0.97;
@@ -746,12 +812,11 @@ export class Tour {
       }
       case "ringIn":
       case "ringOut": {
-        const ringScale = this.ring.group.scale.x;
-        out.scale = ringScale * RING_ROBOT_SCALE;
-        this.ring.topFront(out.position, 0.95 * RING_ROBOT_SCALE);
-        // Spinning the ring makes the robot dash right (or left when scrolling back).
-        out.position.x += clamp(this.ringSpin * 0.8, -1.2, 1.6) * ringScale;
-        out.quaternion.setFromEuler(this.e1.set(0, clamp(this.ringSpin * 0.5, -0.7, 0.7), 0));
+        // The chosen ring move (see ringMoves.ts), placed in the ring's space.
+        const frame = this.ringFrame;
+        out.scale = this.ring.group.scale.x * RING_ROBOT_SCALE;
+        this.ring.localPoint(frame.x, frame.y, frame.z, out.position);
+        out.quaternion.setFromEuler(this.e2.set(frame.pitch, frame.yaw, frame.bank));
         return;
       }
       case "carIn":
@@ -767,25 +832,33 @@ export class Tour {
     }
   }
 
-  private updateCards(presence: number) {
+  /**
+   * The car drives on without stopping; each card pops up as the car nears
+   * its sign and goes once the car has passed it. The pop runs on time, not
+   * scroll, so it plays out the same however fast you scroll.
+   */
+  private updateCards(presence: number, dt: number) {
     const { width, height } = this.stage;
     const mobile = width < 760;
     const sectionTop = this.dom.experience.getBoundingClientRect().top;
-    const shown = smoothstep(0.65, 1, presence);
 
     this.dom.cards.forEach((card, i) => {
       const size = this.cardSizes[i] ?? { width: 340, height: 240 };
-      // rel < 0: the sign is ahead of the car (in road distance). On phones every
-      // card shares one spot, so only the stop the car is parked at may show.
+      // rel < 0: the sign is ahead of the car (in road distance).
       const rel = this.carS - this.road.signDistance(i);
-      const opacity =
-        (mobile
-          ? 1 - smoothstep(2.5, 6, Math.abs(rel + LOOK_AHEAD))
-          : smoothstep(-16, -8, rel) * (1 - smoothstep(-1, 2.5, rel))) * shown;
+      const wanted = presence > 0.6 && rel > -CARD_BEFORE && rel < CARD_AFTER;
+      const pop = this.reducedMotion
+        ? Number(wanted)
+        : approach(this.cardPop[i] ?? 0, wanted ? 1 : 0, dt / (wanted ? CARD_POP_IN : CARD_POP_OUT));
+      this.cardPop[i] = pop;
+      // Popping up: fades in fast and grows with a little overshoot. Going: shrinks a touch and fades.
+      const opacity = wanted ? Math.min(1, pop * 2.5) : pop;
+      const grow = wanted ? 0.5 + 0.5 * easeOutBack(pop) : 0.9 + 0.1 * pop;
+      const rise = wanted ? (1 - easeOutCubic(pop)) * 22 : 0;
 
       card.style.opacity = opacity.toFixed(3);
       card.style.visibility = opacity > 0.01 ? "visible" : "hidden";
-      card.toggleAttribute("data-live", opacity > 0.6);
+      card.toggleAttribute("data-live", wanted && pop > 0.6);
       if (opacity <= 0.01) return;
 
       let x: number;
@@ -804,7 +877,7 @@ export class Tour {
         // Keep clear of the section heading at the top and the progress bar at the bottom.
         y = clamp(this.point.y, this.navHeight + 110 + size.height * scale, height - 120);
       }
-      card.style.transform = `translate3d(${x.toFixed(1)}px, ${(y - sectionTop).toFixed(1)}px, 0) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
+      card.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + rise - sectionTop).toFixed(1)}px, 0) translate(-50%, -100%) scale(${(scale * grow).toFixed(3)})`;
     });
   }
 

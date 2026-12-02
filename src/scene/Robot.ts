@@ -18,9 +18,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { disposeTree } from "./dispose";
 import { FaceScreen, type FaceStyle } from "./FaceScreen";
 import { clamp, damp, lerp } from "./math";
+import { hexNumber, scenePalette } from "./palette";
 import type { TourRobot } from "./TourRobot";
-
-const CYAN = 0x00c7ff;
 
 /**
  * A small hovering robot built from primitives, with a screen for a face.
@@ -52,7 +51,10 @@ export class Robot implements TourRobot {
   private readonly flame = new Group();
   private readonly flameMaterials: MeshBasicMaterial[] = [];
   private readonly glowMaterials: MeshStandardMaterial[] = [];
-  private readonly thrusterLight = new PointLight(CYAN, 0, 3.2, 2);
+  private readonly accent = hexNumber(scenePalette().accent);
+  /** Brightness of the lit trim: bright neon in glowing palettes, a soft light otherwise. */
+  private readonly glowLevel = 0.6 + 1.8 * scenePalette().glow;
+  private readonly thrusterLight = new PointLight(this.accent, 0, 3.2, 2);
   private headYawNow = 0;
   private droop = 0;
 
@@ -76,9 +78,9 @@ export class Robot implements TourRobot {
     });
     const glow = () => {
       const material = new MeshStandardMaterial({
-        color: CYAN,
-        emissive: CYAN,
-        emissiveIntensity: 2.4,
+        color: this.accent,
+        emissive: this.accent,
+        emissiveIntensity: this.glowLevel,
         toneMapped: false,
       });
       this.glowMaterials.push(material);
@@ -197,7 +199,7 @@ export class Robot implements TourRobot {
 
     // Lights: antenna pulses, everything dims when powered down.
     const pulse = 0.75 + 0.25 * Math.sin(time * 3.2);
-    for (const material of this.glowMaterials) material.emissiveIntensity = 2.4 * power * pulse;
+    for (const material of this.glowMaterials) material.emissiveIntensity = this.glowLevel * power * pulse;
 
     // Thruster flame.
     const thrust = clamp(this.thrust) * power * (1 - this.seated);

@@ -11,6 +11,7 @@ import {
   type Material,
   Mesh,
   MeshBasicMaterial,
+  NormalBlending,
   Object3D,
   PointLight,
   Quaternion,
@@ -22,9 +23,9 @@ import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { disposeTree } from "./dispose";
 import { FaceScreen, type FaceStyle } from "./FaceScreen";
 import { clamp, damp } from "./math";
+import { hexNumber, rgba, scenePalette } from "./palette";
 import { ROBOT_CENTER_Y, type TourRobot } from "./TourRobot";
 
-const CYAN = 0x00c7ff;
 /** Height of the model itself; the thruster flame hangs below it. */
 const MODEL_HEIGHT = 2.05;
 /** The pose clip holds one pose per frame at this rate. */
@@ -44,15 +45,16 @@ interface Pose {
   p: Vector3[];
 }
 
-/** A soft cyan disc that fades to nothing at the edge, for the hover glow. */
+/** A soft disc in the accent colour that fades to nothing at the edge, for the hover glow. */
 function radialGlow() {
+  const { accent, tint } = scenePalette();
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const ctx = canvas.getContext("2d")!;
   const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gradient.addColorStop(0, "rgba(150, 235, 255, 0.9)");
-  gradient.addColorStop(0.35, "rgba(0, 199, 255, 0.45)");
-  gradient.addColorStop(1, "rgba(0, 199, 255, 0)");
+  gradient.addColorStop(0, rgba(tint, 0.9));
+  gradient.addColorStop(0.35, rgba(accent, 0.45));
+  gradient.addColorStop(1, rgba(accent, 0));
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 128, 128);
   return new CanvasTexture(canvas);
@@ -92,7 +94,10 @@ export class ModelRobot implements TourRobot {
   private readonly hoverField = new Group();
   private readonly rings: Mesh<TorusGeometry, MeshBasicMaterial>[] = [];
   private readonly hoverGlow: Mesh<CircleGeometry, MeshBasicMaterial>;
-  private readonly thrusterLight = new PointLight(CYAN, 0, 3.2, 2);
+  /** Neon strength of the hover field (see Palette.glow). */
+  private readonly glow = scenePalette().glow;
+  private readonly accent = hexNumber(scenePalette().accent);
+  private readonly thrusterLight = new PointLight(this.accent, 0, 3.2, 2);
   private readonly q = new Quaternion();
   private readonly v = new Vector3();
   private readonly e = new Euler();
@@ -188,14 +193,15 @@ export class ModelRobot implements TourRobot {
       this.headMarker.position.set(0, top + 0.1, 0);
     }
 
-    // Hover field under the base: glowing rings over a soft glow, no flame.
+    // Hover field under the base: rings over a soft glow, no flame. Neon
+    // palettes add them on as light; flat ones paint them on, fainter.
     const glowMaterial = (opacity: number, map?: CanvasTexture) =>
       new MeshBasicMaterial({
-        color: map ? 0xffffff : CYAN,
+        color: map ? 0xffffff : this.accent,
         map,
         transparent: true,
         opacity,
-        blending: AdditiveBlending,
+        blending: this.glow > 0.5 ? AdditiveBlending : NormalBlending,
         depthWrite: false,
         toneMapped: false,
         side: DoubleSide,
@@ -226,7 +232,7 @@ export class ModelRobot implements TourRobot {
 
     // Hover rings: they pulse, turn and spread further apart with more thrust.
     const thrust = clamp(this.thrust) * power * (1 - this.seated);
-    const strength = Math.min(1, thrust * 2);
+    const strength = Math.min(1, thrust * 2) * (0.45 + 0.55 * this.glow);
     this.hoverField.visible = thrust > 0.02;
     this.rings.forEach((ring, i) => {
       const pulse = Math.sin(time * 4 - i * 0.9);
@@ -238,7 +244,7 @@ export class ModelRobot implements TourRobot {
     });
     this.hoverGlow.position.y = -0.1 - thrust * 0.1;
     this.hoverGlow.material.opacity = 0.9 * strength;
-    this.thrusterLight.intensity = thrust * 6;
+    this.thrusterLight.intensity = thrust * 6 * (0.3 + 0.7 * this.glow);
 
     // The face smiles while waving.
     this.screen.happy = this.wave > 0.5;

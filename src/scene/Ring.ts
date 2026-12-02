@@ -16,6 +16,7 @@ import {
 } from "three";
 import { getIcon } from "@/lib/icons";
 import { disposeTree } from "./dispose";
+import { rgba, scenePalette } from "./palette";
 
 export interface RingGroup {
   title: string;
@@ -35,8 +36,9 @@ const TEX_W = 1024;
 const TEX_H = 570;
 
 /**
- * A glass cylinder of tech-stack panels, one per group. Rotating the spinner
- * by `index * step` brings panel `index` to the front.
+ * A glass cylinder of tech-stack panels, one per group. `setAngle(index * step)`
+ * brings panel `index` to the front; the panels move right to left as the
+ * angle grows, like slides.
  */
 export class Ring {
   static readonly radius = RADIUS;
@@ -78,7 +80,7 @@ export class Ring {
         36,
         1,
         true,
-        -index * this.step - width / 2,
+        index * this.step - width / 2,
         width,
       );
       // Inside faces of the far panels, seen faintly through the glass.
@@ -91,13 +93,16 @@ export class Ring {
     });
     this.redraw();
 
-    // Glowing rims and a dot at every panel seam, so the spin reads clearly.
+    // Rims and a dot at every panel seam, so the spin reads clearly. They glow
+    // in neon palettes and are plain lines otherwise.
+    const { accent, accentDim, glow } = scenePalette();
     const rimMaterial = new MeshBasicMaterial({
-      color: 0x00c7ff,
+      color: glow > 0.5 ? accent : accentDim,
       toneMapped: false,
       transparent: true,
+      opacity: 0.6 + 0.4 * glow,
     });
-    rimMaterial.userData.baseOpacity = 1;
+    rimMaterial.userData.baseOpacity = rimMaterial.opacity;
     this.materials.push(rimMaterial);
     for (const y of [HEIGHT / 2 + 0.05, -HEIGHT / 2 - 0.05]) {
       const rim = new Mesh(new TorusGeometry(RADIUS, 0.016, 8, 160), rimMaterial);
@@ -107,7 +112,7 @@ export class Ring {
     }
     const dotGeometry = new SphereGeometry(0.045, 12, 8);
     for (let i = 0; i < this.count; i++) {
-      const angle = -i * this.step + this.step / 2;
+      const angle = i * this.step + this.step / 2;
       const dot = new Mesh(dotGeometry, rimMaterial);
       dot.position.set(Math.sin(angle) * RADIUS, HEIGHT / 2 + 0.05, Math.cos(angle) * RADIUS);
       this.spinner.add(dot);
@@ -115,7 +120,7 @@ export class Ring {
 
     const floor = new Mesh(
       new CircleGeometry(RADIUS * 1.3, 64),
-      this.material(glowTexture(), FrontSide, 0.55, true),
+      this.material(glowTexture(), FrontSide, 0.2 + 0.35 * glow, true),
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -HEIGHT / 2 - 0.3;
@@ -138,7 +143,7 @@ export class Ring {
   }
 
   setAngle(angle: number) {
-    this.spinner.rotation.y = angle;
+    this.spinner.rotation.y = -angle;
   }
 
   setOpacity(opacity: number) {
@@ -152,7 +157,16 @@ export class Ring {
    * where the robot stands. Expects `group.matrix` to be current.
    */
   topFront(out: Vector3, lift: number) {
-    return out.set(0, HEIGHT / 2 + lift, RADIUS).applyMatrix4(this.group.matrix);
+    return this.localPoint(0, HEIGHT / 2 + lift, RADIUS, out);
+  }
+
+  /**
+   * A point in the ring's own space (y up its axis, z towards the viewer,
+   * before tilt and scale) moved into its parent space (camera space).
+   * Expects `group.matrix` to be current.
+   */
+  localPoint(x: number, y: number, z: number, out: Vector3) {
+    return out.set(x, y, z).applyMatrix4(this.group.matrix);
   }
 
   dispose() {
@@ -181,6 +195,7 @@ export class Ring {
 }
 
 function drawPanel(canvas: HTMLCanvasElement, group: RingGroup, index: number, fonts: SceneFonts) {
+  const { accent, glow } = scenePalette();
   const c = canvas.getContext("2d")!;
   c.clearRect(0, 0, TEX_W, TEX_H);
 
@@ -193,16 +208,16 @@ function drawPanel(canvas: HTMLCanvasElement, group: RingGroup, index: number, f
   c.fillStyle = body;
   c.fill();
   c.lineWidth = 3;
-  c.strokeStyle = "rgba(0, 199, 255, 0.55)";
+  c.strokeStyle = rgba(accent, 0.35 + 0.2 * glow);
   c.stroke();
-  c.fillStyle = "#00c7ff";
+  c.fillStyle = accent;
   c.fillRect(56, 8, 130, 6);
 
   // Header: number and group title (shrunk to fit long translations).
   c.textBaseline = "middle";
   c.textAlign = "left";
   c.font = `500 30px ${fonts.mono}`;
-  c.fillStyle = "#00c7ff";
+  c.fillStyle = accent;
   c.fillText(String(index + 1).padStart(2, "0"), 56, 76);
   let size = 46;
   do {
@@ -234,7 +249,7 @@ function drawPanel(canvas: HTMLCanvasElement, group: RingGroup, index: number, f
     c.translate(cx - iconSize / 2, iconTop);
     c.scale(iconSize / 24, iconSize / 24);
     c.shadowColor = icon.color;
-    c.shadowBlur = 22;
+    c.shadowBlur = 22 * glow;
     c.fillStyle = icon.color;
     c.fill(new Path2D(icon.path));
     c.restore();
@@ -247,13 +262,14 @@ function drawPanel(canvas: HTMLCanvasElement, group: RingGroup, index: number, f
 }
 
 function glowTexture() {
+  const { accent } = scenePalette();
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
   const c = canvas.getContext("2d")!;
   const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
-  g.addColorStop(0, "rgba(0, 199, 255, 0.5)");
-  g.addColorStop(0.55, "rgba(0, 199, 255, 0.12)");
-  g.addColorStop(1, "rgba(0, 199, 255, 0)");
+  g.addColorStop(0, rgba(accent, 0.5));
+  g.addColorStop(0.55, rgba(accent, 0.12));
+  g.addColorStop(1, rgba(accent, 0));
   c.fillStyle = g;
   c.fillRect(0, 0, 256, 256);
   const texture = new CanvasTexture(canvas);

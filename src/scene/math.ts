@@ -22,6 +22,16 @@ export const easeInOutCubic = (t: number) => {
 
 export const easeOutCubic = (t: number) => 1 - (1 - clamp(t)) ** 3;
 
+/** Overshoots a little past 1 before settling, for a pop. */
+export const easeOutBack = (t: number) => {
+  const x = clamp(t) - 1;
+  return 1 + 2.70158 * x ** 3 + 1.70158 * x ** 2;
+};
+
+/** Moves `current` towards `target` by at most `step`. */
+export const approach = (current: number, target: number, step: number) =>
+  current < target ? Math.min(target, current + step) : Math.max(target, current - step);
+
 /** 0 at the ends of a transition, 1 in the middle. */
 export const arc = (t: number) => Math.sin(Math.PI * clamp(t));
 
