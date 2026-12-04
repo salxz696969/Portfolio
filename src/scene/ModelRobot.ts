@@ -20,6 +20,7 @@ import {
   Vector3,
 } from "three";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { disposeTree } from "./dispose";
 import { FaceScreen, type FaceStyle } from "./FaceScreen";
 import { clamp, damp, lerp } from "./math";
@@ -91,9 +92,12 @@ function radialGlow() {
   return new CanvasTexture(canvas);
 }
 
-/** Loads the robot model (a rigged glTF with a pose clip and a `face_screen` material). */
+/**
+ * Loads the robot model (a rigged glTF with a pose clip and a `face_screen`
+ * material), meshopt-compressed by scripts/robot-model/compress-glb.mjs.
+ */
 export function loadRobotModel(url: string): Promise<GLTF> {
-  return new GLTFLoader().loadAsync(url);
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
 }
 
 /**
