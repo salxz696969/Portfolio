@@ -29,6 +29,7 @@ export const projects: Project[] = [
     year: "2026",
     tags: ["React Admin", "MUI", "NestJS", "Prisma", "MySQL"],
     screen: "web",
+    image: "/projects/nakatani.webp",
   },
   {
     id: "tui",
@@ -58,7 +59,7 @@ export const projects: Project[] = [
   {
     id: "epl",
     year: "2026",
-    tags: ["Python", "pandas", "scikit-learn", "Elo"],
+    tags: ["Python", "pandas", "scikit-learn", "XGBoost", "Gradio"],
     screen: "web",
     image: "/projects/epl.webp",
     code: "https://github.com/salxz696969/premier-league-prediction-2019-2020",

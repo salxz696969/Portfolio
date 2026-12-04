@@ -134,13 +134,13 @@ export const en: Dictionary = {
       epl: {
         name: "Premier League Predictor",
         kind: "Machine learning app",
-        role: "Machine learning project",
+        role: "Team project · university",
         summary:
-          "Forecasts Premier League results from each team's strength, form and league position, trained on 9,880 matches and checked against bookmakers.",
+          "Predicts win, draw or loss for 2019/20 Premier League matches from team form, expected goals and fixture congestion, using only what was known before kick-off.",
         features: [
-          "Win, draw and loss odds, expected goals and likely scores",
-          "Elo ratings and leakage-safe features",
-          "Expected starting elevens rated from player form",
+          "Six models compared on a held-out test set, XGBoost on top",
+          "Leakage-safe features rebuilt for every split",
+          "A small web app to pick a match day and get a prediction",
         ],
       },
       daklouk: {
