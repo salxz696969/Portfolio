@@ -71,33 +71,101 @@ export const en: Dictionary = {
     code: "Code ↗",
     screenshot: "screenshot coming soon",
     entries: {
-      project1: {
-        name: "Project name",
-        kind: "Web app",
-        role: "Full-Stack Developer",
-        summary: "Placeholder: what the app does, who uses it and what you built.",
-        features: ["Key feature", "Key feature", "Result or number"],
+      duke: {
+        name: "Duke AI",
+        kind: "AI assistant",
+        role: "AI Developer Intern · CamCyber",
+        summary:
+          "An AI assistant built into NexTask, a project management platform. You ask in plain words and it reads, plans and updates the project work for you.",
+        features: [
+          "Lists, creates and updates tasks with the project's context",
+          "Answers with charts, forms and follow-up questions in the chat",
+          "MCP tools so outside AI apps can work with the platform too",
+        ],
       },
-      project2: {
-        name: "Project name",
-        kind: "Mobile app",
-        role: "Mobile Developer",
-        summary: "Placeholder: what the app does, who uses it and what you built.",
-        features: ["Key feature", "Key feature", "Result or number"],
+      nakatani: {
+        name: "Nakatani",
+        kind: "Business web app",
+        role: "Full-Stack Developer Intern · NEXT MAKE",
+        summary:
+          "A management system for a Japanese client's car business: customers and their cars, loaner cars, staff, and the jobs that tie them together.",
+        features: [
+          "Dashboard with a timeline of projects and tasks",
+          "Customer, car and loaner-car records with history",
+          "Staff timecards and role-based permissions",
+        ],
       },
-      project3: {
-        name: "Project name",
-        kind: "Dashboard",
-        role: "Frontend Developer",
-        summary: "Placeholder: what the app does, who uses it and what you built.",
-        features: ["Key feature", "Key feature", "Result or number"],
+      tui: {
+        name: "Portfolio-TUI",
+        kind: "Terminal app",
+        role: "Solo project",
+        summary:
+          "My portfolio as a terminal app: a keyboard-driven CV that runs in any terminal and streams to the browser.",
+        features: [
+          "Keyboard and mouse navigation, like a real TUI",
+          "Logo images in terminals that support them",
+          "Runs in Docker and is served on the web with ttyd",
+        ],
       },
-      project4: {
-        name: "Project name",
-        kind: "AI tool",
-        role: "AI Developer",
-        summary: "Placeholder: what the app does, who uses it and what you built.",
-        features: ["Key feature", "Key feature", "Result or number"],
+      komplex: {
+        name: "KOMPLEX",
+        kind: "Learning platform",
+        role: "Team project · 2nd place, NGEP",
+        summary:
+          "An open-source STEM learning platform for Cambodian high-school students, following the national curriculum, in Khmer.",
+        features: [
+          "Lessons with 3D models and interactive graphs",
+          "Forums, videos and an AI tutor for STEM questions",
+          "Fast search across lessons with MeiliSearch",
+        ],
+      },
+      food: {
+        name: "Smart Food Delivery",
+        kind: "Machine learning app",
+        role: "Team project · university",
+        summary:
+          "Predicts how long a food delivery will take: pick a restaurant, drop a pin, choose when you order, and compare five models.",
+        features: [
+          "Distances from real road routes, never straight lines",
+          "Five models side by side, from a median baseline to XGBoost",
+          "What-if scenarios for weather, traffic and the driver",
+        ],
+      },
+      epl: {
+        name: "Premier League Predictor",
+        kind: "Machine learning app",
+        role: "Machine learning project",
+        summary:
+          "Forecasts Premier League results from each team's strength, form and league position, trained on 9,880 matches and checked against bookmakers.",
+        features: [
+          "Win, draw and loss odds, expected goals and likely scores",
+          "Elo ratings and leakage-safe features",
+          "Expected starting elevens rated from player form",
+        ],
+      },
+      daklouk: {
+        name: "Dak Louk",
+        kind: "Mobile marketplace",
+        role: "Team project · mobile",
+        summary:
+          "A Flutter marketplace for users and merchants on one app: merchants sell through posts and live streams, users browse, order and chat.",
+        features: [
+          "Posts, products, cart, checkout and order tracking",
+          "Live streams with featured products",
+          "Private chat between users and merchants",
+        ],
+      },
+      flashcard: {
+        name: "Japanese Flashcards",
+        kind: "Study app",
+        role: "Personal project",
+        summary:
+          "Vocabulary flashcards I built to study Japanese: read the English, type the Japanese, lesson by lesson.",
+        features: [
+          "Typed answers instead of flip-and-guess",
+          "Shuffle, a study mode and a list of words to review",
+          "Picks up where you left off",
+        ],
       },
     },
   },

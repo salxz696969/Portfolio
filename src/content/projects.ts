@@ -1,8 +1,8 @@
-// Projects, newest first: the showcase slides through them in this order.
-// Wording (name, kind, role, summary, features) is translated in the
-// dictionaries. These are placeholders until the real projects are in.
+// Projects, in the order the showcase slides through them. Wording (name,
+// kind, role, summary, features) is translated in the dictionaries.
+// Covers (public/projects/, 1600×1000) are composed from real screenshots.
 
-export type ProjectId = "project1" | "project2" | "project3" | "project4";
+export type ProjectId = "duke" | "nakatani" | "tui" | "komplex" | "food" | "epl" | "daklouk" | "flashcard";
 
 export interface Project {
   id: ProjectId;
@@ -10,15 +10,72 @@ export interface Project {
   tags: string[];
   /** What the screenshot shows: a browser window or phones. Drawn as a placeholder without `image`. */
   screen: "web" | "phone";
-  /** Screenshot in `public/`, 16:10. */
+  /** Cover in `public/`, 16:10. */
   image?: string;
   live?: string;
   code?: string;
 }
 
 export const projects: Project[] = [
-  { id: "project1", year: "2026", tags: ["Angular", "NestJS", "PostgreSQL"], screen: "web" },
-  { id: "project2", year: "2026", tags: ["Flutter", "Firebase"], screen: "phone" },
-  { id: "project3", year: "2025", tags: ["Next.js", "TypeScript", "Docker"], screen: "web" },
-  { id: "project4", year: "2025", tags: ["Python", "FastAPI", "Redis"], screen: "web" },
+  {
+    id: "duke",
+    year: "2026",
+    tags: ["Angular", "FastAPI", "MCP", "gRPC", "LLMs"],
+    screen: "web",
+    image: "/projects/duke.webp",
+  },
+  {
+    id: "nakatani",
+    year: "2026",
+    tags: ["React Admin", "MUI", "NestJS", "Prisma", "MySQL"],
+    screen: "web",
+  },
+  {
+    id: "tui",
+    year: "2026",
+    tags: ["React", "Ink", "TypeScript", "ttyd", "Docker"],
+    screen: "web",
+    image: "/projects/tui.webp",
+    live: "https://sao-visal-portfolio-tui.onrender.com",
+    code: "https://github.com/salxz696969/Portfolio-TUI",
+  },
+  {
+    id: "komplex",
+    year: "2025",
+    tags: ["Next.js", "TypeScript", "Three.js", "MeiliSearch"],
+    screen: "web",
+    image: "/projects/komplex.webp",
+    code: "https://github.com/KOMPLEX-KH/KOMPLEX",
+  },
+  {
+    id: "food",
+    year: "2026",
+    tags: ["Next.js", "FastAPI", "XGBoost", "MapLibre"],
+    screen: "web",
+    image: "/projects/food.webp",
+    code: "https://github.com/Neitong-Keo/Smart-food-delivery-Time-Prediction",
+  },
+  {
+    id: "epl",
+    year: "2026",
+    tags: ["Python", "pandas", "scikit-learn", "Elo"],
+    screen: "web",
+    image: "/projects/epl.webp",
+    code: "https://github.com/salxz696969/premier-league-prediction-2019-2020",
+  },
+  {
+    id: "daklouk",
+    year: "2026",
+    tags: ["Flutter", "Dart", "SQLite"],
+    screen: "phone",
+  },
+  {
+    id: "flashcard",
+    year: "2025",
+    tags: ["React", "Vite", "Bootstrap"],
+    screen: "web",
+    image: "/projects/flashcard.webp",
+    live: "https://japanese-flash-card-five.vercel.app",
+    code: "https://github.com/salxz696969/japanese_flashCard",
+  },
 ];
