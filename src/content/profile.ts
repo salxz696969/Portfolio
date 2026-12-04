@@ -18,7 +18,7 @@ export const profile = {
    */
   contactFormKey: "b72b695a-37d8-4838-b10b-e96a550f2ba3",
   tuiUrl: "https://portfolio-tui.saovisal.me",
-  facePath: "/face.webp",
+  facePath: "/profile.jpg",
   /** Rigged robot model (not in git, see scripts/robot-model/README.md). */
   robotModelPath: process.env.NEXT_PUBLIC_ROBOT_MODEL_URL?.trim() || "/models/robot.glb",
   /** The car the robot drives: Kenney Car Kit's sports hatchback (CC0, in git). */

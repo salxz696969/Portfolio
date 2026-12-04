@@ -41,8 +41,9 @@ export function Hero({ dict }: { dict: Dictionary }) {
             className={styles.fallbackFace}
             src={profile.facePath}
             alt=""
-            width={512}
-            height={512}
+            width={995}
+            height={1280}
+            loading="lazy"
           />
         </div>
       </div>

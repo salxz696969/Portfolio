@@ -48,7 +48,7 @@ export class FaceScreen {
   private nextLook = 2.5;
 
   /**
-   * @param faceUrl Transparent cut-out of the face (see scripts/make-face.mjs); used by the photo style.
+   * @param faceUrl The profile photo; used by the photo style.
    * @param monoFont CSS font-family for the boot log.
    * @param flipY False for meshes with glTF-style UVs (origin at the top left).
    */

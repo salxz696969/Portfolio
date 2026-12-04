@@ -37,6 +37,10 @@ Needs Blender 5.3 (`winget install BlenderFoundation.Blender`) and
 ./scripts/robot-model/run-guarded.ps1 -Blend ROBOTZ_web.blend -Script scripts/robot-model/export_bot.py `
   -ScriptArgs 3,public/models/robot.glb -Log export.log
 # Mix parts with "<head> <body> <arms> <out.glb> [cover|contain]", e.g. 1,1,2,...,contain for the Fab cover robot.
+
+# 3. Slim it for phones: drops the unused vertex colours and packs normals, UVs and
+#    skin weights into fewer bytes (2.0 MB → 1.1 MB; about 25% less over the wire).
+node scripts/robot-model/slim-glb.mjs public/models/robot.glb
 ```
 
 `export_bot.py` finds the head's dark screen, gives it a `face_screen` material

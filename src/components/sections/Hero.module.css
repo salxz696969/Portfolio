@@ -78,6 +78,7 @@
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
+  object-position: 50% 15%;
   transform: translate(-50%, -50%);
   border: 10px solid #eef4ff;
   border-radius: 32%;

@@ -16,7 +16,7 @@
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "format": "prettier --write .",
-    "make:face": "node scripts/make-face.mjs"
+    "make:icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",
