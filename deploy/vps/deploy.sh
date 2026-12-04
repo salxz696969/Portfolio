@@ -57,7 +57,7 @@ current=$(cat "$base/current" 2>/dev/null || true)
 smoke_test() {
   local url="http://127.0.0.1:$WEB_PORT"
   curl -fsS --max-time 10 "$url/" | grep -q 'Sao Visal' &&
-    curl -fsS --max-time 10 -o /dev/null "$url/face.webp" &&
+    curl -fsS --max-time 10 -o /dev/null "$url/profile.jpg" &&
     curl -fsS --max-time 10 -o /dev/null "$url/Sao_Visal_CV.pdf" &&
     { [[ ! -f $private/models/robot.glb ]] ||
       curl -fsS --max-time 10 -o /dev/null "$url/models/robot.glb"; }
