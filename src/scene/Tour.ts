@@ -139,7 +139,7 @@ const RAIL_ROBOT_HEIGHT = 1.8;
 /** How far the robot on the rail turns towards the screenshot beside it (radians). */
 const RAIL_YAW = 0.55;
 /** How quickly the projects showcase catches up with the scroll; lower is lazier. */
-const RAIL_RESPONSE = 7;
+const RAIL_RESPONSE = 10;
 /** Yaw per station: the robot turns slightly towards the text beside it. */
 const STATION_YAW: Partial<Record<Station, number>> = { hero: -0.32, about: 0.32, contact: 0.3 };
 
@@ -394,7 +394,7 @@ export class Tour {
     this.projectsTrigger = ScrollTrigger.create({
       trigger: this.dom.projects,
       start: "top top",
-      end: () => `+=${vh() * Math.max(1, this.dom.projectItems.length) * 0.85}`,
+      end: () => `+=${vh() * Math.max(1, this.dom.projectItems.length) * 1.15}`,
       pin: true,
       anticipatePin: 1,
       invalidateOnRefresh: true,
@@ -668,10 +668,10 @@ export class Tour {
   }
 
   /**
-   * The projects slide past with the scroll, one at a time, alternating sides.
-   * Scroll sets which project should be at the front (holding on each for a
-   * while); the showcase follows it smoothly, and the CSS turns each
-   * project's offset (`--d`) into its slide and fade, so nothing jumps.
+   * The projects scroll up past the robot at a steady pace, alternating
+   * sides, with no stops. Scroll sets where the showcase should be; it
+   * follows smoothly, and the CSS turns each project's offset (`--d`) into
+   * its position and fade.
    */
   private updateProjects(dt: number) {
     const items = this.dom.projectItems;

@@ -443,13 +443,21 @@
   display: block;
 }
 
-/* --d is the project's offset from the front, -1 (gone past) … 1 (coming
-   next), set every frame by the scene from the scroll. Everything below is a
-   continuous function of it, so the slides follow the scroll. */
+/* The projects scroll up past the robot like a list: --d is a project's
+   offset from the front in projects (negative has gone past, positive is
+   still to come), set every frame by the scene from the scroll. Everything
+   below is a continuous function of it, so there are no stops. The list
+   fades out towards the top and bottom of the stage. */
+:global(html[data-tour="on"]) .list {
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+}
+
 :global(html[data-tour="on"]) .project {
   --d: 1;
   --ad: max(var(--d), -1 * var(--d));
-  --side: -1;
+  /* Distance between one project and the next. */
+  --step: clamp(340px, 62vh, 640px);
   position: absolute;
   inset: 0;
   display: block;
@@ -460,10 +468,6 @@
   --d: 0;
 }
 
-:global(html[data-tour="on"]) .project[data-side="right"] {
-  --side: 1;
-}
-
 :global(html[data-tour="on"]) .project[data-active] {
   pointer-events: auto;
 }
@@ -472,20 +476,19 @@
 :global(html[data-tour="on"]) .info {
   position: absolute;
   top: 50%;
+  opacity: calc(1 - var(--ad) * 0.75);
   will-change: transform, opacity;
 }
 
 :global(html[data-tour="on"]) .shot {
   width: calc(50% - var(--mid));
-  opacity: calc(1 - var(--ad) * 2);
-  transform: translate(calc(var(--side) * 70px * var(--ad)), calc(-50% + var(--d) * 80px))
-    scale(calc(1 - 0.06 * var(--ad)));
+  transform: translateY(calc(-50% + var(--d) * var(--step)));
 }
 
+/* The text runs a touch ahead of the screenshot, for a little depth. */
 :global(html[data-tour="on"]) .info {
   width: calc(50% - var(--mid) - 8px);
-  opacity: calc(1 - var(--ad) * 2.4);
-  transform: translate(calc(var(--side) * -70px * var(--ad)), calc(-50% + var(--d) * 110px));
+  transform: translateY(calc(-50% + var(--d) * var(--step) * 1.12));
 }
 
 :global(html[data-tour="on"]) .project[data-side="left"] .shot,
@@ -498,9 +501,9 @@
   right: 0;
 }
 
-/* The text lines trail one another a little as they slide. */
+/* The text lines spread a little as they scroll in and out. */
 :global(html[data-tour="on"]) .info > * {
-  transform: translateY(calc(var(--d) * var(--k, 0) * 12px));
+  transform: translateY(calc(var(--d) * var(--k, 0) * 8px));
 }
 
 .info > :nth-child(2) {
@@ -534,11 +537,13 @@
   }
 
   :global(html[data-tour="on"]) .project {
+    --step: clamp(420px, 78vh, 720px);
     left: calc(var(--robot-w) + 14px);
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: 18px;
+    transform: translateY(calc(var(--d) * var(--step)));
   }
 
   :global(html[data-tour="on"]) .shot,
@@ -546,14 +551,7 @@
     position: relative;
     inset: auto;
     width: auto;
-  }
-
-  :global(html[data-tour="on"]) .shot {
-    transform: translateY(calc(var(--d) * 60px));
-  }
-
-  :global(html[data-tour="on"]) .info {
-    transform: translateY(calc(var(--d) * 90px));
+    transform: none;
   }
 
   :global(html[data-tour="on"]) .features {
