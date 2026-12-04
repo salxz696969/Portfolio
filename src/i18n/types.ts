@@ -1,6 +1,16 @@
 import type { ExperienceId } from "@/content/experience";
 import type { SocialId } from "@/content/profile";
+import type { ProjectId } from "@/content/projects";
 import type { StackGroupId } from "@/content/stack";
+
+export interface ProjectCopy {
+  name: string;
+  /** What it is, e.g. "Web app". */
+  kind: string;
+  role: string;
+  summary: string;
+  features: string[];
+}
 
 export interface ExperienceCopy {
   org: string;
@@ -26,6 +36,7 @@ export interface Dictionary {
     sections: string;
     about: string;
     stack: string;
+    projects: string;
     experience: string;
     contact: string;
     cta: string;
@@ -55,6 +66,15 @@ export interface Dictionary {
     hint: string;
     groups: Record<StackGroupId, string>;
   };
+  projects: {
+    title: string;
+    hint: string;
+    live: string;
+    code: string;
+    /** Caption on a project's screenshot placeholder. */
+    screenshot: string;
+    entries: Record<ProjectId, ProjectCopy>;
+  };
   experience: {
     title: string;
     hint: string;
@@ -83,6 +103,7 @@ export interface Dictionary {
     tour: string;
     about: string;
     stack: string;
+    projects: string;
     experience: string;
     contact: string;
   };

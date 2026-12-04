@@ -12,7 +12,7 @@ export function Contact({ dict }: { dict: Dictionary }) {
       <div className={`container ${styles.grid}`}>
         <div className={styles.anchor} data-tour-anchor="contact" />
         <div>
-          <SectionTitle number={4} id="contact-title">
+          <SectionTitle number={5} id="contact-title">
             {t.title}
           </SectionTitle>
           <p className={styles.heading}>{t.heading}</p>

@@ -11,6 +11,7 @@ import { Contact } from "@/components/sections/Contact";
 import { Experience } from "@/components/sections/Experience";
 import { Footer } from "@/components/sections/Footer";
 import { Hero } from "@/components/sections/Hero";
+import { Projects } from "@/components/sections/Projects";
 import { Stack } from "@/components/sections/Stack";
 import { SocialDock } from "@/components/social/SocialDock";
 import { Tour } from "@/components/tour/Tour";
@@ -44,6 +45,7 @@ export function Portfolio() {
         <Hero dict={dict} />
         <About dict={dict} />
         <Stack dict={dict} />
+        <Projects dict={dict} />
         <Experience dict={dict} />
         <Contact dict={dict} />
       </main>

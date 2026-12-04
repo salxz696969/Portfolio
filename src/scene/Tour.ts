@@ -23,6 +23,7 @@ import {
   type Spring,
 } from "./math";
 import { deckPosition, type DeckDesign } from "./deckLayouts";
+import { projectOffset, railPosition } from "./projectRail";
 import { SWIPE_TIME, swipeStroke, type SwipeFrame } from "./swipe";
 import { HoloDeck, type DeckGroup, type SceneFonts } from "./HoloDeck";
 import { Road, SIGN_SPACING } from "./Road";
@@ -38,6 +39,7 @@ export interface RobotLines {
   tour: string;
   about: string;
   stack: string;
+  projects: string;
   experience: string;
   contact: string;
 }
@@ -79,7 +81,17 @@ function createRobot(options: TourOptions, monoFont: string): TourRobot {
 }
 
 /** Where the robot is at each step of the tour, in scroll order. */
-const STATIONS = ["hero", "about", "ringIn", "ringOut", "carIn", "carOut", "contact"] as const;
+const STATIONS = [
+  "hero",
+  "about",
+  "ringIn",
+  "ringOut",
+  "railIn",
+  "railOut",
+  "carIn",
+  "carOut",
+  "contact",
+] as const;
 type Station = (typeof STATIONS)[number];
 
 const ROBOT_DISTANCE = 10;
@@ -122,6 +134,12 @@ const CARD_AFTER = 6;
 /** Seconds a card takes to pop up, and to go. */
 const CARD_POP_IN = 0.45;
 const CARD_POP_OUT = 0.22;
+/** The robot on the projects rail is this many times as tall as the rail's slot is wide. */
+const RAIL_ROBOT_HEIGHT = 1.8;
+/** How far the robot on the rail turns towards the screenshot beside it (radians). */
+const RAIL_YAW = 0.55;
+/** How quickly the projects showcase catches up with the scroll; lower is lazier. */
+const RAIL_RESPONSE = 7;
 /** Yaw per station: the robot turns slightly towards the text beside it. */
 const STATION_YAW: Partial<Record<Station, number>> = { hero: -0.32, about: 0.32, contact: 0.3 };
 
@@ -188,10 +206,13 @@ export class Tour {
     nav: HTMLElement;
     about: HTMLElement;
     stack: HTMLElement;
+    projects: HTMLElement;
     experience: HTMLElement;
     contact: HTMLElement;
-    anchors: Record<"hero" | "about" | "contact" | "ring", HTMLElement>;
+    anchors: Record<"hero" | "about" | "contact" | "ring" | "rail", HTMLElement>;
     steps: HTMLElement[];
+    projectItems: HTMLElement[];
+    ticks: HTMLElement[];
     cards: HTMLElement[];
     progress: HTMLElement[];
     bubble: HTMLElement;
@@ -201,6 +222,7 @@ export class Tour {
 
   private readonly lenis: Lenis | null;
   private readonly stackTrigger: ScrollTrigger;
+  private readonly projectsTrigger: ScrollTrigger;
   private readonly driveTrigger: ScrollTrigger;
   private readonly intro: gsap.core.Timeline;
   private readonly introState = {
@@ -219,9 +241,11 @@ export class Tour {
     about: 1,
     ringIn: 2,
     ringOut: 3,
-    carIn: 4,
-    carOut: 5,
-    contact: 6,
+    railIn: 4,
+    railOut: 5,
+    carIn: 6,
+    carOut: 7,
+    contact: 8,
   };
   private anchorBoxes: Record<"hero" | "about" | "contact", AnchorBox> = {
     hero: { x: 0, y: 0, height: 1 },
@@ -242,6 +266,9 @@ export class Tour {
   private readonly stroke: SwipeFrame = { x: 0, touch: 0 };
   private fingerX = 0.75;
   private fingerTouch = 0;
+  /** Which project the showcase is on (continuous, smoothed), and where the robot on the rail looks. */
+  private projectPos = 0;
+  private railYaw = -RAIL_YAW;
   /** How far each card has popped up, 0..1. */
   private cardPop: number[] = [];
   /** The car's road distance (without its lead) and the camera's, both sprung. */
@@ -290,6 +317,7 @@ export class Tour {
       nav: required("[data-tour-nav]"),
       about: required("#about"),
       stack: required("#stack"),
+      projects: required("#projects"),
       experience: required("#experience"),
       contact: required("#contact"),
       anchors: {
@@ -297,8 +325,11 @@ export class Tour {
         about: required('[data-tour-anchor="about"]'),
         contact: required('[data-tour-anchor="contact"]'),
         ring: required('[data-tour-anchor="ring"]'),
+        rail: required('[data-tour-anchor="rail"]'),
       },
       steps: [...document.querySelectorAll<HTMLElement>("[data-tour-step]")],
+      projectItems: [...document.querySelectorAll<HTMLElement>("[data-tour-project]")],
+      ticks: [...document.querySelectorAll<HTMLElement>("[data-tour-tick]")],
       cards: [...document.querySelectorAll<HTMLElement>("[data-tour-card]")],
       progress: [...document.querySelectorAll<HTMLElement>("[data-tour-progress-item]")],
       bubble: options.bubble,
@@ -360,6 +391,14 @@ export class Tour {
       anticipatePin: 1,
       invalidateOnRefresh: true,
     });
+    this.projectsTrigger = ScrollTrigger.create({
+      trigger: this.dom.projects,
+      start: "top top",
+      end: () => `+=${vh() * Math.max(1, this.dom.projectItems.length) * 0.85}`,
+      pin: true,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+    });
     this.driveTrigger = ScrollTrigger.create({
       trigger: this.dom.experience,
       start: "top top",
@@ -405,15 +444,22 @@ export class Tour {
     this.removeIntroSkip();
     this.intro.kill();
     this.stackTrigger.kill();
+    this.projectsTrigger.kill();
     this.driveTrigger.kill();
     this.lenis?.destroy();
 
-    for (const element of [...this.dom.cards, this.dom.bubble, this.dom.space]) {
-      element.removeAttribute("style");
-    }
-    for (const element of [...this.dom.steps, ...this.dom.progress]) {
+    const styled = [
+      ...this.dom.cards,
+      ...this.dom.projectItems,
+      this.dom.anchors.rail,
+      this.dom.bubble,
+      this.dom.space,
+    ];
+    for (const element of styled) element.removeAttribute("style");
+    for (const element of [...this.dom.steps, ...this.dom.progress, ...this.dom.projectItems]) {
       element.removeAttribute("data-active");
     }
+    for (const tick of this.dom.ticks) tick.removeAttribute("data-done");
 
     this.robot.dispose();
     this.deck.dispose();
@@ -451,6 +497,8 @@ export class Tour {
       about: docTop(this.dom.about),
       ringIn: this.stackTrigger.start,
       ringOut: this.stackTrigger.end,
+      railIn: this.projectsTrigger.start,
+      railOut: this.projectsTrigger.end,
       carIn: this.driveTrigger.start,
       carOut: this.driveTrigger.end,
       contact: Math.min(docTop(this.dom.contact), maxScroll),
@@ -549,6 +597,7 @@ export class Tour {
     this.updateDrive(dt, time, presence, enter, leaving);
     this.updateCamera(presence);
     this.updateDeck(dt, time);
+    this.updateProjects(dt);
     const segment = locate(
       STATIONS.map((id) => s[id]),
       scroll,
@@ -616,6 +665,54 @@ export class Tour {
 
     const active = Math.round(this.deckPos);
     this.dom.steps.forEach((step, i) => step.toggleAttribute("data-active", i === active));
+  }
+
+  /**
+   * The projects slide past with the scroll, one at a time, alternating sides.
+   * Scroll sets which project should be at the front (holding on each for a
+   * while); the showcase follows it smoothly, and the CSS turns each
+   * project's offset (`--d`) into its slide and fade, so nothing jumps.
+   */
+  private updateProjects(dt: number) {
+    const items = this.dom.projectItems;
+    const count = items.length;
+    const target = railPosition(this.projectsTrigger.progress, count);
+    this.projectPos = this.first ? target : damp(this.projectPos, target, RAIL_RESPONSE, dt);
+    const pos = this.projectPos;
+
+    const front = Math.round(pos);
+    items.forEach((item, i) => {
+      item.style.setProperty("--d", projectOffset(pos, i).toFixed(4));
+      item.toggleAttribute("data-active", i === front);
+    });
+    this.dom.ticks.forEach((tick, i) => tick.toggleAttribute("data-done", i <= pos + 0.5));
+    const along = count > 1 ? pos / (count - 1) : 0;
+    this.dom.anchors.rail.style.setProperty("--rail", along.toFixed(4));
+
+    // The robot turns to the screenshot: on the left for even projects, the
+    // right for odd ones, swinging round as the slides change. On narrow
+    // screens the rail runs down the left edge, with everything to its right.
+    const rail = this.dom.anchors.rail.getBoundingClientRect();
+    const atEdge = rail.left + rail.width / 2 < this.stage.width * 0.3;
+    this.railYaw = atEdge ? RAIL_YAW * 0.7 : -RAIL_YAW * Math.cos(Math.PI * pos);
+  }
+
+  /** Where the robot stands on the projects rail, `along` 0 (top) … 1 (bottom), in camera space. */
+  private railPose(along: number, out: Pose) {
+    const rect = this.dom.anchors.rail.getBoundingClientRect();
+    out.scale = clamp(
+      (rect.width * RAIL_ROBOT_HEIGHT * this.stage.unitsPerPixel(ROBOT_DISTANCE)) / ROBOT_HEIGHT,
+      0.25,
+      1.3,
+    );
+    this.stage.screenToCamera(
+      rect.left + rect.width / 2,
+      rect.top + clamp(along) * rect.height,
+      ROBOT_DISTANCE,
+      out.position,
+    );
+    out.position.y -= ROBOT_CENTER_Y * out.scale;
+    out.quaternion.setFromEuler(this.e1.set(0, this.railYaw, 0));
   }
 
   /**
@@ -687,13 +784,14 @@ export class Tour {
     this.pose(to, this.poseB);
 
     // Leaving the car, the robot first jumps clear of it before heading off.
-    const e = easeInOutCubic(index === 5 ? smoothstep(0.15, 1, t) : t);
+    const e = easeInOutCubic(index === 7 ? smoothstep(0.15, 1, t) : t);
     const target = this.target;
     target.position.lerpVectors(this.poseA.position, this.poseB.position, e);
     target.quaternion.slerpQuaternions(this.poseA.quaternion, this.poseB.quaternion, e);
     target.scale = lerp(this.poseA.scale, this.poseB.scale, e);
 
-    // Tricks between stops: a loop, a flip, a spin into the car, a roll out of it.
+    // Tricks between stops: a loop, a flip, a hop onto the rail, a spin into
+    // the car, a roll out of it.
     const flair = this.reducedMotion ? 0 : 1;
     const w = arc(t) * flair;
     const sc = target.scale;
@@ -712,13 +810,18 @@ export class Tour {
         target.position.y += w * 1.0 * sc;
         pitch = turn(0.15, 0.85);
         break;
-      case 3: {
+      case 3:
+        // From the drum down onto the top of the rail, with a barrel roll.
+        target.position.y += w * 0.7 * sc;
+        roll = turn(0.2, 0.8);
+        break;
+      case 5: {
         // Spin over the car, hover above the open cabin, then drop into the seat.
         target.position.y += w * 0.9 * sc + smoothstep(0.45, 0.7, t) * (1 - smoothstep(0.78, 0.97, t)) * 0.9;
         yaw = turn(0.05, 0.6);
         break;
       }
-      case 5: {
+      case 7: {
         // Jump straight up out of the seat, clear of the car, then tumble away.
         const jump = easeOutCubic(smoothstep(0, 0.2, t));
         target.position.y += jump * (1 - e) * CAR_CLEARANCE + w * 0.6 * sc;
@@ -756,7 +859,7 @@ export class Tour {
     // In the car the robot is bolted to the seat: smoothing would leave it
     // trailing behind (outside the car) whenever the car moves fast on screen.
     const strapped =
-      index === 3 ? smoothstep(0.8, 0.97, t) : index === 4 ? 1 : index === 5 ? 1 - smoothstep(0, 0.12, t) : 0;
+      index === 5 ? smoothstep(0.8, 0.97, t) : index === 6 ? 1 : index === 7 ? 1 - smoothstep(0, 0.12, t) : 0;
     if (strapped > 0) {
       smooth.position.lerp(target.position, strapped);
       smooth.quaternion.slerp(target.quaternion, strapped);
@@ -783,11 +886,11 @@ export class Tour {
     // It folds into the sitting pose while still above the cabin, and only
     // stands up once it has jumped clear of the car.
     robot.seated =
-      index === 3
+      index === 5
         ? smoothstep(0.7, 0.88, t)
-        : index === 4
+        : index === 6
           ? 1
-          : index === 5
+          : index === 7
             ? 1 - smoothstep(0.06, 0.22, t)
             : 0;
     // At the tech stack it either works its touch screen (looking down at
@@ -801,18 +904,22 @@ export class Tour {
     robot.swipe = this.fingerX;
     robot.touch = this.fingerTouch * robot.console;
     robot.headPitch = 0.28 * robot.console;
+    // On the projects rail it presents each screenshot.
+    const onRail =
+      index === 4 ? 1 : index === 3 ? smoothstep(0.7, 1, t) : index === 5 ? 1 - smoothstep(0, 0.25, t) : 0;
     robot.present = Math.max(
       index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0,
       atConsole ? 0 : (1 - 0.45 * swipe) * onDeck,
+      onRail,
     );
-    const transit = index === 0 || index === 1 || index === 3 || index === 5 ? arc(t) : 0;
+    const transit = index % 2 === 1 || index === 0 ? arc(t) : 0;
     const speed = this.robotVelocity.length();
     robot.thrust =
       intro.active && intro.fly < 1 ? 1 : 0.42 + 0.58 * transit + Math.min(0.35, speed * 0.04);
     robot.power = intro.power;
 
     const atHero = index === 0 && t < 0.02 && !intro.active;
-    const atContact = index === 5 && t > 0.97;
+    const atContact = index === 7 && t > 0.97;
     const greet = (atHero || atContact) && time % 7 < 2.2 ? 1 : 0;
     this.waveNow = damp(this.waveNow, Math.max(greet, intro.wave, 0.7 * swipe * onDeck), 6, dt);
     robot.wave = this.waveNow;
@@ -874,6 +981,13 @@ export class Tour {
         const lean =
           this.reducedMotion || stance.console ? 0 : clamp(this.deckSpeed * 0.12, -0.12, 0.12);
         out.quaternion.setFromEuler(this.e2.set(0, stance.yaw, lean));
+        return;
+      }
+      case "railIn":
+      case "railOut": {
+        // Both ends follow the showcase, so the robot rides the rail with it.
+        const count = this.dom.projectItems.length;
+        this.railPose(count > 1 ? this.projectPos / (count - 1) : 0, out);
         return;
       }
       case "carIn":
@@ -942,13 +1056,15 @@ export class Tour {
     const lines = this.copy.robot;
     const drive = this.driveTrigger.progress;
     const stack = this.stackTrigger.progress;
+    const projects = this.projectsTrigger.progress;
     let message = "";
     if (this.introState.active) message = this.introState.line ? lines[this.introState.line] : "";
     else if (index === 0 && t < 0.03) message = lines.tour;
     else if ((index === 0 && t > 0.93) || (index === 1 && t < 0.05)) message = lines.about;
     else if ((index === 1 && t > 0.98) || (index === 2 && stack < 0.2)) message = lines.stack;
-    else if ((index === 3 && t > 0.98) || (index === 4 && drive < 0.06)) message = lines.experience;
-    else if (index === 5 && t > 0.92) message = lines.contact;
+    else if ((index === 3 && t > 0.98) || (index === 4 && projects < 0.08)) message = lines.projects;
+    else if ((index === 5 && t > 0.98) || (index === 6 && drive < 0.06)) message = lines.experience;
+    else if (index === 7 && t > 0.92) message = lines.contact;
 
     const bubble = this.dom.bubble;
     if (message !== this.bubbleMessage) {

@@ -5,7 +5,7 @@ import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
 import styles from "./Nav.module.css";
 
-const SECTIONS = ["about", "stack", "experience", "contact"] as const;
+const SECTIONS = ["about", "stack", "projects", "experience", "contact"] as const;
 
 export function Nav({ dict }: { dict: Dictionary }) {
   const { locale, setLocale } = useLocale();

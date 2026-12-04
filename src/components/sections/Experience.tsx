@@ -13,7 +13,7 @@ export function Experience({ dict }: { dict: Dictionary }) {
     <section id="experience" className={styles.experience} aria-labelledby="experience-title">
       <div className={styles.inner}>
         <div className={`container ${styles.head}`}>
-          <SectionTitle number={3} id="experience-title">
+          <SectionTitle number={4} id="experience-title">
             {dict.experience.title}
           </SectionTitle>
           <p className={styles.hint}>{dict.experience.hint}</p>

@@ -4,7 +4,7 @@ export const en: Dictionary = {
   meta: {
     title: "Sao Visal · Full-Stack Developer",
     description:
-      "Sao Visal is a Full-Stack Developer and AI Developer Intern in Phnom Penh, Cambodia. Take a robot-guided tour of who I am, my tech stack and my experience.",
+      "Sao Visal is a Full-Stack Developer and AI Developer Intern in Phnom Penh, Cambodia. Take a robot-guided tour of who I am, my tech stack, my projects and my experience.",
   },
   person: {
     name: "Sao Visal",
@@ -16,6 +16,7 @@ export const en: Dictionary = {
     sections: "Sections",
     about: "About",
     stack: "Stack",
+    projects: "Projects",
     experience: "Experience",
     contact: "Contact",
     cta: "Let's talk",
@@ -61,6 +62,43 @@ export const en: Dictionary = {
       databases: "Databases",
       ai: "AI Tools",
       tools: "Tools & Cloud",
+    },
+  },
+  projects: {
+    title: "Projects",
+    hint: "keep scrolling to flip through",
+    live: "Live site ↗",
+    code: "Code ↗",
+    screenshot: "screenshot coming soon",
+    entries: {
+      project1: {
+        name: "Project name",
+        kind: "Web app",
+        role: "Full-Stack Developer",
+        summary: "Placeholder: what the app does, who uses it and what you built.",
+        features: ["Key feature", "Key feature", "Result or number"],
+      },
+      project2: {
+        name: "Project name",
+        kind: "Mobile app",
+        role: "Mobile Developer",
+        summary: "Placeholder: what the app does, who uses it and what you built.",
+        features: ["Key feature", "Key feature", "Result or number"],
+      },
+      project3: {
+        name: "Project name",
+        kind: "Dashboard",
+        role: "Frontend Developer",
+        summary: "Placeholder: what the app does, who uses it and what you built.",
+        features: ["Key feature", "Key feature", "Result or number"],
+      },
+      project4: {
+        name: "Project name",
+        kind: "AI tool",
+        role: "AI Developer",
+        summary: "Placeholder: what the app does, who uses it and what you built.",
+        features: ["Key feature", "Key feature", "Result or number"],
+      },
     },
   },
   experience: {
@@ -132,6 +170,7 @@ export const en: Dictionary = {
     tour: "Scroll down, I'll show you around.",
     about: "This is me!",
     stack: "My toolbox. Keep scrolling and I'll walk you through it!",
+    projects: "Here's what I've built.",
     experience: "Buckle up! 🚗",
     contact: "Thanks for the ride. Say hi!",
   },
