@@ -9,17 +9,22 @@ tour falls back to the built-in robot (`src/scene/Robot.ts`).
 
 ## Getting it onto the live site
 
-Vercel builds from the public repo and loads the model from the project's
-public Blob store, `saovisal-portfolio-assets`.
+The VPS builds from the public repo, so it gets the model separately: the file
+sits at `/opt/saovisal-portfolio/private-assets/models/robot.glb`, and
+`deploy.sh` copies `private-assets/` into `public/` before every build (its
+smoke test then checks `/models/robot.glb` is served). After changing the model,
+upload it and redeploy the live commit:
 
-1. Upload the updated model to Vercel Blob as `model/gltf-binary`. Use a new
-   pathname so visitors pick it up when the next deployment goes live.
-2. Set `NEXT_PUBLIC_ROBOT_MODEL_URL` to the new public URL in Vercel's
-   Production and Preview environments and redeploy. Next.js embeds the URL in
-   the client bundle. Keep storage credentials in the hosting account.
+```powershell
+scp public/models/robot.glb camcyber-ai-vps:/opt/saovisal-portfolio/private-assets/models/robot.glb
+ssh camcyber-ai-vps /opt/saovisal-portfolio/deploy.sh <full sha of the live commit>
+```
 
-Local development reads `public/models/robot.glb` when the setting is absent.
-If the asset fails to load, the tour uses the built-in robot.
+Only upload a compressed model once code that loads it (`MeshoptDecoder` in
+`ModelRobot.ts`) is live. Keep anything else out of `private-assets/`: all of it
+is published. To load the model from another URL instead, set
+`NEXT_PUBLIC_ROBOT_MODEL_URL` at build time. If the asset fails to load, the
+tour uses the built-in robot.
 
 ## Rebuilding `public/models/robot.glb`
 

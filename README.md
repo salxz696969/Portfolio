@@ -26,10 +26,8 @@ Text lives in `src/i18n/dictionaries/`; the stack and experience lists live in `
 
 ## Deploy
 
-GitHub Actions runs type checking, lint, tests, and a build. Vercel's GitHub
-integration deploys `main` to production and creates previews for other branches.
-The Next.js project exports static files and uses Node.js 22 on Vercel.
+Pushing to `main` runs CI and then deploys to my VPS (see `.github/workflows/ci-cd.yml` and `deploy/vps/`). The image is a static export served by unprivileged nginx. DNS is with Namecheap.
 
-`saovisal.me` is the primary domain. `www.saovisal.me` redirects to it. DNS stays
-with Namecheap. The Vercel project uses `NEXT_PUBLIC_ROBOT_MODEL_URL` to load the
-model from Vercel Blob. See [Robot model](scripts/robot-model/README.md) to update it.
+Required repository secrets: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`.
+
+The licensed robot model isn't in the repo; see [Robot model](scripts/robot-model/README.md) for how the server gets it.
