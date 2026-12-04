@@ -69,6 +69,8 @@ export const projects: Project[] = [
     year: "2026",
     tags: ["Flutter", "Dart", "SQLite"],
     screen: "phone",
+    image: "/projects/daklouk.webp",
+    code: "https://github.com/salxz696969/dak_louk",
   },
   {
     id: "flashcard",
