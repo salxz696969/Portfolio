@@ -22,7 +22,7 @@ export function Contact({ dict }: { dict: Dictionary }) {
 
           <ul className={styles.list}>
             {socialLinks.map((link) => (
-              <li key={link.id}>
+              <li key={link.id} className={link.id === "email" ? styles.wide : undefined}>
                 <a
                   href={link.href}
                   {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
@@ -30,7 +30,16 @@ export function Contact({ dict }: { dict: Dictionary }) {
                   <Icon name={link.icon} size={20} />
                   <span>
                     <small>{dict.social[link.id]}</small>
-                    <b>{link.handle}</b>
+                    {/* A long handle (the email) may only break before its "@". */}
+                    <b>
+                      {link.handle.split("@").map((part, i) => (
+                        <span key={i}>
+                          {i > 0 && <wbr />}
+                          {i > 0 && "@"}
+                          {part}
+                        </span>
+                      ))}
+                    </b>
                   </span>
                 </a>
               </li>
