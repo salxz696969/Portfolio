@@ -22,7 +22,6 @@
 }
 
 .rail,
-.beam,
 .tick {
   display: none;
 }
@@ -244,88 +243,6 @@
 .tick[data-done] {
   border-color: var(--accent);
   background: var(--accent);
-}
-
-/* The beam from the robot's face screen to the spot on the screenshot, like a
-   torch in a dark room: a soft cone that fades with distance, a lit oval where
-   it lands and a glare at the screen. The scene sets, every frame (viewport
-   px): the start (--tx, --ty), length and angle, the spot (--sx, --sy, --sr)
-   and the strength (--beam, which also flickers it on). */
-:global(html[data-tour="on"]) .beam {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  display: block;
-  pointer-events: none;
-  opacity: var(--beam, 0);
-}
-
-.cone,
-.pool,
-.glare {
-  position: absolute;
-  mix-blend-mode: screen;
-}
-
-/* Laid along the x axis from the screen, then turned towards the spot. */
-.cone {
-  left: var(--tx, 0);
-  top: calc(var(--ty, 0) - var(--sr, 100px));
-  width: var(--len, 0);
-  height: calc(var(--sr, 100px) * 2);
-  transform: rotate(var(--angle, 0));
-  transform-origin: 0 50%;
-}
-
-.haze,
-.core {
-  position: absolute;
-  inset: 0;
-}
-
-/* The wide, faint spill: blurred so its edges are soft, brightest near the screen. */
-.haze {
-  clip-path: polygon(0 calc(50% - 10px), 100% 0, 100% 100%, 0 calc(50% + 10px));
-  background:
-    radial-gradient(ellipse 100% 50% at 0 50%, rgb(230 246 255 / 0.22), transparent 80%),
-    linear-gradient(90deg, rgb(var(--accent-rgb) / 0.3), rgb(var(--accent-rgb) / 0.1) 55%, rgb(var(--accent-rgb) / 0.06));
-  filter: blur(10px);
-}
-
-/* The brighter middle of the beam. */
-.core {
-  clip-path: polygon(0 calc(50% - 4px), 100% 22%, 100% 78%, 0 calc(50% + 4px));
-  background: linear-gradient(90deg, rgb(240 250 255 / 0.4), rgb(var(--accent-rgb) / 0.16) 50%, rgb(var(--accent-rgb) / 0.08));
-  filter: blur(6px);
-}
-
-/* Where it lands: a hot middle, a softer spill round it, stretched along the beam. */
-.pool {
-  left: var(--sx, 0);
-  top: var(--sy, 0);
-  width: calc(var(--sr, 100px) * 2.7);
-  height: calc(var(--sr, 100px) * 2.2);
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgb(255 255 255 / 0.34),
-    rgb(215 240 255 / 0.22) 30%,
-    rgb(var(--accent-rgb) / 0.14) 58%,
-    rgb(var(--accent-rgb) / 0.05) 80%,
-    transparent
-  );
-  transform: translate(-50%, -50%) rotate(var(--angle, 0));
-}
-
-/* The face screen glowing as it shines. */
-.glare {
-  left: var(--tx, 0);
-  top: var(--ty, 0);
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 255 255 / 0.45), rgb(var(--accent-rgb) / 0.25) 45%, transparent);
-  transform: translate(-50%, -50%);
 }
 
 /* Narrow screens: the line runs down the left edge, the screenshot above the text. */

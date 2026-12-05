@@ -17,6 +17,12 @@ const AUTO_ADVANCE = 4.5;
 /** How far (px) a press may move and still count as a tap, and how far makes a swipe. */
 const TAP_SLOP = 8;
 const SWIPE = 40;
+/**
+ * Fired (bubbling, from the inline gallery) each time the gallery moves on,
+ * with `detail.step` 1 (next) or -1 (previous): the 3D tour has the robot
+ * swipe its tablet the same way.
+ */
+export const GALLERY_STEP = "tour:gallery-step";
 
 interface Labels {
   expand: string;
@@ -93,7 +99,21 @@ export function ProjectGallery({
   labels: Labels;
 }) {
   const count = images.length;
-  const { index, slot, animate, go, show, settle } = useLoop(count);
+  const { index, slot, animate, go: goLoop, show: showLoop, settle } = useLoop(count);
+  // Which way the last move went, for the event the tour listens to.
+  const lastStep = useRef(1);
+  const lastIndex = useRef(index);
+  const go = useCallback(
+    (step: number) => {
+      lastStep.current = step;
+      goLoop(step);
+    },
+    [goLoop],
+  );
+  const show = (i: number) => {
+    lastStep.current = i < index ? -1 : 1;
+    showLoop(i);
+  };
   const [open, setOpen] = useState(false);
   const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -120,6 +140,12 @@ export function ProjectGallery({
   const strip = count > 1 ? [images[count - 1]!, ...images, images[0]!] : images;
   const stripStyle = { "--slot": slot } as CSSProperties;
   const stripClass = `${styles.strip} ${animate ? "" : styles.jump}`;
+
+  useEffect(() => {
+    if (index === lastIndex.current) return;
+    lastIndex.current = index;
+    rootRef.current?.dispatchEvent(new CustomEvent(GALLERY_STEP, { bubbles: true, detail: { step: lastStep.current } }));
+  }, [index]);
 
   // Only run the slideshow while it is on screen.
   useEffect(() => {
@@ -264,7 +290,8 @@ export function ProjectGallery({
             </header>
 
             <div className={styles.big}>
-              <div className={styles.bigFrame} onPointerDown={press} onPointerUp={release}>
+              {/* The tour's robot hovers over this corner while the viewer is open. */}
+              <div className={styles.bigFrame} data-tour-viewer onPointerDown={press} onPointerUp={release}>
                 <div className={stripClass} style={stripStyle} onTransitionEnd={settle}>
                   {slides("min(1280px, 100vw)", false)}
                 </div>

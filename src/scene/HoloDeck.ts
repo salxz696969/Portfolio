@@ -96,6 +96,13 @@ const DRUM_STANCE = {
 const PAD_FROM_ROBOT = new Vector3(-0.05, -0.47, 0.6);
 const UP = new Vector3(0, 1, 0);
 
+/** A touch screen the robot carries (see `HoloDeck.makeTablet`). */
+export interface HandTablet {
+  readonly group: Group;
+  update(fingerX: number, touch: number, shown: number): void;
+  dispose(): void;
+}
+
 /**
  * The tech stack as floating hologram panels, one per group, that slide right
  * to left as you scroll (`DeckDesign` picks how they are laid out). The robot
@@ -403,6 +410,50 @@ export class HoloDeck {
   /** Where the robot hovers, in the deck's parent space (camera space). Expects `group.matrix` to be current. */
   robotSpot(out: Vector3) {
     return out.copy(this.robotAt).applyMatrix4(this.group.matrix);
+  }
+
+  /**
+   * A copy of the touch screen for the robot to carry: add `group` to the
+   * robot's root and it sits where the robot's hands reach in its console
+   * pose (as at the circle and the drums). `update` moves the fingertip's
+   * glow (`fingerX` -1 … 1, `touch` 0..1) and fades the glass in (`shown`).
+   */
+  makeTablet(): HandTablet {
+    // At the circle the robot (scale CIRCLE.robotScale) has the pad at
+    // PAD_FROM_ROBOT; in the robot's own units that is divided by its scale.
+    const unit = 1 / CIRCLE.robotScale;
+    const group = new Group();
+    group.position.copy(PAD_FROM_ROBOT).multiplyScalar(unit);
+    group.rotation.set(CIRCLE.padTilt, 0, 0);
+    group.scale.setScalar(CIRCLE.padScale * unit);
+    const glassMaterial = this.pad.material.clone();
+    const glass = new Mesh(this.pad.geometry, glassMaterial);
+    const contact = this.contact.clone();
+    const contactMaterials: MeshBasicMaterial[] = [];
+    contact.traverse((node) => {
+      if (node instanceof Mesh) {
+        node.material = (node.material as MeshBasicMaterial).clone();
+        contactMaterials.push(node.material as MeshBasicMaterial);
+      }
+    });
+    glass.add(contact);
+    group.add(glass);
+    group.visible = false;
+    return {
+      group,
+      update(fingerX, touch, shown) {
+        group.visible = shown > 0.01;
+        glassMaterial.opacity = (0.82 + 0.18 * touch) * shown;
+        contact.visible = touch > 0.02;
+        contact.position.x = clamp(fingerX, -1, 1) * PAD_W * 0.36;
+        contact.scale.setScalar(0.7 + 0.3 * touch);
+        for (const material of contactMaterials) material.opacity = 0.9 * touch * shown;
+      },
+      dispose() {
+        glassMaterial.dispose();
+        for (const material of contactMaterials) material.dispose();
+      },
+    };
   }
 
   /** The robot's touch screen / control pad, which goes on whichever canvas the robot is on so it stays in front of it. */

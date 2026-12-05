@@ -284,11 +284,6 @@ export class Robot implements TourRobot {
     return this.head.localToWorld(out.set(0, 0.8, 0));
   }
 
-  /** World position of the middle of the face screen. */
-  screenCentre(out: Vector3) {
-    return this.head.localToWorld(out.set(0, 0, 0.39));
-  }
-
   dispose() {
     disposeTree(this.root);
   }

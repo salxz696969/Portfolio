@@ -32,11 +32,6 @@ export class FaceScreen {
   onBooted: (() => void) | null = null;
   /** The simple face smiles with closed eyes while this is set (e.g. waving). */
   happy = false;
-  /**
-   * How far the face has turned into a torch lens, 0..1: while the robot
-   * shines its beam, the screen becomes a glowing reflector instead of a face.
-   */
-  beam = 0;
 
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -150,7 +145,6 @@ export class FaceScreen {
     else if (this.mode === "boot") this.drawBoot();
     else if (this.style === "simple") this.drawSimple(time);
     else this.drawFace(time);
-    if (this.mode === "face" && this.beam > 0.01) this.drawLens(time, Math.min(1, this.beam));
 
     if (this.glitch > 0.02) this.drawGlitch();
 
@@ -161,69 +155,6 @@ export class FaceScreen {
     g.addColorStop(0.36, "rgba(255,255,255,0)");
     c.fillStyle = g;
     c.fillRect(0, 0, W, H);
-    c.restore();
-  }
-
-  /**
-   * The face as a torch: a dark bezel, a faceted reflector of rings and a
-   * white-hot core with a halo, pulsing a little. Drawn over the face at
-   * `amount`, so it fades in and out (and flickers with the beam).
-   */
-  private drawLens(time: number, amount: number) {
-    const c = this.ctx;
-    const accent = lit();
-    const cx = W / 2;
-    const cy = H / 2;
-    const r = H * 0.47;
-    const pulse = 1 + 0.035 * Math.sin(time * 9);
-    c.save();
-    c.globalAlpha = amount;
-
-    c.fillStyle = "#020a18";
-    c.fillRect(0, 0, W, H);
-
-    // The reflector: bright towards the middle, its rings and facets catching the light.
-    const bowl = c.createRadialGradient(cx, cy, 0, cx, cy, r);
-    bowl.addColorStop(0, rgba(accent, 0.9));
-    bowl.addColorStop(0.45, rgba(accent, 0.35));
-    bowl.addColorStop(1, rgba(accent, 0.06));
-    c.fillStyle = bowl;
-    c.beginPath();
-    c.arc(cx, cy, r, 0, Math.PI * 2);
-    c.fill();
-
-    c.strokeStyle = rgba(accent, 0.35);
-    c.lineWidth = 1.5;
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      c.beginPath();
-      c.moveTo(cx + Math.cos(a) * r * 0.3, cy + Math.sin(a) * r * 0.3);
-      c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      c.stroke();
-    }
-    for (let i = 0; i < 5; i++) {
-      c.strokeStyle = `rgba(255, 255, 255, ${(0.32 - i * 0.05).toFixed(2)})`;
-      c.lineWidth = 3 - i * 0.4;
-      c.beginPath();
-      c.arc(cx, cy, r * (0.36 + i * 0.16), 0, Math.PI * 2);
-      c.stroke();
-    }
-
-    // The bulb: white-hot, with a halo spilling over the rings.
-    const core = c.createRadialGradient(cx, cy, 0, cx, cy, r * 0.62 * pulse);
-    core.addColorStop(0, "rgba(255, 255, 255, 1)");
-    core.addColorStop(0.28, "rgba(240, 250, 255, 0.95)");
-    core.addColorStop(0.55, rgba(accent, 0.55));
-    core.addColorStop(1, rgba(accent, 0));
-    c.fillStyle = core;
-    c.fillRect(0, 0, W, H);
-
-    // Rim of the lens.
-    c.strokeStyle = "rgba(255, 255, 255, 0.55)";
-    c.lineWidth = 6;
-    c.beginPath();
-    c.arc(cx, cy, r, 0, Math.PI * 2);
-    c.stroke();
     c.restore();
   }
 

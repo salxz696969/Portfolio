@@ -131,7 +131,6 @@ export class ModelRobot implements TourRobot {
   /** Upper arm and forearm bones per side (+1 left, -1 right), for holding the steering wheel. */
   private readonly arms: { side: number; upper: Bone; fore: Bone | undefined }[] = [];
   private readonly headMarker = new Object3D();
-  private readonly screenMarker = new Object3D();
   private readonly hoverField = new Group();
   private readonly rings: Mesh<TorusGeometry, MeshBasicMaterial>[] = [];
   private readonly hoverGlow: Mesh<CircleGeometry, MeshBasicMaterial>;
@@ -159,7 +158,7 @@ export class ModelRobot implements TourRobot {
     // glTF UVs have their origin at the top left, so the canvas must not be flipped.
     this.screen = new FaceScreen(faceUrl, monoFont, { flipY: false, style: faceStyle });
     const screenMaterial = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
-    let faceMesh = null as Mesh | null;
+    let hasScreen = false;
     this.model.traverse((node) => {
       if ((node as Bone).isBone) this.bones.push(node as Bone);
       if (!(node instanceof Mesh)) return;
@@ -169,7 +168,7 @@ export class ModelRobot implements TourRobot {
       if (material.name === "face_screen") {
         node.material = screenMaterial;
         material.dispose();
-        faceMesh = node;
+        hasScreen = true;
       } else if (material.transparent) {
         // Cut-out instead of blended. It must write depth too, or whatever is
         // drawn after it (the road, the car) covers it.
@@ -178,7 +177,7 @@ export class ModelRobot implements TourRobot {
         material.depthWrite = true;
       }
     });
-    if (!faceMesh) {
+    if (!hasScreen) {
       screenMaterial.dispose();
       throw new Error("Robot model has no face_screen material");
     }
@@ -237,13 +236,6 @@ export class ModelRobot implements TourRobot {
       this.rig.add(this.headMarker);
       this.headMarker.position.set(0, top + 0.1, 0);
     }
-    // The face screen's middle, on its front, riding on the head too (the beam on the projects line starts there).
-    const face = new Box3().setFromObject(faceMesh);
-    const front = face.getCenter(this.v);
-    front.z = face.max.z;
-    const carrier = this.head ?? this.rig;
-    carrier.add(this.screenMarker);
-    this.screenMarker.position.copy(carrier.worldToLocal(front));
 
     // Hover field under the base: rings over a soft glow, no flame. Neon
     // palettes add them on as light; flat ones paint them on, fainter.
@@ -384,10 +376,6 @@ export class ModelRobot implements TourRobot {
 
   headTop(out: Vector3) {
     return this.headMarker.getWorldPosition(out);
-  }
-
-  screenCentre(out: Vector3) {
-    return this.screenMarker.getWorldPosition(out);
   }
 
   dispose() {

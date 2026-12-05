@@ -167,6 +167,16 @@ export class Stage {
     return this.top !== null;
   }
 
+  /**
+   * Moves the top canvas into `parent` (e.g. an open modal dialog, which the
+   * browser draws above everything else on the page), or back to the body.
+   */
+  mountTop(parent: Element | null) {
+    const canvas = this.top?.canvas;
+    const into = parent ?? document.body;
+    if (canvas && canvas.parentElement !== into) into.appendChild(canvas);
+  }
+
   render() {
     const camera = this.camera;
     camera.layers.set(0);

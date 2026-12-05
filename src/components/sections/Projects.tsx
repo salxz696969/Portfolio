@@ -8,8 +8,8 @@ import styles from "./Projects.module.css";
  * Projects: a long line down the middle with the projects on alternate sides,
  * scrolling past like the rest of the page. With the 3D tour on, the robot
  * stays mid-screen beside the line, on the side of the screenshot in front of
- * it, and lights it with a beam from its face screen (the scene places the
- * beam and the light on the screenshot). Without it, the projects are a plain list.
+ * it, swiping a tablet as the gallery moves on. Without it, the projects are
+ * a plain list.
  */
 export function Projects({ dict }: { dict: Dictionary }) {
   const copy = dict.projects;
@@ -25,14 +25,6 @@ export function Projects({ dict }: { dict: Dictionary }) {
       <div className={`container ${styles.stage}`}>
         <div className={styles.rail} data-tour-anchor="rail" aria-hidden="true">
           <span className={styles.fill} />
-        </div>
-        <div className={styles.beam} data-tour-beam aria-hidden="true">
-          <span className={styles.cone}>
-            <span className={styles.haze} />
-            <span className={styles.core} />
-          </span>
-          <span className={styles.pool} />
-          <span className={styles.glare} />
         </div>
 
         <ol className={styles.list}>
