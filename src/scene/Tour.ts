@@ -916,10 +916,14 @@ export class Tour {
 
     const front = clamp(Math.round(pos), 0, items.length - 1);
     items.forEach((item, i) => item.toggleAttribute("data-active", i === front));
-    // A station lights once the line's lit part (down to robotY) reaches it.
+    // A station lights once the line's lit part (down to robotY) reaches it;
+    // --reach (how far past it the lit part runs) lets the CSS light the
+    // line's green stretch round it down to the same point.
     this.dom.ticks.forEach((tick) => {
       const rect = tick.getBoundingClientRect();
-      tick.toggleAttribute("data-done", rect.top + rect.height / 2 < robotY);
+      const reach = Math.round(robotY - (rect.top + rect.height / 2));
+      tick.toggleAttribute("data-done", reach > 0);
+      tick.style.setProperty("--reach", `${clamp(reach, -400, 400)}px`);
     });
     const rail = this.dom.anchors.rail.getBoundingClientRect();
     const along = rail.height > 0 ? clamp((robotY - rail.top) / rail.height) : 0;

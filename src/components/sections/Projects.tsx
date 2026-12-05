@@ -4,7 +4,6 @@ import { Icon, logoColor } from "@/components/ui/Icon";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { Globe } from "@/components/ui/icons";
 import type { CSSProperties } from "react";
-import { DesignPicker } from "./DesignPicker";
 import { ProjectGallery } from "./ProjectGallery";
 import styles from "./Projects.module.css";
 
@@ -13,19 +12,13 @@ import styles from "./Projects.module.css";
  * scrolling past like the rest of the page. Each project's title holds its
  * station on the line (the tick, placed back out on the line; its `data-dir`
  * gives the CSS's `cd` label beside the title). With the 3D tour on, the
- * robot stands below the text in front, by the line, swiping a tablet as the
+ * robot waits beside the line by the text in front, swiping a tablet as the
  * gallery moves on. Without it, the projects are a plain list.
  */
 export function Projects({ dict }: { dict: Dictionary }) {
   const copy = dict.projects;
   return (
-    <section
-      id="projects"
-      className={styles.projects}
-      aria-labelledby="projects-title"
-      data-line="azure"
-    >
-      {process.env.NODE_ENV !== "production" && <DesignPicker />}
+    <section id="projects" className={styles.projects} aria-labelledby="projects-title">
       <div className={`container ${styles.head}`}>
         <SectionTitle number={3} id="projects-title">
           {copy.title}
