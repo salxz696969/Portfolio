@@ -937,7 +937,7 @@ export class Tour {
    * The full-size viewer opened or closed. It is a modal dialog, which the
    * browser draws above the whole page, so the top canvas moves into it and
    * the robot hovers over the screenshot; on closing it goes back. The site's
-   * other pop-ups (CV, profile previews, quick message) only stop the scroll.
+   * other pop-ups (CV, quick message) only stop the scroll.
    */
   private readonly onViewer = () => {
     const root = document.documentElement;

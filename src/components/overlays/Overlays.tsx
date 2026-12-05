@@ -1,27 +1,24 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type MouseEvent, type ReactNode } from "react";
-import type { PreviewId } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { CvViewer } from "./CvViewer";
-import { GithubPreview } from "./GithubPreview";
-import { LinkedinPreview } from "./LinkedinPreview";
 import { Modal } from "./Modal";
 import { QuickContact } from "./QuickContact";
 
-export type OverlayId = "cv" | "contact" | PreviewId;
+export type OverlayId = "cv" | "contact";
 
 const OverlayContext = createContext<(id: OverlayId) => void>(() => undefined);
 
-/** Opens one of the site's pop-up panels: the CV, a profile preview or the quick message form. */
+/** Opens one of the site's pop-up panels: the CV or the quick message form. */
 export const useOpenOverlay = () => useContext(OverlayContext);
 
 /**
- * A click handler for a link (GitHub, LinkedIn, email) that opens a panel
+ * A click handler for a link (the email address) that opens a panel
  * instead of leaving the page. A modified click (new tab, new window) still
  * follows the link, so the link keeps its real href.
  */
-export function usePreviewClick() {
+export function usePanelClick() {
   const open = useOpenOverlay();
   return useCallback(
     (id: OverlayId) => (event: MouseEvent<HTMLAnchorElement>) => {
@@ -50,12 +47,6 @@ export function OverlayProvider({ dict, children }: { dict: Dictionary; children
       {children}
       <Modal open={current === "cv"} label={dict.cv.title} size="wide" {...common}>
         <CvViewer dict={dict} />
-      </Modal>
-      <Modal open={current === "github"} label={dict.social.github} {...common}>
-        <GithubPreview dict={dict} />
-      </Modal>
-      <Modal open={current === "linkedin"} label={dict.social.linkedin} {...common}>
-        <LinkedinPreview dict={dict} />
       </Modal>
       <Modal open={current === "contact"} label={dict.quickContact.title} {...common}>
         <QuickContact dict={dict} />

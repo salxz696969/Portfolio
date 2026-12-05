@@ -1,16 +1,12 @@
-"use client";
-
-import { isPreviewId, socialLinks } from "@/content/profile";
+import { socialLinks } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { ContactForm } from "@/components/contact/ContactForm";
-import { usePreviewClick } from "@/components/overlays/Overlays";
 import { Icon } from "@/components/ui/Icon";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import styles from "./Contact.module.css";
 
 export function Contact({ dict }: { dict: Dictionary }) {
   const t = dict.contact;
-  const previewClick = usePreviewClick();
   return (
     <section id="contact" className={styles.contact} aria-labelledby="contact-title">
       <div className={`container ${styles.grid}`}>
@@ -30,9 +26,6 @@ export function Contact({ dict }: { dict: Dictionary }) {
                 <a
                   href={link.href}
                   {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  {...(isPreviewId(link.id)
-                    ? { onClick: previewClick(link.id), "aria-haspopup": "dialog" as const }
-                    : {})}
                 >
                   <Icon name={link.icon} size={20} />
                   <span>

@@ -60,7 +60,7 @@ export interface Dictionary {
     contact: string;
     scroll: string;
   };
-  /** Shared labels of the pop-up panels (CV, profile previews, quick message). */
+  /** Shared labels of the pop-up panels (CV, quick message). */
   overlay: {
     close: string;
   };
@@ -70,21 +70,6 @@ export interface Dictionary {
     open: string;
     /** Shown instead of the PDF where the browser can't show one inline (most phones). */
     unsupported: string;
-  };
-  preview: {
-    /** `{site}` is GitHub or LinkedIn. */
-    open: string;
-    loading: string;
-    /** Shown when GitHub's profile data can't be loaded. */
-    failed: string;
-    repos: string;
-    followers: string;
-    following: string;
-    recentRepos: string;
-    noDescription: string;
-    about: string;
-    experience: string;
-    education: string;
   };
   quickContact: {
     title: string;
