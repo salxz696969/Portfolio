@@ -13,7 +13,7 @@ import {
 import styles from "./ProjectGallery.module.css";
 
 /** Seconds each screenshot stays up before the inline gallery moves on. */
-const AUTO_ADVANCE = 4.5;
+const AUTO_ADVANCE = 3;
 /** How far (px) a press may move and still count as a tap, and how far makes a swipe. */
 const TAP_SLOP = 8;
 const SWIPE = 40;

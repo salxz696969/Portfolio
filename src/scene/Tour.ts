@@ -927,6 +927,9 @@ export class Tour {
     const dialog = open ? document.querySelector<HTMLDialogElement>("dialog[open]") : null;
     this.viewer = dialog?.querySelector<HTMLElement>("[data-tour-viewer]") ?? null;
     this.stage.mountTop(this.viewer ? dialog : null);
+    // The page behind the viewer doesn't scroll (CSS stops the native scroll, this the smooth one).
+    if (open) this.lenis?.stop();
+    else this.lenis?.start();
   };
 
   /** Hovering by the top right corner of the open viewer's screenshot, turned towards it, bobbing gently. */

@@ -61,6 +61,11 @@ html[data-robot-drag] {
   user-select: none;
 }
 
+/* While a screenshot is open full size, the page behind it stays put. */
+html[data-gallery-open] {
+  overflow: hidden;
+}
+
 html.lenis,
 html.lenis body {
   height: auto;

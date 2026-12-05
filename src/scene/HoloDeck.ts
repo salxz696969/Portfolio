@@ -133,6 +133,8 @@ export class HoloDeck {
   private robotYaw = 0;
   /** The touch screen's size before the tap dips it. */
   private padBase = 1;
+  /** Which panel the touch screen's mini slider was last drawn at (NaN: draw it again). */
+  private padAt = Number.NaN;
   private readonly drum: HoloDrum;
   private compact: boolean | null = null;
 
@@ -238,7 +240,8 @@ export class HoloDeck {
     );
     this.contactMaterials = [contactGlow.material, contactRing.material];
     this.contact.add(contactGlow, contactRing);
-    this.contact.position.set(0, 0.02, 0.002);
+    // On the swipe strip, below the mini slider.
+    this.contact.position.set(0, -TABLET_SWIPE_Y * PAD_H, 0.002);
     this.pad.add(this.contact);
 
     // A faint beam from the pad to the front panel's right edge (placed in setCompact).
@@ -296,6 +299,7 @@ export class HoloDeck {
   setDesign(design: DeckDesign) {
     if (design === this.design) return;
     this.design = design;
+    this.padAt = Number.NaN;
     this.layout();
   }
 
@@ -376,8 +380,8 @@ export class HoloDeck {
       drawPanel(this.canvases[index]!, group, index, this.fonts);
       this.textures[index]!.needsUpdate = true;
     });
-    drawPad(this.padCanvas);
-    this.padTexture.needsUpdate = true;
+    // The touch screen shows the panels: draw it again on the next update.
+    this.padAt = Number.NaN;
   }
 
   /**
@@ -389,6 +393,12 @@ export class HoloDeck {
    */
   update(position: number, speed: number, time: number, fingerX = 0, touch = 0) {
     const atConsole = this.robotStance().console;
+    // The touch screen's mini slider follows the panels (round the drum, it wraps).
+    if (!(Math.abs(position - this.padAt) < 0.002)) {
+      this.padAt = position;
+      drawTablet(this.padCanvas, this.canvases, position, isDrumDesign(this.design));
+      this.padTexture.needsUpdate = true;
+    }
     this.pad.material.opacity = 0.82 + 0.18 * touch;
     this.pad.scale.setScalar(this.padBase);
     this.contact.visible = atConsole && touch > 0.02;
@@ -581,10 +591,7 @@ function drawPanel(canvas: HTMLCanvasElement, group: DeckGroup, index: number, f
   drawIconGrid(c, group.items, { left: 56, top: 140, width: TEX_W - 112, height: TEX_H - 184 }, fonts.sans, glow);
 }
 
-/**
- * The touch screen: plain glass, a soft sheen across the top and a thin
- * rim, nothing on it; the fingertip glow (see `contact`) shows the swipe.
- */
+/** A touch screen's glass: a soft sheen across the top and a thin rim (`drawTablet` draws on it). */
 function drawPad(canvas: HTMLCanvasElement) {
   const { accent } = scenePalette();
   const c = canvas.getContext("2d")!;
@@ -612,13 +619,13 @@ function drawPad(canvas: HTMLCanvasElement) {
 }
 
 /**
- * The robot's tablet by the projects: the gallery's screenshot in the
- * middle with its neighbours peeking in at the sides (sliding as `at`
- * changes), a dot per screenshot, and below them a strip left clear for the
- * swipe, marked only by a faint track. A picture still loading is a
- * placeholder.
+ * A tablet screen (the projects tablet, and the tech stack's touch screen):
+ * the current slide in the middle with its neighbours peeking in at the
+ * sides (sliding as `at` changes; `loop` wraps the ends round), a dot per
+ * slide, and below them a strip left clear for the swipe, marked only by a
+ * faint track. A picture still loading is a placeholder.
  */
-function drawTablet(canvas: HTMLCanvasElement, shots: readonly HTMLImageElement[], at: number) {
+function drawTablet(canvas: HTMLCanvasElement, shots: readonly Slide[], at: number, loop = true) {
   const { accent } = scenePalette();
   const c = canvas.getContext("2d")!;
   const w = canvas.width;
@@ -629,9 +636,11 @@ function drawTablet(canvas: HTMLCanvasElement, shots: readonly HTMLImageElement[
   c.roundRect(6, 6, w - 12, h - 12, 26);
   c.clip();
 
-  // The screenshots: 16:10 cards, the middle one full size and lit.
+  // The slides as cards (shaped like the first one), the middle one full size and lit.
+  const first = shots[0];
+  const aspect = first && isLoaded(first) ? slideWidth(first) / slideHeight(first) : 1.6;
   const cardW = 232;
-  const cardH = cardW / 1.6;
+  const cardH = cardW / aspect;
   const cy = 26 + cardH / 2;
   const gap = 250;
   const n = shots.length;
@@ -643,7 +652,7 @@ function drawTablet(canvas: HTMLCanvasElement, shots: readonly HTMLImageElement[
     return { left: x - cw / 2, top: cy - ch / 2, cw, ch };
   };
   for (let i = 0; i < n; i++) {
-    const d = loopOffset(i - at, n);
+    const d = loop ? loopOffset(i - at, n) : i - at;
     if (Math.abs(d) > 1.6) continue;
     const near = Math.min(1, Math.abs(d));
     const box = card(w / 2 + d * gap, 1 - 0.2 * near);
@@ -700,4 +709,9 @@ function drawTablet(canvas: HTMLCanvasElement, shots: readonly HTMLImageElement[
   c.restore();
 }
 
-const isLoaded = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
+/** What a tablet shows: screenshots, or panels already drawn on canvases. */
+type Slide = HTMLImageElement | HTMLCanvasElement;
+const isLoaded = (slide: Slide) =>
+  slide instanceof HTMLCanvasElement || (slide.complete && slide.naturalWidth > 0);
+const slideWidth = (slide: Slide) => (slide instanceof HTMLCanvasElement ? slide.width : slide.naturalWidth);
+const slideHeight = (slide: Slide) => (slide instanceof HTMLCanvasElement ? slide.height : slide.naturalHeight);
