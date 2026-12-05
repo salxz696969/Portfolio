@@ -26,61 +26,68 @@
   display: none;
 }
 
-.text {
-  display: grid;
-  gap: 16px;
+.intro {
+  max-width: 34em;
   margin-top: 26px;
-  color: var(--muted);
-}
-
-.text p:first-child {
-  color: var(--text);
   font-size: 1.12rem;
 }
 
-.facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+/* An iOS grouped list: one plain card, rows split by inset hairlines. */
+.list {
   margin-top: 30px;
-}
-
-.fact {
-  padding: 16px 18px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(0, 15, 46, 0.5);
-}
-
-.fact dt {
-  color: var(--accent);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  text-transform: lowercase;
-}
-
-.fact dd {
-  margin-top: 4px;
-  font-size: 0.95rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--fill) 72%, transparent);
+  font-size: 15px;
   line-height: 1.45;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 20px;
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px 16px;
+}
+
+.row + .row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 16px;
+  border-top: 1px solid var(--line);
+}
+
+.row dt {
+  color: var(--muted);
+}
+
+.row dd {
+  display: grid;
+  gap: 2px;
+}
+
+.value {
+  font-weight: 500;
+}
+
+.detail,
+.level {
+  color: var(--muted);
+}
+
+.detail {
+  font-size: 13px;
+}
+
+.languages {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 20px;
   padding: 0;
   list-style: none;
 }
 
-.chips li {
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.78rem;
+.languages li {
+  display: contents;
 }
 
 @media (max-width: 900px) {
@@ -92,8 +99,15 @@
   .anchor {
     height: 26vh;
   }
+}
 
-  .facts {
+@media (max-width: 520px) {
+  .row {
     grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .row dt {
+    font-size: 13px;
   }
 }

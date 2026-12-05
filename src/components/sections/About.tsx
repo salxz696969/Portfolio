@@ -12,24 +12,31 @@ export function About({ dict }: { dict: Dictionary }) {
           <SectionTitle number={1} id="about-title">
             {about.title}
           </SectionTitle>
-          <div className={styles.text}>
-            {about.paragraphs.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </div>
-          <dl className={styles.facts}>
+          <p className={styles.intro}>{about.intro}</p>
+          <dl className={styles.list}>
             {about.facts.map((fact) => (
-              <div key={fact.label} className={styles.fact}>
+              <div key={fact.label} className={styles.row}>
                 <dt>{fact.label}</dt>
-                <dd>{fact.value}</dd>
+                <dd>
+                  <span className={styles.value}>{fact.value}</span>
+                  {fact.detail && <span className={styles.detail}>{fact.detail}</span>}
+                </dd>
               </div>
             ))}
+            <div className={styles.row}>
+              <dt>{about.languagesLabel}</dt>
+              <dd>
+                <ul className={styles.languages}>
+                  {about.languages.map((language) => (
+                    <li key={language.name}>
+                      <span className={styles.value}>{language.name}</span>
+                      <span className={styles.level}>{language.level}</span>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
           </dl>
-          <ul className={styles.chips} aria-label={about.softSkillsLabel}>
-            {about.softSkills.map((skill) => (
-              <li key={skill}>{skill}</li>
-            ))}
-          </ul>
         </div>
       </div>
     </section>

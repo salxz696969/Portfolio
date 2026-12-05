@@ -52,17 +52,24 @@ export const en: Dictionary = {
     call: "Call",
   },
   about: {
-    title: "Who I am",
-    paragraphs: [
-      "I'm a Software Engineer with hands-on experience in web development and AI applications through internships and team projects. I enjoy solving real-world problems, learning new technologies and building practical software.",    ],
+    title: "About me",
+    intro:
+      "I'm a software engineer who builds web apps and AI tools. I learned through internships and team projects, and I enjoy solving real problems with practical software.",
     facts: [
-      { label: "Currently", value: "AI Developer Intern @ CamCyber" },
-      { label: "Studying", value: "Computer Science (SE) @ CADT" },
-      { label: "Based in", value: "Phnom Penh, Cambodia" },
-      { label: "Speaks", value: "Khmer · English · Japanese (N4)" },
+      { label: "Now", value: "AI Developer Intern", detail: "CamCyber · since Aug 2026" },
+      {
+        label: "Education",
+        value: "Bachelor of Computer Science",
+        detail: "Software Engineering · CADT · 2024 – present",
+      },
+      { label: "Location", value: "Phnom Penh, Cambodia" },
     ],
-    softSkillsLabel: "Soft skills",
-    softSkills: ["Time management", "Team cooperation", "Fast learner", "Adaptability"],
+    languagesLabel: "Languages",
+    languages: [
+      { name: "Khmer", level: "Native" },
+      { name: "English", level: "Fluent" },
+      { name: "Japanese", level: "JLPT N4" },
+    ],
   },
   stack: {
     title: "Tech stack",

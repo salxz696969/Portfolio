@@ -83,10 +83,12 @@ export interface Dictionary {
   };
   about: {
     title: string;
-    paragraphs: string[];
-    facts: { label: string; value: string }[];
-    softSkillsLabel: string;
-    softSkills: string[];
+    /** A short description, one paragraph. */
+    intro: string;
+    /** Rows of the info list: what I'm doing now, education, location. */
+    facts: { label: string; value: string; detail?: string }[];
+    languagesLabel: string;
+    languages: { name: string; level: string }[];
   };
   stack: {
     title: string;
