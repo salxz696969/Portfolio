@@ -179,14 +179,17 @@
   width: 26px;
 }
 
-/* Hovering or tabbing to an item spells out that item only. */
+/* Hovering or tabbing to an item spells it out, and the current section
+   with it, so the current one is never shorter than the hovered one. */
 .rail a:hover .tick,
-.rail a:focus-visible .tick {
+.rail a:focus-visible .tick,
+.rail:has(a:hover, a:focus-visible) a[aria-current] .tick {
   width: var(--reach);
 }
 
 .rail a:hover .label,
-.rail a:focus-visible .label {
+.rail a:focus-visible .label,
+.rail:has(a:hover, a:focus-visible) a[aria-current] .label {
   opacity: 1;
   transform: none;
   transition:
