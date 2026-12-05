@@ -42,12 +42,33 @@
   margin: 0;
 }
 
-/* ── Text ───────────────────────────────────────────────── */
+/* ── Text ───────────────────────────────────────────────────
+   One markup, three candidate designs (`data-design` on the section, switched
+   by the development-only DesignPicker until one is chosen):
+   - tiles:   About's bento: the intro in a wide tile, the role in a solid
+              tile, the stack in another.
+   - card:    one flat card; the stack as a row of app-style logo icons.
+   - minimal: no surfaces; the stack as logo pills.
+   The base below is the minimal one; the others override it. */
+
+.info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+/* Label, name and summary; a tile of its own in the tiles design. */
+.main {
+  display: contents;
+}
 
 .label {
+  order: 1;
   display: flex;
   align-items: center;
   gap: 10px;
+  margin: 0;
   color: var(--muted);
   font-family: var(--mono);
   font-size: 0.78rem;
@@ -60,7 +81,8 @@
 }
 
 .name {
-  margin-top: 12px;
+  order: 2;
+  margin: 12px 0 0;
   font-size: clamp(1.8rem, 3.2vw, 2.8rem);
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -72,67 +94,221 @@
 }
 
 .role {
-  margin-top: 8px;
+  order: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 8px 0 0;
   color: var(--accent);
   font-family: var(--mono);
   font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.roleIcon {
+  display: none;
+  flex: none;
+  width: 1.34em;
+  height: 1em;
+}
+
+.roleWhere::before {
+  content: "· ";
 }
 
 .summary {
+  order: 4;
   max-width: 440px;
-  margin-top: 14px;
+  margin: 14px 0 0;
   color: var(--muted);
   font-size: 0.95rem;
 }
 
-.features {
-  display: grid;
-  gap: 6px;
-  margin-top: 14px;
-  padding: 0;
-  color: var(--muted);
-  font-size: 0.88rem;
-  list-style: none;
-}
-
-.features li {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
-.features li::before {
-  content: "";
-  flex: none;
-  width: 10px;
-  height: 1px;
-  background: var(--accent);
-  transform: translateY(-4px);
-}
-
+/* The stack: each tool's logo and name. */
 .tags {
+  order: 5;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 16px;
+  gap: 8px;
+  margin: 18px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .tags li {
-  padding: 3px 9px;
-  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px 0 9px;
   border-radius: 999px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.7rem;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--accent);
+}
+
+.mark svg {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 
 .links {
+  order: 6;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 20px;
+}
+
+/* ── Tiles ── */
+
+.projects[data-design="tiles"] .info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+}
+
+.projects[data-design="tiles"] .main,
+.projects[data-design="tiles"] .role,
+.projects[data-design="tiles"] .tags {
+  margin: 0;
+  padding: 20px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--fill) 72%, transparent);
+}
+
+.projects[data-design="tiles"] .main {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+}
+
+.projects[data-design="tiles"] .summary {
+  margin-top: 10px;
+}
+
+/* The one solid tile, like About's "now". */
+.projects[data-design="tiles"] .role {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  background: var(--button);
+  color: #fff;
+  font-family: var(--font);
+}
+
+.projects[data-design="tiles"] .roleIcon {
+  display: block;
+  margin-bottom: 6px;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 13px;
+}
+
+.projects[data-design="tiles"] .roleWhat {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.projects[data-design="tiles"] .roleWhere {
+  color: rgb(255 255 255 / 0.85);
+  font-size: 13px;
+}
+
+.projects[data-design="tiles"] .roleWhere::before {
+  content: none;
+}
+
+.projects[data-design="tiles"] .tags {
+  align-content: center;
+  gap: 12px 14px;
+}
+
+.projects[data-design="tiles"] .tags li {
+  height: auto;
+  padding: 0;
+  background: none;
+}
+
+.projects[data-design="tiles"] .links {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* ── Card ── */
+
+.projects[data-design="card"] .info {
+  padding: 26px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--fill) 72%, transparent);
+}
+
+.projects[data-design="card"] .role {
+  flex-wrap: nowrap;
+  gap: 6px;
+  max-width: 100%;
+  white-space: nowrap;
+  margin-top: 12px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  background: rgb(var(--accent-rgb) / 0.12);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.projects[data-design="card"] .roleIcon {
+  display: block;
+}
+
+/* The stack as app icons: a rounded square per logo, its name below. */
+.projects[data-design="card"] .tags {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 14px 6px;
+  width: 100%;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.projects[data-design="card"] .tags li {
+  flex-direction: column;
+  gap: 7px;
+  height: auto;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+  white-space: normal;
+}
+
+.projects[data-design="card"] .mark {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--bg-raise);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.projects[data-design="card"] .mark svg {
+  width: 24px;
+  height: 24px;
 }
 
 @media (max-width: 760px) {
@@ -294,6 +470,7 @@
   line-height: 1;
   -webkit-text-stroke: 1.5px var(--line-strong);
   pointer-events: none;
+  isolation: isolate;
   transition:
     color 0.4s ease,
     -webkit-text-stroke-color 0.4s ease;
@@ -307,8 +484,25 @@
   right: calc(50% + 14px);
 }
 
+/* Lit: solid, with a ring round it like the station's. A copy of the number
+   behind it draws the ring (a thick accent stroke); the number's own stroke,
+   in the page colour and under its fill, cuts the gap between them. */
+:global(html[data-tour="on"]) .chapter::before {
+  content: attr(data-n);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  -webkit-text-stroke: 8px transparent;
+  transition: -webkit-text-stroke-color 0.4s ease;
+}
+
 :global(html[data-tour="on"]) .project:has(.tick[data-done]) .chapter {
-  color: rgb(var(--accent-rgb) / 0.12);
+  color: var(--accent);
+  -webkit-text-stroke: 5px var(--bg);
+  paint-order: stroke fill;
+}
+
+:global(html[data-tour="on"]) .project:has(.tick[data-done]) .chapter::before {
   -webkit-text-stroke-color: var(--accent);
 }
 
@@ -346,10 +540,6 @@
   :global(html[data-tour="on"]) .tick {
     left: calc(var(--robot-w) / 2);
     top: 48px;
-  }
-
-  :global(html[data-tour="on"]) .features {
-    display: none;
   }
 
   /* No room for the number and label beside the edge line. */

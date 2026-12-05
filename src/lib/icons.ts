@@ -1,5 +1,5 @@
 // Brand logos (simple-icons, CC0) for the tech stack and the social links, plus
-// the few logos simple-icons doesn't ship. Every path uses a 24×24 box. Plain
+// the few logos simple-icons doesn't ship. Every path uses a 24Ã—24 box. Plain
 // UI symbols use Phosphor (components/ui/icons.tsx).
 import {
   siAngular,
@@ -9,31 +9,42 @@ import {
   siDocker,
   siExpress,
   siFastapi,
+  siFirebase,
   siFlutter,
   siGit,
   siGithub,
   siGooglegemini,
+  siGradio,
   siGraphql,
   siJavascript,
+  siJson,
+  siMaplibre,
+  siMeilisearch,
   siModelcontextprotocol,
   siMongodb,
+  siMui,
   siMysql,
   siNestjs,
   siNextdotjs,
   siNodedotjs,
   siOpencode,
+  siPandas,
   siPostgresql,
+  siPrisma,
   siPython,
   siReact,
   siRedis,
+  siScikitlearn,
   siSqlite,
   siSvelte,
   siTailwindcss,
+  siThreedotjs,
   siTypescript,
+  siUv,
 } from "simple-icons";
 
 /**
- * The drawn shape's box inside the 24×24 grid (x, y, width, height), measured
+ * The drawn shape's box inside the 24Ã—24 grid (x, y, width, height), measured
  * with getBBox. A logo beside a button's label is cropped to it, so CSS can
  * make it exactly as tall as the capitals (`.btn-logo` in globals.css).
  */
@@ -64,27 +75,38 @@ const brand = [
   siDocker,
   siExpress,
   siFastapi,
+  siFirebase,
   siFlutter,
   siGit,
   siGithub,
   siGooglegemini,
+  siGradio,
   siGraphql,
   siJavascript,
+  siJson,
+  siMaplibre,
+  siMeilisearch,
   siModelcontextprotocol,
   siMongodb,
+  siMui,
   siMysql,
   siNestjs,
   siNextdotjs,
   siNodedotjs,
   siOpencode,
+  siPandas,
   siPostgresql,
+  siPrisma,
   siPython,
   siReact,
   siRedis,
+  siScikitlearn,
   siSqlite,
   siSvelte,
   siTailwindcss,
+  siThreedotjs,
   siTypescript,
+  siUv,
 ];
 
 // Logos simple-icons doesn't ship.
@@ -96,7 +118,7 @@ const custom: Record<string, Icon> = {
   },
   linkedin: {
     // LinkedIn's own [in] logo (brand.linkedin.com, in-logo.zip, LI-In-Bug.png),
-    // traced from its pixels without the ® mark. Their rules: blue, black or white only.
+    // traced from its pixels without the Â® mark. Their rules: blue, black or white only.
     path: "M1.54 0H22.46A1.52 1.52 0 0 1 23.98 1.52V22.48A1.52 1.52 0 0 1 22.46 24H1.54A1.52 1.52 0 0 1 0.02 22.48V1.52A1.52 1.52 0 0 1 1.54 0zM3.29 5.37a2.06 2.06 0 1 0 4.12 0a2.06 2.06 0 1 0 -4.12 0zM3.56 9H7.1V20.42H3.56zM9.38 9L12.72 9L12.76 10.57L12.85 10.52L13.39 9.81L13.75 9.49L14.15 9.22L14.96 8.87L15.31 8.78L15.54 8.78L15.58 8.73L16.79 8.73L16.84 8.78L17.19 8.78L17.24 8.82L17.64 8.87L18.18 9.04L18.63 9.27L19.12 9.63L19.48 10.03L19.75 10.43L20.01 11.01L20.24 11.82L20.44 13.48L20.44 20.42L16.9 20.42L16.88 14.06L16.84 13.57L16.66 12.85L16.48 12.49L16.3 12.27L15.81 11.96L15.27 11.82L14.51 11.87L14.06 12L13.75 12.18L13.43 12.49L13.25 12.76L13.03 13.39L12.94 13.93L12.92 20.42L9.38 20.42z",
     color: "#0a66c2",
     ink: [0, 0, 24, 24],
@@ -105,14 +127,47 @@ const custom: Record<string, Icon> = {
 };
 
 // Published white variants for the dark panels.
-const LIGHT_MARKS = new Set(["angular", "express", "github", "modelcontextprotocol", "nextdotjs", "opencode"]);
+const LIGHT_MARKS = new Set([
+  "angular",
+  "express",
+  "github",
+  "json",
+  "modelcontextprotocol",
+  "nextdotjs",
+  "opencode",
+  "pandas",
+  "prisma",
+  "threedotjs",
+]);
 
 // See public/stack-logos/SOURCES.md for the original artwork.
 const STACK_ASSETS = new Set([
-  "angular", "claude", "cloudflare", "codex", "dart", "docker", "express", "fastapi", "flutter",
-  "git", "github", "googlegemini", "javascript", "modelcontextprotocol", "mongodb", "nestjs",
-  "nextdotjs", "nodedotjs", "opencode", "postgresql", "python", "react", "sqlite", "svelte",
-  "tailwindcss", "typescript",
+  "angular",
+  "claude",
+  "cloudflare",
+  "codex",
+  "dart",
+  "docker",
+  "express",
+  "fastapi",
+  "flutter",
+  "git",
+  "github",
+  "googlegemini",
+  "javascript",
+  "modelcontextprotocol",
+  "mongodb",
+  "nestjs",
+  "nextdotjs",
+  "nodedotjs",
+  "opencode",
+  "postgresql",
+  "python",
+  "react",
+  "sqlite",
+  "svelte",
+  "tailwindcss",
+  "typescript",
 ]);
 
 const table = new Map<string, Icon>();

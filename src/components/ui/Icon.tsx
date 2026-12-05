@@ -1,11 +1,30 @@
-import { DRAWN, EnvelopeSimple, MapPin, Phone } from "@/components/ui/icons";
+import {
+  ArrowsLeftRight,
+  CursorClick,
+  DRAWN,
+  EnvelopeSimple,
+  MapPin,
+  Phone,
+  Sparkle,
+  TerminalWindow,
+  TreeStructure,
+} from "@/components/ui/icons";
 import { getIcon } from "@/lib/icons";
 
-/** Keys that are plain symbols, drawn with Phosphor like every other UI icon. */
+/**
+ * Keys that are plain symbols, drawn with Phosphor like every other UI icon:
+ * the contact symbols, and stand-ins for the project tags that have no
+ * published logo.
+ */
 const SYMBOLS: Partial<Record<string, typeof EnvelopeSimple>> = {
   mail: EnvelopeSimple,
   phone: Phone,
   pin: MapPin,
+  llm: Sparkle,
+  terminal: TerminalWindow,
+  grpc: ArrowsLeftRight,
+  xgboost: TreeStructure,
+  automation: CursorClick,
 };
 
 interface IconProps {
@@ -22,13 +41,25 @@ interface IconProps {
 export function Icon({ name, size = 20, brand = false, inline = false, className }: IconProps) {
   const Glyph = Object.hasOwn(SYMBOLS, name) ? SYMBOLS[name] : undefined;
   if (Glyph) {
-    return <Glyph size={size} className={[inline && "btn-glyph", className].filter(Boolean).join(" ") || undefined} />;
+    return (
+      <Glyph
+        size={size}
+        className={[inline && "btn-glyph", className].filter(Boolean).join(" ") || undefined}
+      />
+    );
   }
 
   const icon = getIcon(name);
   if (brand && icon.stackAsset) {
     return (
-      <svg viewBox="0 0 24 24" width={size} height={size} className={className} aria-hidden="true" focusable="false">
+      <svg
+        viewBox="0 0 24 24"
+        width={size}
+        height={size}
+        className={className}
+        aria-hidden="true"
+        focusable="false"
+      >
         <image href={icon.stackAsset} width="24" height="24" />
       </svg>
     );
@@ -51,7 +82,11 @@ export function Icon({ name, size = 20, brand = false, inline = false, className
       className={[ink && inline && "btn-logo", className].filter(Boolean).join(" ") || undefined}
     >
       {linkedInBlue && <rect x="2" y="2" width="20" height="20" fill="#ffffff" />}
-      <path fill={brand ? icon.color : "currentColor"} fillRule={icon.evenOdd ? "evenodd" : undefined} d={icon.path} />
+      <path
+        fill={brand ? icon.color : "currentColor"}
+        fillRule={icon.evenOdd ? "evenodd" : undefined}
+        d={icon.path}
+      />
     </svg>
   );
 }

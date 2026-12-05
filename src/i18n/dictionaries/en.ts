@@ -100,40 +100,14 @@ export const en: Dictionary = {
         role: "AI Developer Intern · CamCyber",
         summary:
           "A chat assistant inside NexTask, a project management web app. It reads chat messages and calls the platform's API to read and change projects and tasks.",
-        features: [
-          "Tool calls to list, create and update tasks",
-          "Replies can include charts and forms",
-          "An MCP server exposes the same tools to other AI clients",
-        ],
         shots: [
-          {
-            title: "Chat beside your projects",
-            text: "Duke AI opens as a panel in NexTask. You ask about your work in plain words, and it reads your projects and tasks through the platform's API.",
-          },
-          {
-            title: "Thinking and questions",
-            text: "You can open the steps it took to reach an answer. When it needs to know something, such as which project to use, it asks with options to pick from.",
-          },
-          {
-            title: "Charts and confirm-first actions",
-            text: "Answers can come back as charts. Before it changes anything, it shows the change as a form that you confirm or skip.",
-          },
-          {
-            title: "Task receipts and slash commands",
-            text: "After it creates or updates a task you get a receipt that links to it. Slash commands start common jobs, like listing your tasks.",
-          },
-          {
-            title: "MCP connections and screenshots",
-            text: "Other AI apps, such as ChatGPT or Claude Code, connect to the same tools through MCP. You can draw on a screenshot before you send it.",
-          },
-          {
-            title: "Wallpapers and memory",
-            text: "Pick a wallpaper for the chat. It keeps the facts you ask it to remember for each project, and you can see and edit them.",
-          },
-          {
-            title: "On a phone",
-            text: "The same chat works on a phone, with charts and quick actions.",
-          },
+          "Chat beside your projects",
+          "Thinking and questions",
+          "Charts and confirm-first actions",
+          "Task receipts and slash commands",
+          "MCP connections and screenshots",
+          "Wallpapers and memory",
+          "On a phone",
         ],
       },
       nakatani: {
@@ -142,17 +116,7 @@ export const en: Dictionary = {
         role: "Full-Stack Developer Intern · NEXT MAKE",
         summary:
           "An admin web app for a car service business in Japan. It stores customers, their cars, loaner cars, staff and jobs.",
-        features: [
-          "Dashboard with a timeline of projects and tasks",
-          "Customer, car and loaner-car records with history",
-          "Staff timecards and role-based permissions",
-        ],
-        shots: [
-          {
-            title: "Dashboard",
-            text: "A timeline of each staff member's jobs, with the customer, car and loaner-car records behind it. Shown with demo data.",
-          },
-        ],
+        shots: ["Dashboard"],
       },
       tui: {
         name: "Portfolio-TUI",
@@ -160,32 +124,12 @@ export const en: Dictionary = {
         role: "Personal project",
         summary:
           "My portfolio as a terminal app built with React and Ink. It runs in a terminal, and ttyd serves it in the browser.",
-        features: [
-          "Keyboard and mouse navigation",
-          "Logo images in terminals that support inline images",
-          "Packaged as a Docker image",
-        ],
         shots: [
-          {
-            title: "A portfolio in the terminal",
-            text: "Built with React and Ink. ttyd streams the terminal to the browser, so it also runs on the web.",
-          },
-          {
-            title: "About",
-            text: "Move between the sections with the arrow keys, the number keys or the mouse.",
-          },
-          {
-            title: "Experience",
-            text: "Work, education and programmes, each with its dates.",
-          },
-          {
-            title: "Projects",
-            text: "Each project with its stack and links, drawn in the terminal.",
-          },
-          {
-            title: "Skills with logos",
-            text: "In terminals that can show inline images, each skill gets its logo.",
-          },
+          "A portfolio in the terminal",
+          "About",
+          "Experience",
+          "Projects",
+          "Skills with logos",
         ],
       },
       komplex: {
@@ -194,44 +138,15 @@ export const en: Dictionary = {
         role: "Team project · Capstone project",
         summary:
           "An open-source STEM learning site for Cambodian high-school students. Lessons are in Khmer and follow the national curriculum.",
-        features: [
-          "Lessons with Three.js 3D models and interactive graphs",
-          "Forums, videos and an AI tutor",
-          "Lesson search with MeiliSearch",
-        ],
         shots: [
-          {
-            title: "STEM lessons in Khmer",
-            text: "A free learning site for Cambodian high-school students, following the national curriculum.",
-          },
-          {
-            title: "Lessons by grade and subject",
-            text: "Pick a grade, a subject and a topic. Each lesson is in Khmer with the English terms, with worked examples and tips.",
-          },
-          {
-            title: "3D models",
-            text: "Molecules and other objects are Three.js models you can turn and zoom inside the lesson.",
-          },
-          {
-            title: "Interactive graphs",
-            text: "Move the sliders and the graph redraws, so students see how each value changes the curve.",
-          },
-          {
-            title: "Video lessons",
-            text: "Short video lessons for each subject, which you can search by topic.",
-          },
-          {
-            title: "Forum",
-            text: "Students ask questions about a lesson, and others reply and like the posts.",
-          },
-          {
-            title: "AI tutor",
-            text: "Ask in Khmer or English and get a step-by-step answer, with the formulas written out.",
-          },
-          {
-            title: "On a phone",
-            text: "The whole site works on phones, where most students study.",
-          },
+          "STEM lessons in Khmer",
+          "Lessons by grade and subject",
+          "3D models",
+          "Interactive graphs",
+          "Video lessons",
+          "Forum",
+          "AI tutor",
+          "On a phone",
         ],
       },
       food: {
@@ -240,40 +155,14 @@ export const en: Dictionary = {
         role: "Team project · CADT",
         summary:
           "Predicts food delivery time. You pick a restaurant, a drop-off point and an order time, and it returns the estimate from five models.",
-        features: [
-          "Distances from road routes, not straight lines",
-          "Five models compared, from a median baseline to XGBoost",
-          "Inputs for weather, traffic and the driver",
-        ],
         shots: [
-          {
-            title: "Delivery time prediction",
-            text: "A web app on top of a model trained on 45,584 food delivery orders.",
-          },
-          {
-            title: "Pick a drop-off",
-            text: "Choose a restaurant and search for an address or drop a pin. The map draws the road route and gives its distance.",
-          },
-          {
-            title: "The estimate",
-            text: "XGBoost gives the delivery time, and the other four models' answers for the same order sit beside it.",
-          },
-          {
-            title: "Route explorer",
-            text: "Change the distance, traffic and weather of a sample route to see how each one moves the time.",
-          },
-          {
-            title: "The dataset",
-            text: "Browse, sort and filter the orders, raw or cleaned, and download them as CSV.",
-          },
-          {
-            title: "What drives delivery time",
-            text: "The analysis looks at each column, and keeps only what is known when the customer orders as a model input.",
-          },
-          {
-            title: "How the models compare",
-            text: "Five models scored on the newest orders. XGBoost has the lowest error, about 6 minutes.",
-          },
+          "Delivery time prediction",
+          "Pick a drop-off",
+          "The estimate",
+          "Route explorer",
+          "The dataset",
+          "What drives delivery time",
+          "How the models compare",
         ],
       },
       epl: {
@@ -282,28 +171,11 @@ export const en: Dictionary = {
         role: "Team project · CADT",
         summary:
           "Predicts win, draw or loss for 2019/20 Premier League matches. The features are team form, expected goals and fixture congestion, computed only from data before kick-off.",
-        features: [
-          "Six models compared on a held-out test set; XGBoost scored best",
-          "Features rebuilt for each split to avoid leakage",
-          "Gradio app: pick a match day, get predictions",
-        ],
         shots: [
-          {
-            title: "Match predictions",
-            text: "Win, draw or loss for 2019/20 matches, from features computed only with data from before kick-off.",
-          },
-          {
-            title: "Match predictor",
-            text: "Pick a match day and model, and see each match's predicted result and probabilities.",
-          },
-          {
-            title: "What each safeguard is worth",
-            text: "Test accuracy per model with cross-validation off, with leakage, and without the extra data.",
-          },
-          {
-            title: "Model accuracy",
-            text: "Six models compared on held-out matches. XGBoost scored best.",
-          },
+          "Match predictions",
+          "Match predictor",
+          "What each safeguard is worth",
+          "Model accuracy",
         ],
       },
       daklouk: {
@@ -312,25 +184,7 @@ export const en: Dictionary = {
         role: "Team project · CADT",
         summary:
           "A Flutter marketplace app with user and merchant modes. Merchants post products and run live streams; users browse, order and chat. Data is stored in SQLite.",
-        features: [
-          "Posts, products, cart, checkout and order tracking",
-          "Live streams with linked products",
-          "Chat between users and merchants",
-        ],
-        shots: [
-          {
-            title: "A marketplace app",
-            text: "Built with Flutter, with the data in SQLite on the phone.",
-          },
-          {
-            title: "Sign up and the feed",
-            text: "Create an account, then browse merchants' posts and featured products.",
-          },
-          {
-            title: "Orders",
-            text: "Each order shows its items, total and status.",
-          },
-        ],
+        shots: ["A marketplace app", "Sign up and the feed", "Orders"],
       },
       applyjob: {
         name: "Apply Job CLI",
@@ -338,32 +192,12 @@ export const en: Dictionary = {
         role: "Personal project",
         summary:
           "A command-line tool that prepares job applications. It writes the message, stages a CV and cover letter as PDFs, and opens a draft in your own Gmail or Telegram account for you to review and send.",
-        features: [
-          "Drafts in Gmail or Telegram, with the PDFs attached on Windows",
-          "A saved profile for your name and the PDFs you reuse",
-          "Non-interactive JSON output for AI agents and scripts",
-        ],
         shots: [
-          {
-            title: "From the terminal or an agent",
-            text: "Answer a few prompts and the draft opens in Telegram with the PDFs attached. Agents call the same command with --json and get one JSON object back.",
-          },
-          {
-            title: "A few prompts",
-            text: "Your name, the role, the company and who to send it to. It stages the PDFs in a folder for this application and opens the draft.",
-          },
-          {
-            title: "Gmail application draft",
-            text: "Review the recipient, subject, message and both PDF attachments in Gmail before sending.",
-          },
-          {
-            title: "Telegram attachment preview",
-            text: "Review the application message, CV and cover letter in Telegram Desktop before sending.",
-          },
-          {
-            title: "For AI agents",
-            text: "--prepare-only --json returns the subject, message, folder and attachments as JSON, without opening anything. A second call opens the draft.",
-          },
+          "From the terminal or an agent",
+          "A few prompts",
+          "Gmail application draft",
+          "Telegram attachment preview",
+          "For AI agents",
         ],
       },
       anki: {
@@ -372,29 +206,7 @@ export const en: Dictionary = {
         role: "Personal project",
         summary:
           "A Japanese vocabulary trainer with spaced repetition. It shows a kanji, you type the kana reading, then rate the card easy, medium or hard to set its next review date.",
-        features: [
-          "Next.js API routes with MongoDB; word data cached in Redis",
-          "Each session mixes due reviews with new random words",
-          "Firebase Auth sign-in; ratings queue in localStorage and sync",
-        ],
-        shots: [
-          {
-            title: "Japanese vocabulary trainer",
-            text: "Spaced repetition for kanji: each rating sets when the card comes back.",
-          },
-          {
-            title: "Sign in",
-            text: "Sign in with email or Google through Firebase Auth, so your reviews follow you.",
-          },
-          {
-            title: "Type the reading",
-            text: "A kanji is shown and you type its kana reading.",
-          },
-          {
-            title: "The answer",
-            text: "It shows the reading, the meaning and an example sentence.",
-          },
-        ],
+        shots: ["Japanese vocabulary trainer", "Sign in", "Type the reading", "The answer"],
       },
     },
   },

@@ -4,22 +4,57 @@
 // each app: the cover first, then the gallery slides in public/projects/<id>/.
 
 export type ProjectId =
-  | "duke"
-  | "nakatani"
-  | "tui"
-  | "komplex"
-  | "food"
-  | "epl"
-  | "daklouk"
-  | "applyjob"
-  | "anki";
+  "duke" | "nakatani" | "tui" | "komplex" | "food" | "epl" | "daklouk" | "applyjob" | "anki";
+
+/**
+ * Each tag's logo: a key for `components/ui/Icon` (a simple-icons slug or a
+ * custom logo from `lib/icons.ts`, or a Phosphor stand-in where the tool has
+ * no published logo).
+ */
+export const TAG_ICONS = {
+  Angular: "angular",
+  FastAPI: "fastapi",
+  MCP: "modelcontextprotocol",
+  gRPC: "grpc",
+  LLMs: "llm",
+  "React Admin": "react",
+  MUI: "mui",
+  NestJS: "nestjs",
+  Prisma: "prisma",
+  MySQL: "mysql",
+  React: "react",
+  Ink: "terminal",
+  TypeScript: "typescript",
+  ttyd: "terminal",
+  Docker: "docker",
+  "Next.js": "nextdotjs",
+  "Three.js": "threedotjs",
+  MeiliSearch: "meilisearch",
+  XGBoost: "xgboost",
+  MapLibre: "maplibre",
+  Python: "python",
+  pandas: "pandas",
+  "scikit-learn": "scikitlearn",
+  Gradio: "gradio",
+  Flutter: "flutter",
+  Dart: "dart",
+  SQLite: "sqlite",
+  uv: "uv",
+  "UI Automation": "automation",
+  JSON: "json",
+  MongoDB: "mongodb",
+  Redis: "redis",
+  "Firebase Auth": "firebase",
+} as const;
+
+export type Tag = keyof typeof TAG_ICONS;
 
 export interface Project {
   id: ProjectId;
   /** Its folder in the line's `cd` label: short, so the label fits beside the line. */
   folder: string;
   year: string;
-  tags: string[];
+  tags: Tag[];
   /** Screenshots in `public/`, 16:10, the cover first. */
   images: string[];
   live?: string;

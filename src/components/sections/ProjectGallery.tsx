@@ -10,6 +10,7 @@ import {
   type PointerEvent,
   type TransitionEvent,
 } from "react";
+import { ArrowsOut, CaretLeft, CaretRight, X } from "@/components/ui/icons";
 import styles from "./ProjectGallery.module.css";
 
 /** Seconds each screenshot stays up before the inline gallery moves on. */
@@ -95,8 +96,8 @@ export function ProjectGallery({
 }: {
   name: string;
   images: string[];
-  /** What each screenshot shows, in the same order. */
-  captions: readonly { title: string; text: string }[];
+  /** What each screenshot shows, in the same order: a short title. */
+  captions: readonly string[];
   labels: Labels;
 }) {
   const count = images.length;
@@ -128,14 +129,32 @@ export function ProjectGallery({
   const captionBlock = (className: string | undefined) =>
     caption && (
       <p className={className} key={index}>
-        <span className={styles.captionHead}>
-          <span className={styles.captionCount}>
-            {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-          </span>
-          <strong>{caption.title}</strong>
-        </span>
-        <span className={styles.captionText}>{caption.text}</span>
+        {caption}
       </p>
+    );
+  // Previous and next: on the inline gallery and in the viewer.
+  const arrows = (className: string | undefined) =>
+    count > 1 && (
+      <>
+        <button
+          type="button"
+          className={`${styles.glass} ${className} ${styles.prev}`}
+          onClick={() => go(-1)}
+          aria-label={labels.previous}
+          data-tooltip=""
+        >
+          <CaretLeft weight="bold" />
+        </button>
+        <button
+          type="button"
+          className={`${styles.glass} ${className} ${styles.next}`}
+          onClick={() => go(1)}
+          aria-label={labels.next}
+          data-tooltip=""
+        >
+          <CaretRight weight="bold" />
+        </button>
+      </>
     );
   // The strip: a copy of the last screenshot, them all, a copy of the first.
   const strip = count > 1 ? [images[count - 1]!, ...images, images[0]!] : images;
@@ -154,9 +173,12 @@ export function ProjectGallery({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(Boolean(entry?.isIntersecting)), {
-      threshold: 0.35,
-    });
+    const observer = new IntersectionObserver(
+      ([entry]) => setVisible(Boolean(entry?.isIntersecting)),
+      {
+        threshold: 0.35,
+      },
+    );
     observer.observe(root);
     return () => observer.disconnect();
   }, []);
@@ -243,18 +265,17 @@ export function ProjectGallery({
 
         <button
           type="button"
-          className={styles.expand}
+          className={`${styles.glass} ${styles.expand}`}
           onClick={() => setOpen(true)}
           aria-label={fill(labels.expand, { name })}
           data-tooltip=""
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
-          </svg>
+          <ArrowsOut weight="bold" />
         </button>
+        {arrows(styles.inlineArrow)}
 
         {count > 1 && (
-          <div className={styles.dots}>
+          <div className={`${styles.glass} ${styles.dots}`}>
             {images.map((src, i) => (
               <button
                 key={src}
@@ -286,47 +307,32 @@ export function ProjectGallery({
         {open && (
           <div className={styles.stage}>
             <header className={styles.bar}>
-              <p>
-                <strong>{name}</strong>
-                <span>
-                  {index + 1} / {count}
-                </span>
-              </p>
+              <p>{name}</p>
               <button
                 type="button"
-                className={styles.close}
+                className={`${styles.glass} ${styles.close}`}
                 onClick={() => setOpen(false)}
                 aria-label={labels.close}
                 data-tooltip=""
                 data-tooltip-side="below"
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
+                <X weight="bold" />
               </button>
             </header>
 
             <div className={styles.big}>
               {/* The tour's robot hovers over this corner while the viewer is open. */}
-              <div className={styles.bigFrame} data-tour-viewer onPointerDown={press} onPointerUp={release}>
+              <div
+                className={styles.bigFrame}
+                data-tour-viewer
+                onPointerDown={press}
+                onPointerUp={release}
+              >
                 <div className={stripClass} style={stripStyle} onTransitionEnd={settle}>
                   {slides("min(1280px, 100vw)", false)}
                 </div>
               </div>
-              {count > 1 && (
-                <>
-                  <button type="button" className={styles.prev} onClick={() => go(-1)} aria-label={labels.previous} data-tooltip="">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M15 5l-7 7 7 7" />
-                    </svg>
-                  </button>
-                  <button type="button" className={styles.next} onClick={() => go(1)} aria-label={labels.next} data-tooltip="">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M9 5l7 7-7 7" />
-                    </svg>
-                  </button>
-                </>
-              )}
+              {arrows(styles.bigArrow)}
             </div>
 
             {captionBlock(`${styles.caption} ${styles.bigCaption}`)}
@@ -343,7 +349,14 @@ export function ProjectGallery({
                     onClick={() => show(i)}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimisation */}
-                    <img src={src} alt="" width={160} height={100} loading="lazy" draggable={false} />
+                    <img
+                      src={src}
+                      alt=""
+                      width={160}
+                      height={100}
+                      loading="lazy"
+                      draggable={false}
+                    />
                   </button>
                 ))}
               </div>
