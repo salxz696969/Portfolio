@@ -25,7 +25,7 @@ import {
   type DeckDesign,
 } from "./deckLayouts";
 import { disposeTree } from "./dispose";
-import { drawIconGrid, softDisc } from "./holoDraw";
+import { drawIconGrid, fillHologram, rainbowStroke, softDisc } from "./holoDraw";
 import { DRUM_HEIGHT, DRUM_RADIUS, HoloDrum } from "./HoloDrum";
 import { clamp } from "./math";
 import { loopOffset } from "./projectRail";
@@ -543,30 +543,28 @@ function drawPanel(canvas: HTMLCanvasElement, group: DeckGroup, index: number, f
   drawIconGrid(c, group.items, { left: 56, top: 140, width: TEX_W - 112, height: TEX_H - 184 }, fonts.sans, glow);
 }
 
-/** A touch screen's glass: a soft sheen across the top and a thin rim (`drawTablet` draws on it). */
+/** A touch screen's glass in the ring finish (`drawTablet` draws on it, then `drawPadRim`). */
 function drawPad(canvas: HTMLCanvasElement) {
   const { accent } = scenePalette();
   const c = canvas.getContext("2d")!;
   const w = canvas.width;
   const h = canvas.height;
   c.clearRect(0, 0, w, h);
+  c.save();
   c.beginPath();
   c.roundRect(6, 6, w - 12, h - 12, 26);
-  const glass = c.createLinearGradient(0, 0, w, h);
-  glass.addColorStop(0, "rgba(14, 58, 110, 0.55)");
-  glass.addColorStop(1, "rgba(3, 22, 52, 0.5)");
-  c.fillStyle = glass;
-  c.fill();
-  c.save();
   c.clip();
-  const sheen = c.createLinearGradient(0, 0, w * 0.6, h);
-  sheen.addColorStop(0, "rgba(255, 255, 255, 0.12)");
-  sheen.addColorStop(0.45, "rgba(255, 255, 255, 0)");
-  c.fillStyle = sheen;
-  c.fillRect(0, 0, w, h);
+  fillHologram(c, w, h, accent);
   c.restore();
+}
+
+/** The screen's rim: the drum's rainbow, left to right. */
+function drawPadRim(canvas: HTMLCanvasElement) {
+  const c = canvas.getContext("2d")!;
+  c.beginPath();
+  c.roundRect(6, 6, canvas.width - 12, canvas.height - 12, 26);
   c.lineWidth = 3;
-  c.strokeStyle = rgba(accent, 0.55);
+  c.strokeStyle = rainbowStroke(c, canvas.width);
   c.stroke();
 }
 
@@ -640,6 +638,7 @@ function drawTablet(canvas: HTMLCanvasElement, shots: readonly Slide[], at: numb
     c.fill();
   }
   c.restore();
+  drawPadRim(canvas);
 }
 
 /** What a tablet shows: screenshots, or panels already drawn on canvases. */

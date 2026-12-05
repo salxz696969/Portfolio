@@ -4,7 +4,9 @@ import {
   BufferGeometry,
   CanvasTexture,
   CircleGeometry,
+  Color,
   CylinderGeometry,
+  Float32BufferAttribute,
   FrontSide,
   Group,
   LineBasicMaterial,
@@ -13,13 +15,15 @@ import {
   MeshBasicMaterial,
   NormalBlending,
   SRGBColorSpace,
+  TorusGeometry,
   Vector3,
   type Texture,
 } from "three";
 import { drumStep, type DrumDesign } from "./deckLayouts";
 import { disposeTree } from "./dispose";
-import { drawIconGrid, softDisc, type StackItem } from "./holoDraw";
+import { drawIconGrid, fillHologram, softDisc, type StackItem } from "./holoDraw";
 import { rgba, scenePalette } from "./palette";
+import { mixHex, RING_FINISH, rainbowAt } from "./ringFinish";
 
 export interface DrumGroup {
   title: string;
@@ -54,6 +58,8 @@ export class HoloDrum {
   private backs: Mesh<CylinderGeometry, MeshBasicMaterial>[] = [];
   private readonly parts = new Group();
   private readonly floor: Mesh<CircleGeometry, MeshBasicMaterial>;
+  /** The inner wall's shading (see `linerTexture`). */
+  private readonly liner = linerTexture();
   private readonly accent: string;
   private readonly glow: number;
   private design: DrumDesign | null = null;
@@ -85,11 +91,11 @@ export class HoloDrum {
       this.flipped.push(mirror);
     });
 
-    // A soft pool of light on the floor under the drum.
+    // A soft pool of light on the floor under the drum, in the rim's first colour.
     this.floor = new Mesh(
       new CircleGeometry(DRUM_RADIUS * 1.35, 64),
       new MeshBasicMaterial({
-        map: softDisc(accent),
+        map: softDisc(RING_FINISH.rainbow[0]),
         transparent: true,
         opacity: 0.35 + 0.3 * glow,
         depthWrite: false,
@@ -152,6 +158,23 @@ export class HoloDrum {
       this.fronts.push(front);
       this.backs.push(back);
       this.parts.add(back, front);
+      // The smooth drum is lined inside in the finish's colour, darker towards
+      // the bottom, so it reads as a hollow ring behind the far side's icons.
+      if (design === "drum") {
+        const lining = new Mesh(
+          geometry,
+          new MeshBasicMaterial({
+            map: this.liner,
+            side: BackSide,
+            transparent: true,
+            opacity: 0.45,
+            depthWrite: false,
+            toneMapped: false,
+          }),
+        );
+        lining.renderOrder = 0;
+        this.parts.add(lining);
+      }
     }
 
     // Rims round the top and bottom edges (none for the floating ring, the floor ring only for the arc).
@@ -173,7 +196,16 @@ export class HoloDrum {
         blending: this.glow > 0.5 ? AdditiveBlending : NormalBlending,
         toneMapped: false,
       });
-    if (design === "drum" || design === "prism") {
+    // The smooth drum: a thin rainbow rim round the top and bottom edges.
+    if (design === "drum") {
+      for (const y of [DRUM_HEIGHT / 2, -DRUM_HEIGHT / 2]) {
+        const rim = new Mesh(rainbowRing(DRUM_RADIUS, RING_FINISH.rimTube), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+        rim.position.y = y;
+        rim.renderOrder = 3;
+        this.parts.add(rim);
+      }
+    }
+    if (design === "prism") {
       for (const y of [DRUM_HEIGHT / 2, -DRUM_HEIGHT / 2]) {
         const rim = new LineLoop(rimPoints(y), rimMaterial(0.75));
         rim.renderOrder = 3;
@@ -199,7 +231,8 @@ export class HoloDrum {
         this.parts.add(edge);
       }
     }
-    this.floor.material.opacity = (design === "halo" ? 0.55 : 0.35) + 0.3 * this.glow;
+    this.floor.material.opacity =
+      design === "drum" ? RING_FINISH.floorLight : (design === "halo" ? 0.55 : 0.35) + 0.3 * this.glow;
     this.redraw();
   }
 
@@ -233,7 +266,42 @@ export class HoloDrum {
   dispose() {
     disposeTree(this.group);
     this.flipped.forEach((texture) => texture.dispose());
+    this.liner.dispose();
   }
+}
+
+/** A thin ring lying flat, each vertex coloured by its angle round the drum. */
+function rainbowRing(radius: number, tube: number) {
+  const geometry = new TorusGeometry(radius, tube, 8, 480);
+  geometry.rotateX(Math.PI / 2);
+  const position = geometry.getAttribute("position");
+  const colors: number[] = [];
+  const color = new Color();
+  for (let k = 0; k < position.count; k++) {
+    // Same angle as the band's segments: x = r sin θ, z = r cos θ.
+    const angle = Math.atan2(position.getX(k), position.getZ(k));
+    color.set(rainbowAt(angle / (Math.PI * 2)));
+    colors.push(color.r, color.g, color.b);
+  }
+  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  return geometry;
+}
+
+/** The inside colour, top to bottom: a touch lighter, then fading to dark. */
+function linerTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 256;
+  const c = canvas.getContext("2d")!;
+  const g = c.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, mixHex(RING_FINISH.inside, "#ffffff", 0.08));
+  g.addColorStop(0.55, mixHex(RING_FINISH.inside, "#000000", 0.35));
+  g.addColorStop(1, mixHex(RING_FINISH.inside, "#000000", 0.7));
+  c.fillStyle = g;
+  c.fillRect(0, 0, 4, 256);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
 }
 
 /**
@@ -269,26 +337,14 @@ function drawSegment(
   c.clearRect(0, 0, w, h);
 
   if (!bare) {
-    // Glass: darker at the bottom, a bright line along the top and bottom
-    // edges, faint scanlines. No side edges on the smooth drum, so the
-    // segments join into one band.
-    const body = c.createLinearGradient(0, 0, 0, h);
-    body.addColorStop(0, "rgba(10, 52, 104, 0.62)");
-    body.addColorStop(0.5, "rgba(4, 30, 68, 0.5)");
-    body.addColorStop(1, "rgba(2, 16, 42, 0.62)");
-    c.fillStyle = body;
-    c.fillRect(0, 0, w, h);
-    const sheen = c.createLinearGradient(0, 0, 0, h * 0.35);
-    sheen.addColorStop(0, rgba(accent, 0.16));
-    sheen.addColorStop(1, rgba(accent, 0));
-    c.fillStyle = sheen;
-    c.fillRect(0, 0, w, h * 0.35);
-    c.fillStyle = rgba(accent, 0.04);
-    for (let y = 8; y < h; y += 6) c.fillRect(0, y, w, 1);
-    c.fillStyle = rgba(accent, 0.55 + 0.3 * glow);
-    c.fillRect(0, 0, w, 4);
-    c.fillRect(0, h - 4, w, 4);
+    // Hologram glass in the ring finish's colour. No side edges on the smooth
+    // drum, so the segments join into one band; its top and bottom edges are
+    // the rainbow rims (the prism keeps drawn ones).
+    fillHologram(c, w, h, accent);
     if (edges) {
+      c.fillStyle = rgba(accent, 0.55 + 0.3 * glow);
+      c.fillRect(0, 0, w, 4);
+      c.fillRect(0, h - 4, w, 4);
       c.fillStyle = rgba(accent, 0.35);
       c.fillRect(0, 0, 3, h);
       c.fillRect(w - 3, 0, 3, h);
@@ -311,7 +367,7 @@ function drawSegment(
   c.fillStyle = accent;
   c.fillText(number, x, 74);
   c.font = `700 ${size + 2}px ${fonts.sans}`;
-  c.fillStyle = "#ffffff";
+  c.fillStyle = RING_FINISH.text;
   if (bare) {
     c.shadowColor = "rgba(0, 6, 20, 0.9)";
     c.shadowBlur = 10;
@@ -322,6 +378,7 @@ function drawSegment(
   drawIconGrid(c, group.items, { left: 60, top: 128, width: w - 120, height: h - 160 }, fonts.sans, glow, {
     maxIcon: 104,
     labelSize: 28,
+    labelColor: RING_FINISH.label,
     labelShadow: bare,
   });
 }

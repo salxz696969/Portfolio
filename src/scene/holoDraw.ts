@@ -2,6 +2,7 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { getIcon } from "@/lib/icons";
 import { rgba } from "./palette";
+import { RING_FINISH, rainbowAt } from "./ringFinish";
 
 export interface StackItem {
   name: string;
@@ -82,6 +83,32 @@ export function drawIconGrid(
     c.fillText(item.name, cx, iconTop + iconSize + labelSize * 1.1);
     c.restore();
   });
+}
+
+/**
+ * Hologram glass in the ring finish's colour over a rectangle: a slightly
+ * stronger top, an accent sheen across the top third and faint scanlines.
+ */
+export function fillHologram(c: CanvasRenderingContext2D, w: number, h: number, accent: string) {
+  const body = c.createLinearGradient(0, 0, 0, h);
+  body.addColorStop(0, rgba(RING_FINISH.surface, 0.62));
+  body.addColorStop(1, rgba(RING_FINISH.surface, 0.5));
+  c.fillStyle = body;
+  c.fillRect(0, 0, w, h);
+  const sheen = c.createLinearGradient(0, 0, 0, h * 0.35);
+  sheen.addColorStop(0, rgba(accent, 0.16));
+  sheen.addColorStop(1, rgba(accent, 0));
+  c.fillStyle = sheen;
+  c.fillRect(0, 0, w, h * 0.35);
+  c.fillStyle = rgba(accent, 0.05);
+  for (let y = 8; y < h; y += 6) c.fillRect(0, y, w, 1);
+}
+
+/** The rainbow rim's colours left to right across `w`, for outlining a flat screen. */
+export function rainbowStroke(c: CanvasRenderingContext2D, w: number) {
+  const g = c.createLinearGradient(0, 0, w, 0);
+  for (let k = 0; k <= 24; k++) g.addColorStop(k / 24, rainbowAt(k / 24));
+  return g;
 }
 
 /** A soft disc in the accent colour that fades out at the edge, for pools of light. */
