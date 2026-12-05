@@ -87,12 +87,14 @@
 
 /* ── Section rail on the left ─────────────────────────────── */
 
-/* --reach is how far every tick stretches on hover, the same for all items:
-   just the width of the longest label ("Projects"). The rail at its widest
-   (32 + reach + 10 + 18 = 116px) stays clear of the content, which starts at
-   --gutter (globals.css); change them together. */
+/* --reach is how far a hovered tick stretches, the same for all items: just
+   the width of the longest label ("Projects"). The current section's reaches
+   a step further. The rail at its widest (32 + 66 + 10 + 18 = 126px) stays
+   clear of the content, which starts at --gutter (globals.css); change them
+   together. */
 .rail {
   --reach: 56px;
+  --reach-current: calc(var(--reach) + 10px);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: fixed;
   left: 32px;
@@ -165,26 +167,29 @@
     transform 0.45s var(--ease);
 }
 
-/* Hover takes the current section's accent, a little dimmer. */
+/* Hovered items take the accent; the current section a brighter tint of it. */
 .rail a:hover,
 .rail a:focus-visible {
-  color: rgb(var(--accent-rgb) / 0.7);
+  color: var(--accent);
 }
 
 .rail a[aria-current] {
-  color: var(--accent);
+  color: color-mix(in srgb, var(--accent) 70%, #fff);
 }
 
 .rail a[aria-current] .tick {
   width: 26px;
 }
 
-/* Hovering or tabbing to an item spells it out, and the current section
-   with it, so the current one is never shorter than the hovered one. */
+/* Hovering or tabbing to an item spells it out, and the current section with
+   it, a step longer, so the current one always stands out. */
 .rail a:hover .tick,
-.rail a:focus-visible .tick,
-.rail:has(a:hover, a:focus-visible) a[aria-current] .tick {
+.rail a:focus-visible .tick {
   width: var(--reach);
+}
+
+.rail:has(a:hover, a:focus-visible) a[aria-current] .tick {
+  width: var(--reach-current);
 }
 
 .rail a:hover .label,
@@ -201,6 +206,10 @@
 @media (min-width: 1600px) {
   .rail .tick {
     width: var(--reach);
+  }
+
+  .rail a[aria-current] .tick {
+    width: var(--reach-current);
   }
 
   .label {
