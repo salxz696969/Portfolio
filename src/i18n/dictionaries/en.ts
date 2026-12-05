@@ -17,7 +17,7 @@ export const en: Dictionary = {
     about: "About",
     stack: "Stack",
     projects: "Projects",
-    experience: "Career",
+    experience: "Experience",
     contact: "Contact",
     home: "Home",
     cv: "View CV",

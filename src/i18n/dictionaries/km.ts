@@ -17,7 +17,7 @@ export const km: Dictionary = {
     about: "អំពីខ្ញុំ",
     stack: "បច្ចេកវិទ្យា",
     projects: "គម្រោង",
-    experience: "អាជីព",
+    experience: "បទពិសោធន៍",
     contact: "ទំនាក់ទំនង",
     home: "ទំព័រដើម",
     cv: "មើល CV",
