@@ -3,7 +3,7 @@ import { siteUrl } from "@/content/profile";
 import { defaultLocale, getDictionary } from "@/i18n";
 
 export const viewport: Viewport = {
-  themeColor: "#040e21",
+  themeColor: "#030a17",
   colorScheme: "dark",
 };
 
