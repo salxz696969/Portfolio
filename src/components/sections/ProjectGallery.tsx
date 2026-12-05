@@ -10,7 +10,7 @@ import {
   type PointerEvent,
   type TransitionEvent,
 } from "react";
-import { ArrowsOut, CaretLeft, CaretRight, X } from "@/components/ui/icons";
+import { ArrowsOutSimple, CaretLeft, CaretRight, X } from "@/components/ui/icons";
 import styles from "./ProjectGallery.module.css";
 
 /** Seconds each screenshot stays up before the inline gallery moves on. */
@@ -270,7 +270,7 @@ export function ProjectGallery({
           aria-label={fill(labels.expand, { name })}
           data-tooltip=""
         >
-          <ArrowsOut weight="bold" />
+          <ArrowsOutSimple weight="bold" />
         </button>
 
         {/* On the picture: previous and next at the sides, a dot per screenshot. */}

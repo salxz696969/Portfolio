@@ -31,7 +31,7 @@ export const ArrowSquareOut = set(P.ArrowSquareOut);
 // Screenshot gallery controls.
 export const CaretLeft = set(P.CaretLeft);
 export const CaretRight = set(P.CaretRight);
-export const ArrowsOut = set(P.ArrowsOut);
+export const ArrowsOutSimple = set(P.ArrowsOutSimple);
 export const X = set(P.X);
 // Stack tags without a published logo.
 export const Sparkle = set(P.Sparkle);
