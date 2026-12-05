@@ -12,6 +12,15 @@
   padding-inline: var(--gutter);
 }
 
+/* With the section rail showing, the bar spans the screen edge to edge: the
+   name starts on the rail's line (.rail's left) and the buttons end as far
+   from the right edge. */
+@media (min-width: 901px) {
+  .bar {
+    padding-inline: 32px;
+  }
+}
+
 /* Once scrolled, the page background fades in behind the bar and fades out
    below it, so there is no edge: the content just dims as it passes under. */
 .bar::before {
