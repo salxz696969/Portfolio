@@ -91,7 +91,7 @@ export const projects: Project[] = [
     id: "anki",
     year: "2025",
     tags: ["Next.js", "TypeScript", "MongoDB", "Redis", "Firebase Auth"],
-    images: shots("anki", 4),
+    images: shots("anki", 3),
     // The deployed site is offline, so no live link.
     code: "https://github.com/salxz696969/anki-clone",
   },

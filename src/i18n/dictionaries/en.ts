@@ -377,10 +377,6 @@ export const en: Dictionary = {
             title: "The answer",
             text: "It shows the reading, the meaning and an example sentence.",
           },
-          {
-            title: "On a phone",
-            text: "Cards and ratings work the same on a phone.",
-          },
         ],
       },
     },
