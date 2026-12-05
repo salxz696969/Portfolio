@@ -20,15 +20,6 @@ export function Stack({ dict }: { dict: Dictionary }) {
           <p className={styles.hint}>{dict.stack.hint}</p>
         </div>
 
-        <ol className={styles.steps} aria-hidden="true">
-          {stack.map((group, i) => (
-            <li key={group.id} data-tour-step>
-              <span>{String(i + 1).padStart(2, "0")}</span>
-              {dict.stack.groups[group.id]}
-            </li>
-          ))}
-        </ol>
-
         <div className={styles.ringAnchor} data-tour-anchor="ring" aria-hidden="true" />
 
         <div className={`container ${styles.list}`}>

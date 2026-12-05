@@ -38,15 +38,12 @@
   letter-spacing: var(--tracking-tight);
 }
 
-.cta {
+.actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  align-items: center;
+  gap: 12px;
   margin-top: 34px;
-}
-
-.quick {
-  margin-top: 30px;
 }
 
 .anchor {

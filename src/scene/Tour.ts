@@ -224,7 +224,6 @@ export class Tour {
     experience: HTMLElement;
     contact: HTMLElement;
     anchors: Record<"hero" | "about" | "contact" | "ring" | "rail", HTMLElement>;
-    steps: HTMLElement[];
     projectItems: HTMLElement[];
     projectShots: HTMLElement[];
     ticks: HTMLElement[];
@@ -389,7 +388,6 @@ export class Tour {
         ring: required('[data-tour-anchor="ring"]'),
         rail: required('[data-tour-anchor="rail"]'),
       },
-      steps: [...document.querySelectorAll<HTMLElement>("[data-tour-step]")],
       projectItems: [...document.querySelectorAll<HTMLElement>("[data-tour-project]")],
       projectShots: [...document.querySelectorAll<HTMLElement>("[data-tour-shot]")],
       ticks: [...document.querySelectorAll<HTMLElement>("[data-tour-tick]")],
@@ -435,7 +433,7 @@ export class Tour {
     this.robot.root.add(this.tablet.group);
     document.addEventListener(GALLERY_STEP, this.onGalleryStep);
     this.viewerWatch = new MutationObserver(this.onViewer);
-    this.viewerWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-gallery-open"] });
+    this.viewerWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-gallery-open", "data-modal-open"] });
     this.world.position.y = ROAD_Y;
     this.world.add(this.road.group, this.car.group);
     this.stage.scene.add(this.world);
@@ -532,7 +530,7 @@ export class Tour {
       this.dom.space,
     ];
     for (const element of styled) element.removeAttribute("style");
-    for (const element of [...this.dom.steps, ...this.dom.progress, ...this.dom.projectItems]) {
+    for (const element of [...this.dom.progress, ...this.dom.projectItems]) {
       element.removeAttribute("data-active");
     }
     for (const tick of this.dom.ticks) tick.removeAttribute("data-done");
@@ -847,9 +845,6 @@ export class Tour {
     const byHeight = (rect.height * unitsPerPx) / fit.height;
     group.scale.setScalar(Math.max(0.2, Math.min(byWidth, byHeight)));
     group.updateMatrix();
-
-    const active = Math.round(this.deckPos);
-    this.dom.steps.forEach((step, i) => step.toggleAttribute("data-active", i === active));
   }
 
   /**
@@ -941,15 +936,17 @@ export class Tour {
   /**
    * The full-size viewer opened or closed. It is a modal dialog, which the
    * browser draws above the whole page, so the top canvas moves into it and
-   * the robot hovers over the screenshot; on closing it goes back.
+   * the robot hovers over the screenshot; on closing it goes back. The site's
+   * other pop-ups (CV, profile previews, quick message) only stop the scroll.
    */
   private readonly onViewer = () => {
-    const open = document.documentElement.hasAttribute("data-gallery-open");
+    const root = document.documentElement;
+    const open = root.hasAttribute("data-gallery-open");
     const dialog = open ? document.querySelector<HTMLDialogElement>("dialog[open]") : null;
     this.viewer = dialog?.querySelector<HTMLElement>("[data-tour-viewer]") ?? null;
     this.stage.mountTop(this.viewer ? dialog : null);
     // The page behind the viewer doesn't scroll (CSS stops the native scroll, this the smooth one).
-    if (open) this.lenis?.stop();
+    if (open || root.hasAttribute("data-modal-open")) this.lenis?.stop();
     else this.lenis?.start();
   };
 

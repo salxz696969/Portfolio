@@ -29,6 +29,11 @@ export const profile = {
 
 export type SocialId = "github" | "linkedin" | "email" | "phone";
 
+/** Profiles that open in the site's own preview panel before leaving the page. */
+export type PreviewId = Extract<SocialId, "github" | "linkedin">;
+
+export const isPreviewId = (id: SocialId): id is PreviewId => id === "github" || id === "linkedin";
+
 export interface SocialLink {
   id: SocialId;
   icon: string;

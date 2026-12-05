@@ -3,12 +3,19 @@
 import { useEffect, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { useOpenOverlay } from "@/components/overlays/Overlays";
+import { FileIcon } from "@/components/overlays/glyphs";
 import styles from "./Nav.module.css";
 
 const SECTIONS = ["about", "stack", "projects", "experience", "contact"] as const;
 
+/**
+ * The top bar (name on the left; language and CV on the right) and the
+ * section links, which run down the left edge.
+ */
 export function Nav({ dict }: { dict: Dictionary }) {
   const { locale, setLocale } = useLocale();
+  const openOverlay = useOpenOverlay();
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<string | null>(null);
 
@@ -40,32 +47,45 @@ export function Nav({ dict }: { dict: Dictionary }) {
   const other = locale === "en" ? "km" : "en";
 
   return (
-    <header className={styles.nav} data-scrolled={scrolled || undefined} data-tour-nav>
-      <nav className={styles.links} aria-label={dict.nav.sections}>
-        <ul>
-          {SECTIONS.map((id) => (
+    <>
+      <header className={styles.bar} data-scrolled={scrolled || undefined} data-tour-nav>
+        <a className={styles.brand} href="#home" aria-label={dict.person.name}>
+          <span className={styles.prompt}>~/</span>sao-visal<span className={styles.cursor}>_</span>
+        </a>
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={styles.lang}
+            lang={other}
+            aria-label={dict.nav.switchAria}
+            onClick={() => setLocale(other)}
+          >
+            {dict.nav.switchLabel}
+          </button>
+          <button
+            type="button"
+            className="btn btn-small btn-ghost"
+            aria-haspopup="dialog"
+            onClick={() => openOverlay("cv")}
+          >
+            <FileIcon />
+            {dict.nav.cv}
+          </button>
+        </div>
+      </header>
+
+      <nav className={styles.rail} aria-label={dict.nav.sections}>
+        <ol>
+          {SECTIONS.map((id, i) => (
             <li key={id}>
               <a href={`#${id}`} aria-current={active === id ? "true" : undefined}>
-                {dict.nav[id]}
+                <span className={styles.num}>{String(i + 1).padStart(2, "0")}</span>
+                <span className={styles.label}>{dict.nav[id]}</span>
               </a>
             </li>
           ))}
-        </ul>
+        </ol>
       </nav>
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.lang}
-          lang={other}
-          aria-label={dict.nav.switchAria}
-          onClick={() => setLocale(other)}
-        >
-          {dict.nav.switchLabel}
-        </button>
-        <a className="btn btn-small btn-primary" href="#contact">
-          {dict.nav.cta}
-        </a>
-      </div>
-    </header>
+    </>
   );
 }

@@ -46,7 +46,8 @@ export interface Dictionary {
     projects: string;
     experience: string;
     contact: string;
-    cta: string;
+    /** The header button that opens the CV viewer. */
+    cv: string;
     /** Name of the other language, written in that language. */
     switchLabel: string;
     switchAria: string;
@@ -55,9 +56,43 @@ export interface Dictionary {
   hero: {
     titleBefore: string;
     titleAfter: string;
+    /** Opens the quick message panel. */
     contact: string;
-    cv: string;
     scroll: string;
+  };
+  /** Shared labels of the pop-up panels (CV, profile previews, quick message). */
+  overlay: {
+    close: string;
+  };
+  cv: {
+    title: string;
+    download: string;
+    open: string;
+    /** Shown instead of the PDF where the browser can't show one inline (most phones). */
+    unsupported: string;
+  };
+  preview: {
+    /** `{site}` is GitHub or LinkedIn. */
+    open: string;
+    loading: string;
+    /** Shown when GitHub's profile data can't be loaded. */
+    failed: string;
+    repos: string;
+    followers: string;
+    following: string;
+    recentRepos: string;
+    noDescription: string;
+    about: string;
+    experience: string;
+    education: string;
+  };
+  quickContact: {
+    title: string;
+    text: string;
+    /** Above the direct email / phone links. */
+    direct: string;
+    copy: string;
+    copied: string;
   };
   about: {
     title: string;

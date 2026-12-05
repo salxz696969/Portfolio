@@ -61,8 +61,9 @@ html[data-robot-drag] {
   user-select: none;
 }
 
-/* While a screenshot is open full size, the page behind it stays put. */
-html[data-gallery-open] {
+/* While a screenshot or a pop-up panel is open, the page behind it stays put. */
+html[data-gallery-open],
+html[data-modal-open] {
   overflow: hidden;
 }
 
@@ -155,7 +156,7 @@ dd {
 
 /* A saved Khmer choice is applied right after hydration; hide the English
    text until then (the robot keeps flying). See Document.tsx. */
-html[data-locale-pending] :is(header, main, footer, aside) {
+html[data-locale-pending] :is(header, nav, main, footer, aside) {
   visibility: hidden;
 }
 
@@ -264,6 +265,13 @@ html[data-locale-pending] :is(header, main, footer, aside) {
   from {
     opacity: 0;
     transform: translateY(18px);
+  }
+}
+
+/* Room on the left for the section rail (Nav.module.css), shown above 900px. */
+@media (min-width: 901px) {
+  :root {
+    --gutter: 100px;
   }
 }
 

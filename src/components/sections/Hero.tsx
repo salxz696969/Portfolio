@@ -1,10 +1,17 @@
-import { profile } from "@/content/profile";
+"use client";
+
+import { profile, type SocialId } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
+import { useOpenOverlay } from "@/components/overlays/Overlays";
 import { SocialLinks } from "@/components/social/SocialLinks";
 import { reveal } from "@/components/ui/reveal";
 import styles from "./Hero.module.css";
 
+/** The first screen keeps to two profiles; the rest are in the contact panel and section. */
+const HERO_LINKS: readonly SocialId[] = ["github", "linkedin"];
+
 export function Hero({ dict }: { dict: Dictionary }) {
+  const openOverlay = useOpenOverlay();
   return (
     <section id="home" className={styles.hero} aria-labelledby="hero-title">
       <div className={`container ${styles.grid}`}>
@@ -17,16 +24,16 @@ export function Hero({ dict }: { dict: Dictionary }) {
             </span>
             <span className={styles.role}>{dict.person.role}</span>
           </h1>
-          <div className={styles.cta} {...reveal(1)}>
-            <a className="btn btn-primary" href="#contact">
+          <div className={styles.actions} {...reveal(1)}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              aria-haspopup="dialog"
+              onClick={() => openOverlay("contact")}
+            >
               {dict.hero.contact}
-            </a>
-            <a className="btn btn-ghost" href={profile.cvPath} download>
-              {dict.hero.cv}
-            </a>
-          </div>
-          <div {...reveal(2)}>
-            <SocialLinks dict={dict} variant="chips" className={styles.quick} />
+            </button>
+            <SocialLinks dict={dict} variant="chips" only={HERO_LINKS} />
           </div>
         </div>
 

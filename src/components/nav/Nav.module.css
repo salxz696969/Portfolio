@@ -1,10 +1,13 @@
-.nav {
+/* ── Top bar ──────────────────────────────────────────────── */
+
+.bar {
   position: fixed;
   inset: 0 0 auto;
   z-index: var(--z-nav);
   display: flex;
   align-items: center;
-  gap: 32px;
+  justify-content: space-between;
+  gap: 24px;
   height: var(--nav-h);
   padding-inline: var(--gutter);
   border-bottom: 1px solid transparent;
@@ -13,43 +16,33 @@
     border-color 0.3s ease;
 }
 
-.nav[data-scrolled] {
+.bar[data-scrolled] {
   background: rgba(0, 10, 31, 0.74);
   border-bottom-color: var(--line);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
-.links {
-  margin-left: auto;
+.brand {
+  font-family: var(--font-mono), monospace;
+  font-size: 1.15rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-.links ul {
-  display: flex;
-  gap: 6px;
-  padding: 0;
-  list-style: none;
-}
-
-.links a {
-  display: block;
-  padding: 8px 14px;
-  border-radius: 10px;
-  color: var(--muted);
-  font-size: 0.92rem;
-  transition:
-    color 0.2s ease,
-    background-color 0.2s ease;
-}
-
-.links a:hover {
-  color: var(--text);
-  background: rgb(var(--accent-rgb) / 0.08);
-}
-
-.links a[aria-current] {
+.prompt,
+.cursor {
   color: var(--accent);
-  background: rgb(var(--accent-rgb) / 0.08);
+}
+
+.cursor {
+  animation: blink 1.1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
 }
 
 .actions {
@@ -81,11 +74,112 @@
   border-color: var(--line-strong);
 }
 
+/* ── Section rail on the left ─────────────────────────────── */
+
+.rail {
+  position: fixed;
+  left: 18px;
+  top: 50%;
+  z-index: var(--z-nav);
+  transform: translateY(-50%);
+}
+
+.rail ol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  list-style: none;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.rail a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 6px;
+  border-radius: 9px;
+  color: var(--muted-2);
+  transition: color 0.2s ease;
+}
+
+/* A tick that grows for the current section. */
+.rail a::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 1px;
+  background: currentColor;
+  transition:
+    width 0.25s ease,
+    background-color 0.2s ease;
+}
+
+.num {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+}
+
+.label {
+  max-width: 0;
+  overflow: hidden;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    max-width 0.3s ease,
+    opacity 0.2s ease;
+}
+
+.rail a:hover,
+.rail a:focus-visible {
+  color: var(--text);
+}
+
+.rail a[aria-current] {
+  color: var(--accent);
+}
+
+.rail a[aria-current]::before {
+  width: 26px;
+}
+
+/* Hovering or tabbing into the rail spells the sections out. */
+.rail:hover ol,
+.rail:focus-within ol {
+  border-color: var(--line);
+  background: rgb(4 14 33 / 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.rail:hover .label,
+.rail:focus-within .label {
+  max-width: 12em;
+  opacity: 1;
+}
+
+/* Wide screens have room beside the content to show them all the time. */
+@media (min-width: 1600px) {
+  .label {
+    max-width: 12em;
+    opacity: 1;
+  }
+}
+
 @media (max-width: 900px) {
-  .links {
+  .rail {
     display: none;
   }
-  .actions {
-    margin-left: auto;
+}
+
+@media (max-width: 420px) {
+  .brand {
+    font-size: 1rem;
   }
 }

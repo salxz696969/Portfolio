@@ -11,6 +11,7 @@ import { Contact } from "@/components/sections/Contact";
 import { Experience } from "@/components/sections/Experience";
 import { Footer } from "@/components/sections/Footer";
 import { Hero } from "@/components/sections/Hero";
+import { OverlayProvider } from "@/components/overlays/Overlays";
 import { Projects } from "@/components/sections/Projects";
 import { Stack } from "@/components/sections/Stack";
 import { SocialDock } from "@/components/social/SocialDock";
@@ -28,7 +29,7 @@ export function Portfolio() {
   );
 
   return (
-    <>
+    <OverlayProvider dict={dict}>
       <a className="skip-link" href="#about">
         {dict.nav.skip}
       </a>
@@ -50,6 +51,6 @@ export function Portfolio() {
         <Contact dict={dict} />
       </main>
       <Footer dict={dict} />
-    </>
+    </OverlayProvider>
   );
 }

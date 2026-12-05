@@ -16,7 +16,6 @@
   font-size: 0.82rem;
 }
 
-.steps,
 .ringAnchor {
   display: none;
 }
@@ -78,44 +77,6 @@
   padding-top: calc(var(--nav-h) + 22px);
 }
 
-:global(html[data-tour="on"]) .steps {
-  position: absolute;
-  left: var(--gutter);
-  top: 50%;
-  display: grid;
-  gap: 4px;
-  padding: 0;
-  list-style: none;
-  transform: translateY(-38%);
-  font-family: var(--mono);
-  font-size: 0.82rem;
-}
-
-.steps li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 0;
-  color: var(--muted-2);
-  transition: color 0.3s ease;
-}
-
-.steps li::before {
-  content: "";
-  width: 18px;
-  height: 1px;
-  background: currentColor;
-  transition: width 0.3s ease;
-}
-
-.steps li[data-active] {
-  color: var(--accent);
-}
-
-.steps li[data-active]::before {
-  width: 34px;
-}
-
 :global(html[data-tour="on"]) .ringAnchor {
   position: absolute;
   left: 55%;
@@ -137,22 +98,6 @@
 }
 
 @media (max-width: 900px) {
-  :global(html[data-tour="on"]) .steps {
-    left: 50%;
-    top: calc(var(--nav-h) + 118px);
-    display: flex;
-    transform: translateX(-50%);
-    font-size: 0.75rem;
-  }
-
-  .steps li {
-    display: none;
-  }
-
-  .steps li[data-active] {
-    display: flex;
-  }
-
   :global(html[data-tour="on"]) .ringAnchor {
     left: 50%;
     top: 60%;

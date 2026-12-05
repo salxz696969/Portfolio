@@ -2,13 +2,13 @@ import type { Dictionary } from "../types";
 
 export const en: Dictionary = {
   meta: {
-    title: "Sao Visal · Full-Stack Developer",
+    title: "Sao Visal · Software Engineer",
     description:
-      "Sao Visal is a Full-Stack Developer and AI Developer Intern in Phnom Penh, Cambodia. Take a robot-guided tour of who I am, my tech stack, my projects and my experience.",
+      "Sao Visal is a Software Engineer and AI Developer Intern in Phnom Penh, Cambodia. Take a robot-guided tour of who I am, my tech stack, my projects and my experience.",
   },
   person: {
     name: "Sao Visal",
-    role: "Full-Stack Developer",
+    role: "Software Engineer",
     location: "Phnom Penh, Cambodia",
   },
   nav: {
@@ -19,7 +19,7 @@ export const en: Dictionary = {
     projects: "Projects",
     experience: "Experience",
     contact: "Contact",
-    cta: "Let's talk",
+    cv: "View CV",
     switchLabel: "ខ្មែរ",
     switchAria: "Switch to Khmer",
   },
@@ -34,13 +34,41 @@ export const en: Dictionary = {
     titleBefore: "Hi, I'm",
     titleAfter: ".",
     contact: "Contact me",
-    cv: "Download CV",
     scroll: "scroll, I'll show you around",
+  },
+  overlay: {
+    close: "Close",
+  },
+  cv: {
+    title: "Curriculum vitae",
+    download: "Download CV",
+    open: "Open in a new tab",
+    unsupported: "Your browser can't show the PDF here. Open it or download it instead.",
+  },
+  preview: {
+    open: "View on {site}",
+    loading: "Loading profile…",
+    failed: "Couldn't load the live profile right now. You can still open it on GitHub.",
+    repos: "repositories",
+    followers: "followers",
+    following: "following",
+    recentRepos: "Recently updated",
+    noDescription: "No description",
+    about: "About",
+    experience: "Experience",
+    education: "Education",
+  },
+  quickContact: {
+    title: "Send me a message",
+    text: "Write a few lines and it lands straight in my inbox. I usually reply within a day.",
+    direct: "Or reach me directly",
+    copy: "Copy",
+    copied: "Copied",
   },
   about: {
     title: "Who I am",
     paragraphs: [
-      "I'm a Full-Stack Developer with hands-on experience in web development and AI applications through internships and team projects. I enjoy solving real-world problems, learning new technologies and building practical software.",    ],
+      "I'm a Software Engineer with hands-on experience in web development and AI applications through internships and team projects. I enjoy solving real-world problems, learning new technologies and building practical software.",    ],
     facts: [
       { label: "Currently", value: "AI Developer Intern @ CamCyber" },
       { label: "Studying", value: "Computer Science (SE) @ CADT" },
