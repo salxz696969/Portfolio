@@ -1,0 +1,39 @@
+/* A segmented control pinned to the bottom of the screen, above the robot. */
+.picker {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--fill);
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.7);
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.picker span {
+  padding: 0 10px 0 8px;
+  color: var(--muted);
+}
+
+.picker button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.picker button[aria-checked="true"] {
+  background: var(--button);
+  color: #fff;
+}
