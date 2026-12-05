@@ -3,11 +3,11 @@ import type { Dictionary } from "@/i18n";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { ProjectGallery } from "./ProjectGallery";
 import styles from "./Projects.module.css";
-
 /**
  * Projects: a long line down the middle with the projects on alternate sides,
- * scrolling past like the rest of the page. Each project has a station on the
- * line (its tick carries the number and year the CSS labels it with). With the 3D tour on, the robot
+ * scrolling past like the rest of the page. Each project has a large outlined
+ * number at its top and a station on the line (its tick carries the folder
+ * name for the CSS's `cd` label). With the 3D tour on, the robot
  * stays mid-screen beside the line, on the side of the screenshot in front of
  * it, swiping a tablet as the gallery moves on. Without it, the projects are
  * a plain list.
@@ -32,11 +32,13 @@ export function Projects({ dict }: { dict: Dictionary }) {
             const entry = copy.entries[project.id];
             return (
               <li key={project.id} className={styles.project} data-tour-project data-side={i % 2 === 0 ? "left" : "right"}>
+                <span className={styles.chapter} aria-hidden="true">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
                 <span
                   className={styles.tick}
                   data-tour-tick
-                  data-n={String(i + 1).padStart(2, "0")}
-                  data-year={project.year}
+                  data-dir={project.folder}
                   aria-hidden="true"
                 />
                 <figure className={styles.shot} data-tour-shot>

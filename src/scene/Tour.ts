@@ -1226,7 +1226,9 @@ export class Tour {
             ? 1 - smoothstep(0, 0.2, t)
             : 0;
     const railHands = onRail > onDeck;
-    robot.console = Math.max(atConsole ? onDeck : 0, onRail);
+    // From the tech stack to the projects it carries the same tablet over.
+    const carrying = atConsole && index === 3 ? 1 : 0;
+    robot.console = Math.max(atConsole ? onDeck : 0, onRail, carrying);
     robot.swipe = railHands ? this.railFinger : this.fingerX;
     robot.swipeUp = railHands ? this.railRise : 0;
     robot.touch = (railHands ? this.railTouch : this.fingerTouch) * robot.console;
@@ -1235,7 +1237,7 @@ export class Tour {
     const deckTablet = atConsole ? onDeck : 0;
     if (railHands) this.tablet.show(this.galleryShots, this.tabletAt, this.tabletRise);
     else this.tablet.show(this.deck.slides, this.deckPos);
-    this.tablet.update(railHands ? this.railTouch : this.fingerTouch, Math.max(deckTablet, onRail));
+    this.tablet.update(railHands ? this.railTouch : this.fingerTouch, Math.max(deckTablet, onRail, carrying));
     robot.present = Math.max(
       index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0,
       atConsole ? 0 : (1 - 0.45 * swipe) * onDeck,

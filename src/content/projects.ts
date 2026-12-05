@@ -16,6 +16,8 @@ export type ProjectId =
 
 export interface Project {
   id: ProjectId;
+  /** Its folder in the line's `cd` label: short, so the label fits beside the line. */
+  folder: string;
   year: string;
   tags: string[];
   /** Screenshots in `public/`, 16:10, the cover first. */
@@ -33,12 +35,14 @@ const shots = (id: ProjectId, count: number) => [
 export const projects: Project[] = [
   {
     id: "duke",
+    folder: "duke-ai",
     year: "2026",
     tags: ["Angular", "FastAPI", "MCP", "gRPC", "LLMs"],
     images: shots("duke", 6),
   },
   {
     id: "nakatani",
+    folder: "nakatani",
     year: "2026",
     tags: ["React Admin", "MUI", "NestJS", "Prisma", "MySQL"],
     // Only the cover: it is a client's app.
@@ -46,6 +50,7 @@ export const projects: Project[] = [
   },
   {
     id: "tui",
+    folder: "portfolio-tui",
     year: "2026",
     tags: ["React", "Ink", "TypeScript", "ttyd", "Docker"],
     images: shots("tui", 4),
@@ -54,6 +59,7 @@ export const projects: Project[] = [
   },
   {
     id: "komplex",
+    folder: "komplex",
     year: "2025",
     tags: ["Next.js", "TypeScript", "Three.js", "MeiliSearch"],
     images: shots("komplex", 7),
@@ -61,6 +67,7 @@ export const projects: Project[] = [
   },
   {
     id: "food",
+    folder: "food-eta",
     year: "2026",
     tags: ["Next.js", "FastAPI", "XGBoost", "MapLibre"],
     images: shots("food", 6),
@@ -68,6 +75,7 @@ export const projects: Project[] = [
   },
   {
     id: "epl",
+    folder: "epl-predictor",
     year: "2026",
     tags: ["Python", "pandas", "scikit-learn", "XGBoost", "Gradio"],
     images: shots("epl", 3),
@@ -75,6 +83,7 @@ export const projects: Project[] = [
   },
   {
     id: "daklouk",
+    folder: "dak-louk",
     year: "2026",
     tags: ["Flutter", "Dart", "SQLite"],
     images: shots("daklouk", 2),
@@ -82,6 +91,7 @@ export const projects: Project[] = [
   },
   {
     id: "applyjob",
+    folder: "apply-job",
     year: "2026",
     tags: ["Python", "uv", "UI Automation", "JSON"],
     images: shots("applyjob", 4),
@@ -89,6 +99,7 @@ export const projects: Project[] = [
   },
   {
     id: "anki",
+    folder: "anki-clone",
     year: "2025",
     tags: ["Next.js", "TypeScript", "MongoDB", "Redis", "Firebase Auth"],
     images: shots("anki", 3),

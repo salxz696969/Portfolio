@@ -4,16 +4,13 @@ import {
   CanvasTexture,
   CircleGeometry,
   DoubleSide,
-  ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   NormalBlending,
   type Object3D,
   PlaneGeometry,
-  Shape,
   SRGBColorSpace,
   Vector3,
 } from "three";
@@ -421,23 +418,16 @@ export class HoloDeck {
     canvas.height = 316;
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
+    // See-through hologram glass: the page sees the picture from behind.
     const glassMaterial = new MeshBasicMaterial({
       map: texture,
       transparent: true,
       depthWrite: false,
+      side: DoubleSide,
       toneMapped: false,
     });
     const glass = new Mesh(this.pad.geometry, glassMaterial);
-    // The page sees the tablet's back: a solid shell just behind the glass.
-    const backMaterial = new MeshStandardMaterial({
-      color: 0x2b3444,
-      metalness: 0.55,
-      roughness: 0.38,
-      transparent: true,
-    });
-    const back = new Mesh(tabletShell(PAD_W - 0.02, PAD_H - 0.02, 0.04, TABLET_DEPTH), backMaterial);
-    back.position.z = -TABLET_DEPTH - 0.004;
-    group.add(back, glass);
+    group.add(glass);
     group.visible = false;
 
     let drawnShots: readonly Slide[] | null = null;
@@ -467,14 +457,10 @@ export class HoloDeck {
       update(touch, shown) {
         group.visible = shown > 0.01;
         glassMaterial.opacity = (0.82 + 0.18 * touch) * shown;
-        backMaterial.opacity = shown;
-        backMaterial.depthWrite = shown > 0.99;
       },
       dispose() {
         texture.dispose();
         glassMaterial.dispose();
-        backMaterial.dispose();
-        back.geometry.dispose();
       },
     };
   }
@@ -580,26 +566,6 @@ function drawPad(canvas: HTMLCanvasElement) {
   c.clip();
   fillHologram(c, w, h, accent);
   c.restore();
-}
-
-/** Thickness of the hand-held tablet's shell, in pad units. */
-const TABLET_DEPTH = 0.024;
-
-/** A flat slab with rounded corners (`w` × `h`, corner `r`), `depth` thick from z = 0 to z = depth. */
-function tabletShell(w: number, h: number, r: number, depth: number) {
-  const shape = new Shape();
-  const x = -w / 2;
-  const y = -h / 2;
-  shape.moveTo(x + r, y);
-  shape.lineTo(x + w - r, y);
-  shape.quadraticCurveTo(x + w, y, x + w, y + r);
-  shape.lineTo(x + w, y + h - r);
-  shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  shape.lineTo(x + r, y + h);
-  shape.quadraticCurveTo(x, y + h, x, y + h - r);
-  shape.lineTo(x, y + r);
-  shape.quadraticCurveTo(x, y, x + r, y);
-  return new ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 6 });
 }
 
 /** The screen's rim: the drum's rainbow, left to right. */
