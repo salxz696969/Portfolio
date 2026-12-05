@@ -118,7 +118,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
             aria-label={dict.nav.cv}
             onClick={() => openOverlay("cv")}
           >
-            <DocFillIcon size={14} />
+            <DocFillIcon inline />
             <span className={styles.cvLabel}>
               <StableLabel dict={dict} pick={(d) => d.nav.cv} />
             </span>

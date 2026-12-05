@@ -77,7 +77,7 @@ export function CvViewer({ dict }: { dict: Dictionary }) {
           <FileIcon size={48} />
           <p>{t.unsupported}</p>
           <a className="btn btn-ghost" href={profile.cvPath} target="_blank" rel="noopener">
-            <ExternalIcon size={16} />
+            <ExternalIcon inline />
             {t.open}
           </a>
         </div>

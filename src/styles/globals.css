@@ -248,6 +248,16 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 .btn svg {
   flex: none;
 }
+/* An icon beside a label (`inline` on Icon and the glyphs): its viewBox is cut
+   to the drawn shape, so 0.75em is exactly the height of Be Vietnam Pro's
+   capitals. Centred, it would sit 0.043em below them; the nudge puts its
+   bottom on the text's baseline. */
+.btn-glyph {
+  width: auto;
+  height: 0.75em;
+  overflow: visible;
+  transform: translateY(-0.043em);
+}
 
 .btn-primary {
   background: var(--button);

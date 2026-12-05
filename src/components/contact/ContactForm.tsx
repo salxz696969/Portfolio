@@ -133,7 +133,7 @@ export function ContactForm({
       />
       <div className={styles.actions}>
         <button className="btn btn-primary" type="submit" disabled={status === "sending"}>
-          {panel && <SendFillIcon size={15} />}
+          {panel && <SendFillIcon inline />}
           {status === "sending" ? (
             <StableLabel dict={dict} pick={(d) => d.contact.sending} extra={[(d) => d.contact.send]} />
           ) : (

@@ -33,7 +33,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
               aria-haspopup="dialog"
               onClick={() => openOverlay("contact")}
             >
-              <MessageFillIcon size={16} />
+              <MessageFillIcon inline />
               <StableLabel dict={dict} pick={(d) => d.hero.contact} />
             </button>
             <SocialLinks dict={dict} variant="buttons" only={HERO_LINKS} />

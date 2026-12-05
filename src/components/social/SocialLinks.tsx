@@ -47,7 +47,7 @@ export function SocialLinks({ dict, variant, only, className }: SocialLinksProps
               {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               {...(panel ? { onClick: panelClick(panel), "aria-haspopup": "dialog" as const } : {})}
             >
-              <Icon name={link.icon} size={variant === "icons" ? 20 : variant === "buttons" ? 16 : 17} />
+              <Icon name={link.icon} size={variant === "icons" ? 20 : 17} inline={variant === "buttons"} />
               {variant !== "icons" && <span>{dict.social[link.id]}</span>}
             </a>
           </li>
