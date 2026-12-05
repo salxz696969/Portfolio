@@ -24,11 +24,11 @@ export function QuickContact({ dict }: { dict: Dictionary }) {
 
       <div className={styles.direct}>
         <a className="btn btn-ghost" href={`mailto:${profile.email}`}>
-          <Icon name="mail" size={18} />
+          <Icon name="mail" size={16} />
           {dict.social.email}
         </a>
         <a className="btn btn-ghost" href={profile.phoneHref}>
-          <Icon name="phone" size={17} />
+          <Icon name="phone" size={15} />
           {t.call}
         </a>
       </div>

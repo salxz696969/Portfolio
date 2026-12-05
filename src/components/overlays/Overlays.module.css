@@ -181,7 +181,7 @@
   bottom: 20px;
   z-index: 1;
   overflow: hidden;
-  width: 50px;
+  width: 44px;
   padding: 0;
 }
 
@@ -283,9 +283,7 @@
 }
 
 .direct :global(.btn) {
-  height: 46px;
   color: var(--accent);
-  font-size: 1rem;
 }
 
 @media (max-width: 640px) {

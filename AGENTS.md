@@ -25,7 +25,7 @@ Never run `pnpm build` on the laptop (full frontend builds freeze it). CI builds
 
 ## Stack
 
-Next.js 16 App Router, static export (`output: "export"`), TypeScript (strict), CSS Modules, three.js, GSAP ScrollTrigger, Lenis. Fonts via `next/font`: Be Vietnam Pro + DM Mono, Kantumruy Pro for Khmer. Design tokens (deep navy `#030a17`, azure `#52c2ff`, no neon glow) are in `src/styles/globals.css` and match the default "azure" palette in `src/scene/palette.ts`; change both together. The robot-screen look is for the robot only: buttons, fields, pop-ups and the EN | ខ្មែរ switch (an iOS segmented control) follow plain iOS before its glass redesign: flat fills (`--button` deep azure with white text, never dark text; `--fill` gray), plain 12px corners, 50px buttons (34px small).
+Next.js 16 App Router, static export (`output: "export"`), TypeScript (strict), CSS Modules, three.js, GSAP ScrollTrigger, Lenis. Fonts via `next/font`: Be Vietnam Pro + DM Mono, Kantumruy Pro for Khmer. Design tokens (deep navy `#030a17`, azure `#52c2ff`, no neon glow) are in `src/styles/globals.css` and match the default "azure" palette in `src/scene/palette.ts`; change both together. The robot-screen look is for the robot only: buttons, fields, pop-ups and the EN | ខ្មែរ switch (an iOS segmented control) follow plain iOS before its glass redesign: flat fills (`--button` deep azure with white text, never dark text; `--fill` gray), plain 12px corners, iPhone's regular size: 44px buttons with 15px medium text (small: 32px, 13px). The site font is wide, so bigger or bolder button text looks crowded.
 
 ## Layout
 

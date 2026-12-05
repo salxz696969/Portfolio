@@ -129,7 +129,7 @@
 /* Phones: the CV button keeps only its icon. */
 @media (max-width: 520px) {
   .cv {
-    width: 34px;
+    width: 32px;
     padding: 0;
   }
   .cvLabel {

@@ -213,20 +213,22 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 
 /* ── Buttons ────────────────────────────────────────────── */
 
-/* iOS buttons from before the glass redesign: flat fills, 50px tall (small:
-   34px), plain 12px corners, dimmed while pressed. */
+/* iOS buttons from before the glass redesign, at iPhone's regular size: flat
+   fills, 44px tall with 15px medium text (small: 32px, 13px), plain 12px
+   corners, dimmed while pressed. The site's font is wide, so anything bigger
+   or bolder crowds the button. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  height: 50px;
-  padding: 0 22px;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
   border: 0;
   border-radius: 12px;
   font: inherit;
-  font-size: 1.0625rem;
-  font-weight: 600;
+  font-size: 0.9375rem;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -270,10 +272,10 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 }
 
 .btn-small {
-  gap: 7px;
-  height: 34px;
-  padding: 0 14px;
-  font-size: 0.9375rem;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
 }
 
 /* ── Entrance animation (CSS only, works without JS) ────── */
