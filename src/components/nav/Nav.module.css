@@ -89,13 +89,13 @@
 
 /* --reach is how far every tick stretches on hover, the same for all items:
    just the width of the longest label ("Projects"). The rail at its widest
-   (12 + reach + 10 + 18 = 96px) stays clear of the content, which starts at
+   (32 + reach + 10 + 18 = 116px) stays clear of the content, which starts at
    --gutter (globals.css); change them together. */
 .rail {
   --reach: 56px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: fixed;
-  left: 12px;
+  left: 32px;
   top: 50%;
   z-index: var(--z-nav);
   transform: translateY(-50%);
