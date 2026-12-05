@@ -336,6 +336,10 @@ export const en: Dictionary = {
             text: "Your name, the role, the company and who to send it to. It stages the PDFs in a folder for this application and opens the draft.",
           },
           {
+            title: "Gmail application draft",
+            text: "Review the recipient, subject, message and both PDF attachments in Gmail before sending.",
+          },
+          {
             title: "Telegram attachment preview",
             text: "Review the application message, CV and cover letter in Telegram Desktop before sending.",
           },
