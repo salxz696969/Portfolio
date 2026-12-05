@@ -2,13 +2,13 @@ import type { Dictionary } from "../types";
 
 export const en: Dictionary = {
   meta: {
-    title: "Sao Visal · Software Engineer",
+    title: "Sao Visal · Software Developer",
     description:
-      "Sao Visal is a Software Engineer and AI Developer Intern in Phnom Penh, Cambodia. Take a robot-guided tour of who I am, my tech stack, my projects and my experience.",
+      "Sao Visal is a Software Developer and AI Developer Intern in Phnom Penh, Cambodia. Take a robot-guided tour of who I am, my tech stack, my projects and my experience.",
   },
   person: {
     name: "Sao Visal",
-    role: "Software Engineer",
+    role: "Software Developer",
     location: "Phnom Penh, Cambodia",
   },
   nav: {
@@ -54,7 +54,7 @@ export const en: Dictionary = {
   about: {
     title: "About me",
     intro:
-      "I'm a software engineer who builds web apps and AI tools. I learned through internships and team projects, and I enjoy solving real problems with practical software.",
+      "I'm a software developer who builds web apps and AI tools. I learned through internships and team projects, and I enjoy solving real problems with practical software.",
     facts: [
       { label: "Now", value: "AI Developer Intern", detail: "CamCyber · since Aug 2026" },
       {
