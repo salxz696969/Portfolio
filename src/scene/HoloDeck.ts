@@ -173,7 +173,12 @@ export class HoloDeck {
     // Projector bar under the front panel, with a soft pool of light below it.
     const emitter = new Mesh(
       new RoundedBoxGeometry(PANEL_W * 0.72, 0.06, 0.14, 2, 0.03),
-      new MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.55 + 0.35 * glow, toneMapped: false }),
+      new MeshBasicMaterial({
+        color: accent,
+        transparent: true,
+        opacity: 0.55 + 0.35 * glow,
+        toneMapped: false,
+      }),
     );
     emitter.position.set(0, -PANEL_H / 2 - 0.22, 0);
     const pool = new Mesh(
@@ -215,10 +220,7 @@ export class HoloDeck {
     beamGeometry.setAttribute("position", new Float32BufferAttribute(new Array(12).fill(0), 3));
     beamGeometry.setAttribute(
       "color",
-      new Float32BufferAttribute(
-        [1, 1, 1, 0.55, 1, 1, 1, 0.55, 1, 1, 1, 0.05, 1, 1, 1, 0.05],
-        4,
-      ),
+      new Float32BufferAttribute([1, 1, 1, 0.55, 1, 1, 1, 0.55, 1, 1, 1, 0.05, 1, 1, 1, 0.05], 4),
     );
     beamGeometry.setIndex([0, 1, 2, 0, 2, 3]);
     this.beam = new Mesh(
@@ -249,7 +251,8 @@ export class HoloDeck {
         ? { width: DRUM_RADIUS * 2 + 0.4, height: DRUM_HEIGHT + 1.6 }
         : { width: DRUM_RADIUS * 2 + 2.0, height: DRUM_HEIGHT + 0.9 };
     }
-    if (this.design === "circle") return this.compact ? { width: 4.4, height: 3.6 } : { width: 5.4, height: 3.2 };
+    if (this.design === "circle")
+      return this.compact ? { width: 4.4, height: 3.6 } : { width: 5.4, height: 3.2 };
     return this.compact
       ? { width: PANEL_W / PANEL_SHARE.compact, height: PANEL_H + 2.1 }
       : { width: PANEL_W / PANEL_SHARE.wide, height: PANEL_H + 0.9 };
@@ -285,7 +288,9 @@ export class HoloDeck {
         inside ? DRUM_STANCE.insideLift : compact ? DRUM_STANCE.compactLift : 0,
         0,
       );
-      this.robotAt.copy(inside ? DRUM_STANCE.inside : compact ? DRUM_STANCE.compact : DRUM_STANCE.side);
+      this.robotAt.copy(
+        inside ? DRUM_STANCE.inside : compact ? DRUM_STANCE.compact : DRUM_STANCE.side,
+      );
       if (beside) this.robotAt.x += DRUM_STANCE.shift;
       this.robotYaw = beside ? DRUM_STANCE.sideYaw : 0;
       // The pad keeps its place at the robot's hands as the robot grows.
@@ -337,7 +342,8 @@ export class HoloDeck {
 
   /** New labels (e.g. another language). The number of groups must stay the same. */
   setGroups(groups: DeckGroup[]) {
-    if (groups.length !== this.count) throw new Error("HoloDeck: the number of groups cannot change");
+    if (groups.length !== this.count)
+      throw new Error("HoloDeck: the number of groups cannot change");
     this.groups = groups;
     this.drum.setGroups(groups);
     this.redraw();
@@ -347,7 +353,7 @@ export class HoloDeck {
   redraw() {
     this.drum.redraw();
     this.groups.forEach((group, index) => {
-      drawPanel(this.canvases[index]!, group, index, this.fonts);
+      drawPanel(this.canvases[index]!, group, this.fonts);
       this.textures[index]!.needsUpdate = true;
     });
     // The touch screen shows the panels: draw it again on the next update.
@@ -377,14 +383,15 @@ export class HoloDeck {
     const design = this.design;
     if (isDrumDesign(design)) this.drum.update(position);
     const p = this.placement;
-    if (!isDrumDesign(design)) this.panels.forEach((panel, i) => {
-      placePanel(design, i - position, this.count, p);
-      panel.position.set(p.x, p.y, p.z);
-      panel.rotation.y = p.yaw;
-      panel.scale.setScalar(p.scale);
-      panel.material.opacity = p.opacity;
-      panel.visible = p.opacity > 0.01;
-    });
+    if (!isDrumDesign(design))
+      this.panels.forEach((panel, i) => {
+        placePanel(design, i - position, this.count, p);
+        panel.position.set(p.x, p.y, p.z);
+        panel.rotation.y = p.yaw;
+        panel.scale.setScalar(p.scale);
+        panel.material.opacity = p.opacity;
+        panel.visible = p.opacity > 0.01;
+      });
 
     const swipe = clamp(Math.abs(speed) * 1.5);
     this.beam.material.opacity =
@@ -495,7 +502,7 @@ export class HoloDeck {
 }
 
 /** A hologram panel: translucent glass, scanlines, corner brackets, title and icon grid. */
-function drawPanel(canvas: HTMLCanvasElement, group: DeckGroup, index: number, fonts: SceneFonts) {
+function drawPanel(canvas: HTMLCanvasElement, group: DeckGroup, fonts: SceneFonts) {
   const { accent, glow } = scenePalette();
   const c = canvas.getContext("2d")!;
   c.clearRect(0, 0, TEX_W, TEX_H);
@@ -536,21 +543,24 @@ function drawPanel(canvas: HTMLCanvasElement, group: DeckGroup, index: number, f
     c.stroke();
   }
 
-  // Header: number and group title (shrunk to fit long translations).
+  // Header: the group's title (shrunk to fit long translations).
   c.textBaseline = "middle";
   c.textAlign = "left";
-  c.font = `500 30px ${fonts.mono}`;
-  c.fillStyle = accent;
-  c.fillText(String(index + 1).padStart(2, "0"), 64, 82);
   let size = 46;
   do {
     c.font = `700 ${size}px ${fonts.sans}`;
     size -= 2;
   } while (c.measureText(group.title).width > TEX_W - 200 && size > 24);
   c.fillStyle = "#ffffff";
-  c.fillText(group.title, 124, 84);
+  c.fillText(group.title, 64, 84);
 
-  drawIconGrid(c, group.items, { left: 56, top: 140, width: TEX_W - 112, height: TEX_H - 184 }, fonts.sans, glow);
+  drawIconGrid(
+    c,
+    group.items,
+    { left: 56, top: 140, width: TEX_W - 112, height: TEX_H - 184 },
+    fonts.sans,
+    glow,
+  );
 }
 
 /** A touch screen's glass in the ring finish (`drawTablet` draws on it, then `drawPadRim`). */
@@ -648,10 +658,16 @@ function drawTablet(
   }
 
   // A dot per screenshot.
-  const current = n > 0 ? (((Math.round(at) % n) + n) % n) : 0;
+  const current = n > 0 ? ((Math.round(at) % n) + n) % n : 0;
   for (let i = 0; i < n; i++) {
     c.beginPath();
-    c.arc(w / 2 + side * (i - (n - 1) / 2) * 16, cy + cardH / 2 + 22, i === current ? 4.5 : 3, 0, Math.PI * 2);
+    c.arc(
+      w / 2 + side * (i - (n - 1) / 2) * 16,
+      cy + cardH / 2 + 22,
+      i === current ? 4.5 : 3,
+      0,
+      Math.PI * 2,
+    );
     c.fillStyle = i === current ? rgba(accent, 1) : "rgba(255, 255, 255, 0.3)";
     c.fill();
   }
@@ -663,5 +679,7 @@ function drawTablet(
 type Slide = HTMLImageElement | HTMLCanvasElement;
 const isLoaded = (slide: Slide) =>
   slide instanceof HTMLCanvasElement || (slide.complete && slide.naturalWidth > 0);
-const slideWidth = (slide: Slide) => (slide instanceof HTMLCanvasElement ? slide.width : slide.naturalWidth);
-const slideHeight = (slide: Slide) => (slide instanceof HTMLCanvasElement ? slide.height : slide.naturalHeight);
+const slideWidth = (slide: Slide) =>
+  slide instanceof HTMLCanvasElement ? slide.width : slide.naturalWidth;
+const slideHeight = (slide: Slide) =>
+  slide instanceof HTMLCanvasElement ? slide.height : slide.naturalHeight;

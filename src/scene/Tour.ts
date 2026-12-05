@@ -143,11 +143,15 @@ const RAIL_SIDE = 0.72;
 /** Where on the screen the robot waits while the projects scroll past (fraction of its height). */
 const RAIL_SCREEN_Y = 0.5;
 /**
- * On wide screens the robot stands under the project's text instead: its
- * middle is this many robot heights below the text's bottom edge (the
- * projects' CSS leaves it room there, `--robot-room`).
+ * On wide screens the robot stands below the project's text instead, in the
+ * gap between the line and the text: its middle is RAIL_BELOW robot heights
+ * below the text's bottom edge (the projects' CSS leaves it room there,
+ * `--robot-room`), and RAIL_GAP of the way from the text's edge to the line.
  */
 const RAIL_BELOW = 0.62;
+const RAIL_GAP = 0.3;
+/** The band of the screen (fractions of its height) that spot is kept within. */
+const RAIL_SPOT_Y = [0.3, 0.78] as const;
 /** How far the robot on the line turns towards the screenshot beside it (radians). */
 const RAIL_YAW = 0.55;
 /** How quickly the robot catches up with the projects; lower is lazier. */
@@ -273,7 +277,10 @@ export class Tour {
   };
   private aboutEnd = 1;
   private aboutView: "before" | "inside" | "after" | null = null;
-  private readonly aboutTurn: { kind: "enter" | "exit"; progress: number } = { kind: "enter", progress: 1 };
+  private readonly aboutTurn: { kind: "enter" | "exit"; progress: number } = {
+    kind: "enter",
+    progress: 1,
+  };
   private anchorBoxes: Record<"hero" | "about" | "contact", AnchorBox> = {
     hero: { x: 0, y: 0, height: 1 },
     about: { x: 0, y: 0, height: 1 },
@@ -450,7 +457,10 @@ export class Tour {
     this.robot.root.add(this.tablet.group);
     document.addEventListener(GALLERY_STEP, this.onGalleryStep);
     this.viewerWatch = new MutationObserver(this.onViewer);
-    this.viewerWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-gallery-open", "data-modal-open"] });
+    this.viewerWatch.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-gallery-open", "data-modal-open"],
+    });
     this.world.position.y = ROAD_Y;
     this.world.add(this.road.group, this.car.group);
     this.stage.scene.add(this.world);
@@ -500,7 +510,8 @@ export class Tour {
     this.setUpDrag();
     gsap.ticker.add(this.frame);
 
-    this.redrawWhenFontsLoad();  }
+    this.redrawWhenFontsLoad();
+  }
 
   /** Switches the robot's lines and the panels' labels to another language. */
   setCopy(copy: TourCopy) {
@@ -625,7 +636,8 @@ export class Tour {
     const drag = this.drag;
     drag.allowed = this.robotOnTop && !this.introState.active;
     const moved = drag.offset.x !== 0 || drag.offset.y !== 0;
-    if (!drag.active && moved && (!drag.allowed || Math.abs(window.scrollY - drag.scroll) > 2)) drag.returning = true;
+    if (!drag.active && moved && (!drag.allowed || Math.abs(window.scrollY - drag.scroll) > 2))
+      drag.returning = true;
     if (drag.returning) {
       drag.offset.x = damp(drag.offset.x, 0, 6, dt);
       drag.offset.y = damp(drag.offset.y, 0, 6, dt);
@@ -820,9 +832,10 @@ export class Tour {
     }
     this.aboutView = aboutView;
     // Hold the old face until the monitor points away halfway through either turn.
-    const portrait = turn.progress < 1 && aboutView !== "after"
-      ? (turn.progress >= 0.5) === (turn.kind === "enter")
-      : aboutView === "inside";
+    const portrait =
+      turn.progress < 1 && aboutView !== "after"
+        ? turn.progress >= 0.5 === (turn.kind === "enter")
+        : aboutView === "inside";
     this.robot.screen.setAboutPortrait(portrait);
     this.updateRobot(dt, time, segment.index, segment.t);
 
@@ -889,8 +902,8 @@ export class Tour {
 
   /**
    * The projects scroll past. Which project the robot is at comes from where
-   * their middles are on screen; on wide screens it stands under that
-   * project's text (riding along with it), on narrow ones it waits
+   * their middles are on screen; on wide screens it stands below that
+   * project's text, beside the line (riding along with it), on narrow ones it waits
    * mid-screen on the line. It crosses over to each next project with its
    * tablet, and swipes it whenever that project's gallery moves on.
    */
@@ -908,7 +921,11 @@ export class Tour {
 
     const front = clamp(Math.round(pos), 0, items.length - 1);
     items.forEach((item, i) => item.toggleAttribute("data-active", i === front));
-    this.dom.ticks.forEach((tick, i) => tick.toggleAttribute("data-done", centres[i]! < robotY));
+    // A station lights once the line's lit part (down to robotY) reaches it.
+    this.dom.ticks.forEach((tick) => {
+      const rect = tick.getBoundingClientRect();
+      tick.toggleAttribute("data-done", rect.top + rect.height / 2 < robotY);
+    });
     const rail = this.dom.anchors.rail.getBoundingClientRect();
     const along = rail.height > 0 ? clamp((robotY - rail.top) / rail.height) : 0;
     this.dom.anchors.rail.style.setProperty("--rail", along.toFixed(4));
@@ -923,11 +940,21 @@ export class Tour {
     this.railUnder = !atEdge && this.dom.projectTexts.length === items.length;
     if (this.railUnder) {
       const robotPx = rail.width * RAIL_ROBOT_HEIGHT;
+      const line = rail.left + rail.width / 2;
       const spots = this.dom.projectTexts.map((text) => {
         const rect = text.getBoundingClientRect();
-        return { x: rect.left + rect.width / 2, y: rect.bottom + robotPx * RAIL_BELOW };
+        // In the gap between the line and the text, nearer the text.
+        const inner = rect.left > line ? rect.left : rect.right;
+        return { x: lerp(inner, line, RAIL_GAP), y: rect.bottom + robotPx * RAIL_BELOW };
       });
       spotAt(spots, pos, this.railSpot);
+      // Kept on screen: coming in from the tech stack, the first project's
+      // text is still far below, and the robot would dive down to it.
+      this.railSpot.y = clamp(
+        this.railSpot.y,
+        this.stage.height * RAIL_SPOT_Y[0],
+        this.stage.height * RAIL_SPOT_Y[1],
+      );
       this.railYaw = 0;
     }
 
@@ -955,16 +982,21 @@ export class Tour {
         this.tabletRise = up;
       }
       this.galleryItem = item;
-      const strip = [...(item?.querySelectorAll<HTMLImageElement>("[data-tour-gallery] img") ?? [])];
+      const strip = [
+        ...(item?.querySelectorAll<HTMLImageElement>("[data-tour-gallery] img") ?? []),
+      ];
       // The strip has a copy of the last screenshot first and of the first last.
       this.galleryShots = strip.length > 1 ? strip.slice(1, -1) : strip;
-      const showing = this.galleryShots.findIndex((shot) => shot.getAttribute("aria-hidden") === "false");
+      const showing = this.galleryShots.findIndex(
+        (shot) => shot.getAttribute("aria-hidden") === "false",
+      );
       this.tabletTarget = Math.max(0, showing);
       this.tabletAt = this.tabletTarget;
     }
     const count = this.galleryShots.length;
     if (count > 0) {
-      const slide = loopOffset(this.tabletTarget - this.tabletAt, count) * (1 - Math.exp(-TABLET_SLIDE * dt));
+      const slide =
+        loopOffset(this.tabletTarget - this.tabletAt, count) * (1 - Math.exp(-TABLET_SLIDE * dt));
       this.tabletAt = (((this.tabletAt + slide) % count) + count) % count;
     }
   }
@@ -974,9 +1006,11 @@ export class Tour {
    * viewer's), the robot swipes its tablet the same way, as if it did it.
    */
   private readonly onGalleryStep = (event: Event) => {
-    const item = event.target instanceof Element ? event.target.closest("[data-tour-project]") : null;
+    const item =
+      event.target instanceof Element ? event.target.closest("[data-tour-project]") : null;
     if (!item || item !== this.galleryItem) return;
-    const { step = 1, index } = (event as CustomEvent<{ step?: number; index?: number }>).detail ?? {};
+    const { step = 1, index } =
+      (event as CustomEvent<{ step?: number; index?: number }>).detail ?? {};
     if (typeof index === "number") this.tabletTarget = index;
     if (this.reducedMotion) return;
     // Direction 1 drags right to left, bringing the next screenshot in from the right.
@@ -1142,7 +1176,8 @@ export class Tour {
         break;
       case 5: {
         // Spin over the car, hover above the open cabin, then drop into the seat.
-        target.position.y += w * 0.9 * sc + smoothstep(0.45, 0.7, t) * (1 - smoothstep(0.78, 0.97, t)) * 0.9;
+        target.position.y +=
+          w * 0.9 * sc + smoothstep(0.45, 0.7, t) * (1 - smoothstep(0.78, 0.97, t)) * 0.9;
         yaw = turn(0.05, 0.6);
         break;
       }
@@ -1196,7 +1231,13 @@ export class Tour {
     // In the car the robot is bolted to the seat: smoothing would leave it
     // trailing behind (outside the car) whenever the car moves fast on screen.
     const strapped =
-      index === 5 ? smoothstep(0.8, 0.97, t) : index === 6 ? 1 : index === 7 ? 1 - smoothstep(0, 0.12, t) : 0;
+      index === 5
+        ? smoothstep(0.8, 0.97, t)
+        : index === 6
+          ? 1
+          : index === 7
+            ? 1 - smoothstep(0, 0.12, t)
+            : 0;
     if (strapped > 0) {
       smooth.position.lerp(target.position, strapped);
       smooth.quaternion.slerp(target.quaternion, strapped);
@@ -1240,7 +1281,13 @@ export class Tour {
     // it, tapping), or presents the panels from the side, swiping (its arm
     // moving) while they slide.
     const onDeck =
-      index === 2 ? 1 : index === 1 ? smoothstep(0.75, 1, t) : index === 3 ? 1 - smoothstep(0, 0.25, t) : 0;
+      index === 2
+        ? 1
+        : index === 1
+          ? smoothstep(0.75, 1, t)
+          : index === 3
+            ? 1 - smoothstep(0, 0.25, t)
+            : 0;
     const atConsole = this.deck.robotStance().console;
     const swipe = this.reducedMotion || atConsole ? 0 : clamp(Math.abs(this.deckSpeed) * 1.4);
     // By the projects line (and over the open viewer) it holds a tablet like
@@ -1266,7 +1313,10 @@ export class Tour {
     const deckTablet = atConsole ? onDeck : 0;
     if (railHands) this.tablet.show(this.galleryShots, this.tabletAt, this.tabletRise);
     else this.tablet.show(this.deck.slides, this.deckPos);
-    this.tablet.update(railHands ? this.railTouch : this.fingerTouch, Math.max(deckTablet, onRail, carrying));
+    this.tablet.update(
+      railHands ? this.railTouch : this.fingerTouch,
+      Math.max(deckTablet, onRail, carrying),
+    );
     robot.present = Math.max(
       index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0,
       atConsole ? 0 : (1 - 0.45 * swipe) * onDeck,
@@ -1287,7 +1337,8 @@ export class Tour {
     // wherever the camera is, and back to the road as it pulls away.
     robot.steer = this.car.steering * robot.seated;
     if (robot.seated > 0) {
-      const stopped = 1 - smoothstep(PARKED_SPEED * 0.4, PARKED_SPEED * 1.6, Math.abs(this.carSpeed));
+      const stopped =
+        1 - smoothstep(PARKED_SPEED * 0.4, PARKED_SPEED * 1.6, Math.abs(this.carSpeed));
       const head = root.worldToLocal(robot.headTop(this.v1));
       const eye = root.worldToLocal(this.stage.camera.getWorldPosition(this.v2)).sub(head);
       const look = clamp(Math.atan2(eye.x, eye.z), -HEAD_TURN_LIMIT, HEAD_TURN_LIMIT);
@@ -1378,7 +1429,11 @@ export class Tour {
       const wanted = presence > 0.6 && rel > -CARD_BEFORE && rel < CARD_AFTER;
       const pop = this.reducedMotion
         ? Number(wanted)
-        : approach(this.cardPop[i] ?? 0, wanted ? 1 : 0, dt / (wanted ? CARD_POP_IN : CARD_POP_OUT));
+        : approach(
+            this.cardPop[i] ?? 0,
+            wanted ? 1 : 0,
+            dt / (wanted ? CARD_POP_IN : CARD_POP_OUT),
+          );
       this.cardPop[i] = pop;
       // Popping up: fades in fast and grows with a little overshoot. Going: shrinks a touch and fades.
       const opacity = wanted ? Math.min(1, pop * 2.5) : pop;
@@ -1420,7 +1475,8 @@ export class Tour {
     else if (index === 0 && t < 0.03) message = lines.tour;
     else if ((index === 0 && t > 0.93) || (index === 1 && t < 0.05)) message = lines.about;
     else if ((index === 1 && t > 0.98) || (index === 2 && stack < 0.2)) message = lines.stack;
-    else if ((index === 3 && t > 0.98) || (index === 4 && projects < 0.08)) message = lines.projects;
+    else if ((index === 3 && t > 0.98) || (index === 4 && projects < 0.08))
+      message = lines.projects;
     else if ((index === 5 && t > 0.98) || (index === 6 && drive < 0.06)) message = lines.experience;
     else if (index === 7 && t > 0.92) message = lines.contact;
 

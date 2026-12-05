@@ -4,8 +4,8 @@
   /* Width of the robot's slot on the line; the scene sizes the robot from it. */
   --robot-w: 104px;
   /* Wide screens, with the tour: the screenshot runs close to the line; the
-     text keeps clear of it for the project's number and `cd` label beside
-     its title, with the robot standing under it (--robot-room). */
+     text keeps clear of it for the `cd` label beside its title, and the
+     robot stands below it in that gap (--robot-room). */
   --shot-gap: 36px;
   --text-gap: 165px;
   --robot-room: calc(var(--robot-w) * 1.6 + 44px);
@@ -277,16 +277,15 @@
 }
 
 /* A station on the line level with each project's title (it sits in the
-   title, placed back out on the line), lit once the robot has reached it.
-   Beside it, on the text side: the project's number, large and outlined,
-   level with the title, and under it a label that turns into a `cd` prompt. */
+   title, placed back out on the line), lit once the line's lit part reaches
+   it. Beside it, on the text side, a label that turns into a `cd` prompt. */
 :global(html[data-tour="on"]) .name {
   position: relative;
 }
 
 :global(html[data-tour="on"]) .tick {
   position: absolute;
-  top: calc(var(--leading-tight) * 1em);
+  top: calc(var(--leading-tight) * 0.5em);
   display: block;
   width: 18px;
   height: 18px;
@@ -343,38 +342,6 @@
   right: calc(100% + 10px);
 }
 
-/* The project's number, large and outlined, over the `cd` label; it fills
-   in once the robot reaches the project: a see-through azure inside a
-   bright outline. */
-.tick::before {
-  content: attr(data-n);
-  position: absolute;
-  /* The digits' foot (not the box's) just over the label, on the title's baseline. */
-  bottom: calc(100% - 3px);
-  color: transparent;
-  font-size: clamp(3.5rem, 6vw, 5.5rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  -webkit-text-stroke: 1.5px var(--line-strong);
-  transition:
-    color 0.4s ease,
-    -webkit-text-stroke-color 0.4s ease;
-}
-
-.tick[data-done]::before {
-  color: rgb(var(--accent-rgb) / 0.22);
-  -webkit-text-stroke: 2px var(--accent);
-}
-
-.project[data-side="left"] .tick::before {
-  left: calc(100% + 6px);
-}
-
-.project[data-side="right"] .tick::before {
-  right: calc(100% + 6px);
-}
-
 /* Narrow screens: the line runs down the left edge, the screenshot above the text. */
 @media (max-width: 900px) {
   .projects {
@@ -410,8 +377,7 @@
     left: calc(-1 * (var(--robot-w) / 2 + 14px));
   }
 
-  /* No room for the number and label beside the edge line. */
-  .tick::before,
+  /* No room for the label beside the edge line. */
   .tick::after {
     display: none;
   }

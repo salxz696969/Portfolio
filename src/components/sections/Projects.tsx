@@ -10,11 +10,10 @@ import styles from "./Projects.module.css";
 /**
  * Projects: a long line down the middle with the projects on alternate sides,
  * scrolling past like the rest of the page. Each project's title holds its
- * station on the line (the tick, placed back out on the line, carrying
- * `data-n` and `data-dir` for the CSS's number and `cd` label beside the
- * title). With the 3D tour on, the robot stands under the text in
- * front, swiping a tablet as the gallery moves on. Without it, the projects
- * are a plain list.
+ * station on the line (the tick, placed back out on the line; its `data-dir`
+ * gives the CSS's `cd` label beside the title). With the 3D tour on, the
+ * robot stands below the text in front, by the line, swiping a tablet as the
+ * gallery moves on. Without it, the projects are a plain list.
  */
 export function Projects({ dict }: { dict: Dictionary }) {
   const copy = dict.projects;
@@ -67,7 +66,6 @@ export function Projects({ dict }: { dict: Dictionary }) {
                       className={styles.tick}
                       data-tour-tick
                       data-dir={project.folder}
-                      data-n={String(i + 1).padStart(2, "0")}
                       aria-hidden="true"
                     />
                   </h3>

@@ -149,7 +149,10 @@ export class HoloDrum {
       // The near side is fully lit all the way round to its edges; only the
       // far side is dimmed. The arc's wall fades smoothly towards its ends.
       const front = new Mesh(geometry, material(FrontSide, this.textures[i]!, 1));
-      const back = new Mesh(geometry, material(BackSide, inside ? this.flipped[i]! : this.textures[i]!, inside ? 1 : faint));
+      const back = new Mesh(
+        geometry,
+        material(BackSide, inside ? this.flipped[i]! : this.textures[i]!, inside ? 1 : faint),
+      );
       if (inside) fadeEdgeOn(back.material);
       // The far wall first, then the near one over it.
       back.renderOrder = 1;
@@ -199,7 +202,10 @@ export class HoloDrum {
     // The smooth drum: a thin rainbow rim round the top and bottom edges.
     if (design === "drum") {
       for (const y of [DRUM_HEIGHT / 2, -DRUM_HEIGHT / 2]) {
-        const rim = new Mesh(rainbowRing(DRUM_RADIUS, RING_FINISH.rimTube), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+        const rim = new Mesh(
+          rainbowRing(DRUM_RADIUS, RING_FINISH.rimTube),
+          new MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+        );
         rim.position.y = y;
         rim.renderOrder = 3;
         this.parts.add(rim);
@@ -213,7 +219,10 @@ export class HoloDrum {
       }
     }
     if (design === "halo" || design === "arc") {
-      const ring = new LineLoop(rimPoints(-DRUM_HEIGHT / 2 - 0.08), rimMaterial(design === "halo" ? 0.85 : 0.6));
+      const ring = new LineLoop(
+        rimPoints(-DRUM_HEIGHT / 2 - 0.08),
+        rimMaterial(design === "halo" ? 0.85 : 0.6),
+      );
       ring.renderOrder = 3;
       this.parts.add(ring);
     }
@@ -224,7 +233,10 @@ export class HoloDrum {
         const x = DRUM_RADIUS * Math.sin(angle);
         const z = DRUM_RADIUS * Math.cos(angle);
         const edge = new LineLoop(
-          new BufferGeometry().setFromPoints([new Vector3(x, -DRUM_HEIGHT / 2, z), new Vector3(x, DRUM_HEIGHT / 2, z)]),
+          new BufferGeometry().setFromPoints([
+            new Vector3(x, -DRUM_HEIGHT / 2, z),
+            new Vector3(x, DRUM_HEIGHT / 2, z),
+          ]),
           rimMaterial(0.55),
         );
         edge.renderOrder = 3;
@@ -232,13 +244,16 @@ export class HoloDrum {
       }
     }
     this.floor.material.opacity =
-      design === "drum" ? RING_FINISH.floorLight : (design === "halo" ? 0.55 : 0.35) + 0.3 * this.glow;
+      design === "drum"
+        ? RING_FINISH.floorLight
+        : (design === "halo" ? 0.55 : 0.35) + 0.3 * this.glow;
     this.redraw();
   }
 
   /** New labels (e.g. another language). The number of groups must stay the same. */
   setGroups(groups: DrumGroup[]) {
-    if (groups.length !== this.groups.length) throw new Error("HoloDrum: the number of groups cannot change");
+    if (groups.length !== this.groups.length)
+      throw new Error("HoloDrum: the number of groups cannot change");
     this.groups = groups;
     this.redraw();
   }
@@ -248,7 +263,7 @@ export class HoloDrum {
     const bare = this.design === "halo";
     const prism = this.design === "prism";
     this.groups.forEach((group, i) => {
-      drawSegment(this.canvases[i]!, group, i, this.fonts, { bare, edges: prism });
+      drawSegment(this.canvases[i]!, group, this.fonts, { bare, edges: prism });
       this.textures[i]!.needsUpdate = true;
       this.flipped[i]!.needsUpdate = true;
     });
@@ -318,7 +333,10 @@ function fadeEdgeOn(material: MeshBasicMaterial) {
       );
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vFacing;")
-      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a *= smoothstep(0.08, 0.6, vFacing);");
+      .replace(
+        "#include <map_fragment>",
+        "#include <map_fragment>\ndiffuseColor.a *= smoothstep(0.08, 0.6, vFacing);",
+      );
   };
 }
 
@@ -326,7 +344,6 @@ function fadeEdgeOn(material: MeshBasicMaterial) {
 function drawSegment(
   canvas: HTMLCanvasElement,
   group: DrumGroup,
-  index: number,
   fonts: { sans: string; mono: string },
   { bare, edges }: { bare: boolean; edges: boolean },
 ) {
@@ -351,34 +368,34 @@ function drawSegment(
     }
   }
 
-  // Header: number and title, centred.
+  // Header: the group's title, centred (shrunk to fit long translations).
   c.textBaseline = "middle";
   let size = 46;
   do {
     c.font = `700 ${size}px ${fonts.sans}`;
     size -= 2;
   } while (c.measureText(group.title).width > w - 220 && size > 24);
-  const titleW = c.measureText(group.title).width;
-  const number = String(index + 1).padStart(2, "0");
-  c.font = `500 30px ${fonts.mono}`;
-  const numberW = c.measureText(number).width + 16;
-  const x = (w - titleW - numberW) / 2;
-  c.textAlign = "left";
-  c.fillStyle = accent;
-  c.fillText(number, x, 74);
   c.font = `700 ${size + 2}px ${fonts.sans}`;
+  c.textAlign = "center";
   c.fillStyle = RING_FINISH.text;
   if (bare) {
     c.shadowColor = "rgba(0, 6, 20, 0.9)";
     c.shadowBlur = 10;
   }
-  c.fillText(group.title, x + numberW, 76);
+  c.fillText(group.title, w / 2, 76);
   c.shadowBlur = 0;
 
-  drawIconGrid(c, group.items, { left: 60, top: 128, width: w - 120, height: h - 160 }, fonts.sans, glow, {
-    maxIcon: 104,
-    labelSize: 28,
-    labelColor: RING_FINISH.label,
-    labelShadow: bare,
-  });
+  drawIconGrid(
+    c,
+    group.items,
+    { left: 60, top: 128, width: w - 120, height: h - 160 },
+    fonts.sans,
+    glow,
+    {
+      maxIcon: 104,
+      labelSize: 28,
+      labelColor: RING_FINISH.label,
+      labelShadow: bare,
+    },
+  );
 }
