@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { profile } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
+import { StableLabel } from "@/components/ui/StableLabel";
 import { ExternalIcon, FileIcon } from "./glyphs";
 import styles from "./Overlays.module.css";
 
@@ -49,7 +50,13 @@ function DownloadButton({ dict }: { dict: Dictionary }) {
         <path className={styles.tick} d="M6.5 11.5l3.8 3.8 7.2-7.8" pathLength={1} />
         <path d="M5 20h14" />
       </svg>
-      <span aria-live="polite">{state === "done" ? dict.cv.downloaded : dict.cv.download}</span>
+      <span aria-live="polite">
+        {state === "done" ? (
+          <StableLabel dict={dict} pick={(d) => d.cv.downloaded} extra={[(d) => d.cv.download]} />
+        ) : (
+          <StableLabel dict={dict} pick={(d) => d.cv.download} extra={[(d) => d.cv.downloaded]} />
+        )}
+      </span>
     </a>
   );
 }

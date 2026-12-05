@@ -6,6 +6,7 @@ import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
 import type { Locale } from "@/i18n/config";
 import { ChatIcon, DocFillIcon, LayersIcon, RouteIcon, UserIcon } from "@/components/overlays/glyphs";
+import { StableLabel } from "@/components/ui/StableLabel";
 import styles from "./Nav.module.css";
 
 /** Each language's name, written in that language. */
@@ -116,7 +117,9 @@ export function Nav({ dict }: { dict: Dictionary }) {
             onClick={() => openOverlay("cv")}
           >
             <DocFillIcon />
-            <span className={styles.cvLabel}>{dict.nav.cv}</span>
+            <span className={styles.cvLabel}>
+              <StableLabel dict={dict} pick={(d) => d.nav.cv} />
+            </span>
           </button>
         </div>
       </header>

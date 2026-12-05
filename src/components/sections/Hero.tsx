@@ -6,6 +6,7 @@ import { useOpenOverlay } from "@/components/overlays/Overlays";
 import { MessageFillIcon } from "@/components/overlays/glyphs";
 import { SocialLinks } from "@/components/social/SocialLinks";
 import { reveal } from "@/components/ui/reveal";
+import { StableLabel } from "@/components/ui/StableLabel";
 import styles from "./Hero.module.css";
 
 /** The first screen keeps to two profiles; the rest are in the contact panel and section. */
@@ -33,7 +34,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
               onClick={() => openOverlay("contact")}
             >
               <MessageFillIcon size={19} />
-              {dict.hero.contact}
+              <StableLabel dict={dict} pick={(d) => d.hero.contact} />
             </button>
             <SocialLinks dict={dict} variant="buttons" only={HERO_LINKS} />
           </div>

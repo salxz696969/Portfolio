@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { profile } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { SendFillIcon } from "@/components/overlays/glyphs";
+import { StableLabel } from "@/components/ui/StableLabel";
 import styles from "./ContactForm.module.css";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -133,7 +134,11 @@ export function ContactForm({
       <div className={styles.actions}>
         <button className="btn btn-primary" type="submit" disabled={status === "sending"}>
           {panel && <SendFillIcon size={17} />}
-          {status === "sending" ? t.sending : t.send}
+          {status === "sending" ? (
+            <StableLabel dict={dict} pick={(d) => d.contact.sending} extra={[(d) => d.contact.send]} />
+          ) : (
+            <StableLabel dict={dict} pick={(d) => d.contact.send} extra={[(d) => d.contact.sending]} />
+          )}
         </button>
         <p className={styles.status} role="status" data-status={status}>
           {status === "invalid" && t.invalid}

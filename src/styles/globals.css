@@ -257,6 +257,18 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
   color: var(--text);
 }
 
+/* StableLabel: every language's label in one cell, only the current one seen. */
+.stable-label {
+  display: inline-grid;
+  justify-items: center;
+}
+.stable-label > * {
+  grid-area: 1 / 1;
+}
+.stable-label > [aria-hidden] {
+  visibility: hidden;
+}
+
 .btn-small {
   gap: 7px;
   height: 34px;

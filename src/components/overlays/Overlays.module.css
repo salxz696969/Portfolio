@@ -173,16 +173,13 @@
   max-width: 34ch;
 }
 
-/* Floats over the PDF, bottom right: the same filled button as the rest, with
-   only a soft shadow to lift it off the page behind it. */
+/* Floats over the PDF, bottom right: the same filled button as the rest. */
 .download {
   position: absolute;
   right: 20px;
   bottom: 20px;
   z-index: 1;
   overflow: hidden;
-  min-width: 156px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
 }
 
 .download svg {
