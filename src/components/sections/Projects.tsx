@@ -9,8 +9,8 @@ import styles from "./Projects.module.css";
 /**
  * Projects: a long line down the middle with the projects on alternate sides,
  * scrolling past like the rest of the page. Each project has a large outlined
- * number just above its text and a station on the line (its tick carries the folder
- * name for the CSS's `cd` label). With the 3D tour on, the robot
+ * number over the `cd` label of its station on the line (the tick carries both,
+ * `data-n` and `data-dir`, for the CSS). With the 3D tour on, the robot
  * stays mid-screen beside the line, on the side of the screenshot in front of
  * it, swiping a tablet as the gallery moves on. Without it, the projects are
  * a plain list.
@@ -44,6 +44,7 @@ export function Projects({ dict }: { dict: Dictionary }) {
                   className={styles.tick}
                   data-tour-tick
                   data-dir={project.folder}
+                  data-n={String(i + 1).padStart(2, "0")}
                   aria-hidden="true"
                 />
                 <figure className={styles.shot} data-tour-shot>
@@ -55,9 +56,6 @@ export function Projects({ dict }: { dict: Dictionary }) {
                   />
                 </figure>
                 <article className={styles.info}>
-                  <span className={styles.chapter} aria-hidden="true">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
                   <p className={styles.label}>
                     <span>{project.year}</span>
                     <span className={styles.rule} aria-hidden="true" />
