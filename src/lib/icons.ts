@@ -45,6 +45,8 @@ export interface Icon {
   color: string;
   /** Only the icons used beside a button label need one. */
   ink?: Ink;
+  /** The path's cut-outs need fill-rule evenodd. */
+  evenOdd?: boolean;
 }
 
 /** Ink boxes of the brand icons used in buttons. */
@@ -91,9 +93,12 @@ const custom: Record<string, Icon> = {
     color: "#e6f1ff",
   },
   linkedin: {
-    path: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm3.3 4.6v8.7h2.8V9.6zm1.4-4.2a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm3.4 4.2v8.7h2.8v-4.3c0-1.2.3-2.3 1.7-2.3s1.5 1.3 1.5 2.4v4.2h2.8v-4.8c0-2.4-.5-4.2-3.3-4.2-1.3 0-2.2.7-2.6 1.4V9.6z",
-    color: "#4aa3ff",
-    ink: [3, 3, 18, 18],
+    // LinkedIn's own [in] logo (brand.linkedin.com, in-logo.zip, LI-In-Bug.png),
+    // traced from its pixels without the ® mark. Their rules: blue, black or white only.
+    path: "M1.54 0H22.46A1.52 1.52 0 0 1 23.98 1.52V22.48A1.52 1.52 0 0 1 22.46 24H1.54A1.52 1.52 0 0 1 0.02 22.48V1.52A1.52 1.52 0 0 1 1.54 0zM3.29 5.37a2.06 2.06 0 1 0 4.12 0a2.06 2.06 0 1 0 -4.12 0zM3.56 9H7.1V20.42H3.56zM9.38 9L12.72 9L12.76 10.57L12.85 10.52L13.39 9.81L13.75 9.49L14.15 9.22L14.96 8.87L15.31 8.78L15.54 8.78L15.58 8.73L16.79 8.73L16.84 8.78L17.19 8.78L17.24 8.82L17.64 8.87L18.18 9.04L18.63 9.27L19.12 9.63L19.48 10.03L19.75 10.43L20.01 11.01L20.24 11.82L20.44 13.48L20.44 20.42L16.9 20.42L16.88 14.06L16.84 13.57L16.66 12.85L16.48 12.49L16.3 12.27L15.81 11.96L15.27 11.82L14.51 11.87L14.06 12L13.75 12.18L13.43 12.49L13.25 12.76L13.03 13.39L12.94 13.93L12.92 20.42L9.38 20.42z",
+    color: "#0a66c2",
+    ink: [0, 0, 24, 24],
+    evenOdd: true,
   },
 };
 

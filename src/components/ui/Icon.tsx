@@ -37,7 +37,7 @@ export function Icon({ name, size = 20, brand = false, inline = false, className
       focusable="false"
       className={[ink && inline && "btn-logo", className].filter(Boolean).join(" ") || undefined}
     >
-      <path fill={brand ? icon.color : "currentColor"} d={icon.path} />
+      <path fill={brand ? icon.color : "currentColor"} fillRule={icon.evenOdd ? "evenodd" : undefined} d={icon.path} />
     </svg>
   );
 }
