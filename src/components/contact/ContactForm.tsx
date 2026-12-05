@@ -85,6 +85,12 @@ export function ContactForm({
     }
   };
 
+  const hints: Record<keyof Fields, string> = {
+    name: t.namePlaceholder,
+    email: t.emailPlaceholder,
+    message: t.messagePlaceholder,
+  };
+
   const field = (key: keyof Fields, label: string, multiline = false) => {
     const props = {
       id: `${id}-${key}`,
@@ -93,8 +99,8 @@ export function ContactForm({
       required: true,
       disabled: status === "sending",
       "aria-invalid": attempted && invalid[key] ? true : undefined,
-      // The pop-up shows the label inside the empty field instead.
-      placeholder: panel ? label.charAt(0).toUpperCase() + label.slice(1) : undefined,
+      // The pop-up shows the label inside the empty field instead of above it.
+      placeholder: panel ? label.charAt(0).toUpperCase() + label.slice(1) : hints[key],
       onChange: (event: { target: { value: string } }) => update(key)(event.target.value),
     };
     return (

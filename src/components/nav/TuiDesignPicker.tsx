@@ -1,22 +1,21 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import styles from "./ContactDesignPicker.module.css";
+import styles from "./TuiDesignPicker.module.css";
 
 /**
- * Development only, until the choice is made: switches candidate designs of
- * the contact section (`data-design` on #contact, styled in
- * Contact.module.css) and remembers the choice.
+ * Development only, until the choice is made: switches where the header shows
+ * the terminal-version link (`data-tui` on the header, styled in
+ * Nav.module.css) and remembers the choice.
  */
 const OPTIONS = [
-  { id: "bento", label: "Bento" },
-  { id: "list", label: "List" },
-  { id: "pills", label: "Pills" },
-  { id: "card", label: "Card" },
-  { id: "current", label: "Current" },
+  { id: "button", label: "Button" },
+  { id: "icon", label: "Icon" },
+  { id: "path", label: "Path" },
+  { id: "prompt", label: "Prompt" },
 ] as const;
 
-const KEY = "contact-design";
+const KEY = "nav-tui";
 const listeners = new Set<() => void>();
 
 function read(): string {
@@ -34,20 +33,17 @@ function choose(id: string) {
   listeners.forEach((listener) => listener());
 }
 
-export function ContactDesignPicker() {
+export function TuiDesignPicker() {
   const value = useSyncExternalStore(subscribe, read, () => OPTIONS[0].id);
 
   useEffect(() => {
-    const section = document.getElementById("contact");
-    if (!section || section.dataset.design === value) return;
-    section.dataset.design = value;
-    // The section changes height: have the tour measure again.
-    window.dispatchEvent(new Event("resize"));
+    const header = document.querySelector<HTMLElement>("[data-tour-nav]");
+    if (header) header.dataset.tui = value;
   }, [value]);
 
   return (
-    <div className={styles.picker} role="radiogroup" aria-label="Contact design">
-      <span>Contact</span>
+    <div className={styles.picker} role="radiogroup" aria-label="Terminal link design">
+      <span>Terminal link</span>
       {OPTIONS.map((o) => (
         <button
           key={o.id}

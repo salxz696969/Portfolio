@@ -37,6 +37,11 @@
     box-shadow 0.2s ease;
 }
 
+.field ::placeholder {
+  color: var(--muted-2);
+  opacity: 1;
+}
+
 .field input:focus,
 .field textarea:focus {
   outline: none;

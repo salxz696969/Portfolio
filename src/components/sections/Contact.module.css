@@ -12,7 +12,7 @@
   gap: 48px;
 }
 
-/* The designs pick their columns from the text column's width. */
+/* The link widgets pick their columns from the text column's width. */
 .body {
   container-type: inline-size;
 }
@@ -30,418 +30,95 @@
   display: none;
 }
 
-.heading {
-  margin: 24px 0 8px;
-  font-size: clamp(1.5rem, 2.8vw, 2.1rem);
-  font-weight: 700;
-  letter-spacing: var(--tracking-tight);
-  line-height: var(--leading-tight);
-}
+/* ── The form: iOS filled fields, as in the message pop-up ── */
 
-.text {
-  color: var(--muted);
-}
-
-/* Each design shows one of the link lists (and the location line or the
-   card's buttons only where it uses them). */
-.where,
-.buttons,
-.tiles,
-.rows,
-.pills {
-  display: none;
-}
-
-.tiles,
-.rows,
-.pills {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* ── New designs: iOS filled fields, as in the message pop-up ── */
-
-.contact:not([data-design="current"]) .formBox label > span {
+.form label > span {
   color: var(--muted);
   font-family: var(--font);
   font-size: 13px;
 }
 
-.contact:not([data-design="current"]) .formBox :is(input, textarea) {
+.form :is(input, textarea) {
   border: 0;
   border-radius: 12px;
   background: color-mix(in srgb, var(--fill) 72%, transparent);
   transition: box-shadow 0.2s ease;
 }
 
-.contact:not([data-design="current"]) .formBox input {
+.form input {
   height: 44px;
   padding: 0 14px;
 }
 
-.contact:not([data-design="current"]) .formBox textarea {
+.form textarea {
   height: 128px;
   line-height: 1.5;
   resize: none;
 }
 
-.contact:not([data-design="current"]) .formBox :is(input, textarea):focus {
+.form :is(input, textarea):focus {
   box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.55);
 }
 
-.contact:not([data-design="current"]) .formBox [aria-invalid="true"] {
+.form [aria-invalid="true"] {
   box-shadow: 0 0 0 2px rgb(255 107 138 / 0.7);
 }
 
-/* ── Bento: flat tiles like About; the email is the one solid tile ── */
+/* ── Links: gray buttons like the hero's, two to a row ── */
 
-.contact[data-design="bento"] .formBox {
-  margin-top: 26px;
-  padding: 20px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--fill) 72%, transparent);
-}
-
-.contact[data-design="bento"] .formBox form {
-  margin-top: 0;
-}
-
-/* On the tile the fields are a step darker, not lighter. */
-.contact[data-design="bento"] .formBox :is(input, textarea) {
-  background: rgb(2 7 17 / 0.6);
-}
-
-.contact[data-design="bento"] .tiles {
+.links {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.contact[data-design="bento"] .tiles :is(a, div) {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px 7px;
-  height: 100%;
-  padding: 16px 20px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--fill) 72%, transparent);
-  transition: filter 0.2s ease;
+.links :global(.btn) {
+  justify-content: flex-start;
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
 }
 
-.contact[data-design="bento"] .tiles a:hover {
-  filter: brightness(1.15);
-}
-
-.contact[data-design="bento"] .tiles :is(a, div) > span {
-  display: contents;
-}
-
-.contact[data-design="bento"] .tiles svg {
-  width: 1.5em;
-  height: 1.125em;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.contact[data-design="bento"] .tiles small {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.contact[data-design="bento"] .tiles b {
-  grid-column: 1 / -1;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: break-word;
-}
-
-/* Six columns: email and phone share the first row, the rest the second. */
-.contact[data-design="bento"] .tiles li {
-  grid-column: span 2;
-}
-
-.contact[data-design="bento"] .tiles :is([data-id="email"], [data-id="phone"]) {
-  order: -1;
-  grid-column: span 3;
-}
-
-.contact[data-design="bento"] .tiles [data-id="email"] a {
-  background: var(--button);
-  color: var(--button-ink);
-}
-
-.contact[data-design="bento"] .tiles [data-id="email"] :is(svg, small) {
-  color: rgb(255 255 255 / 0.85);
-}
-
-@container (max-width: 520px) {
-  .contact[data-design="bento"] .tiles li,
-  .contact[data-design="bento"] .tiles [data-id="phone"] {
-    grid-column: span 3;
-  }
-
-  .contact[data-design="bento"] .tiles [data-id="email"] {
-    grid-column: 1 / -1;
-  }
-}
-
-/* ── List: an iOS grouped list beside the form ── */
-
-.contact[data-design="list"] .main {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
-  margin-top: 26px;
-}
-
-.contact[data-design="list"] .formBox form {
-  margin-top: 0;
-}
-
-/* Beside the list the form is narrow: stack name and email. */
-@container (min-width: 521px) {
-  .contact[data-design="list"] .formBox form > div:first-child {
-    grid-template-columns: 1fr;
-  }
-}
-
-.contact[data-design="list"] .rows {
-  display: block;
+.handle {
   overflow: hidden;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--fill) 72%, transparent);
+  text-overflow: ellipsis;
 }
 
-.contact[data-design="list"] .rows :is(a, div) {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 10px 14px;
-  transition: background-color 0.15s ease;
+/* As on the hero's GitHub button. */
+.github {
+  height: 1em;
 }
 
-/* Hairlines between rows, inset past the icons as on iOS. */
-.contact[data-design="list"] .rows li + li :is(a, div)::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 56px;
-  height: 0.5px;
-  background: rgb(123 137 168 / 0.22);
+.gmail {
+  flex: none;
+  width: auto;
+  height: 1.1em;
 }
 
-.contact[data-design="list"] .rows a:hover {
-  background: rgb(255 255 255 / 0.04);
-}
-
-.contact[data-design="list"] .rows a:active {
-  background: rgb(255 255 255 / 0.08);
-}
-
-.mark {
+/* iOS's Phone: a white handset on the system green, in a rounded tile. */
+.phone {
   display: grid;
   flex: none;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--tag, var(--accent)) 18%, var(--bg));
-  color: var(--tag, var(--accent));
+  width: 1.385em;
+  height: 1.385em;
+  border-radius: 0.32em;
+  background: linear-gradient(#5cf777, #0ebe2c);
+  color: #fff;
 }
 
-.rowText {
-  flex: 1;
-  min-width: 0;
+.phone svg {
+  width: 72%;
+  height: 72%;
 }
 
-.rowText small {
-  display: block;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.rowText b {
-  display: block;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.35;
-  overflow-wrap: break-word;
-}
-
-.chevron {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--muted-2);
-}
-
-@container (max-width: 520px) {
-  .contact[data-design="list"] .main {
+@container (max-width: 420px) {
+  .links {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-/* ── Pills: tinted pills like the project tags, under the form ── */
-
-.contact[data-design="pills"] .where,
-.contact[data-design="card"] .where {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 22px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.contact[data-design="pills"] .where svg,
-.contact[data-design="card"] .where svg {
-  color: var(--accent);
-}
-
-.contact[data-design="pills"] .heading,
-.contact[data-design="card"] .heading {
-  margin-top: 8px;
-}
-
-.contact[data-design="pills"] .pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 24px;
-}
-
-.pills a {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 12px 0 9px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--tag, var(--accent)) 16%, var(--bg));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag, var(--accent)) 42%, transparent);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  transition: filter 0.2s ease;
-}
-
-.pills a:hover {
-  filter: brightness(1.2);
-}
-
-.pillMark {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  color: var(--accent);
-}
-
-.pillMark svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* ── Card: the form in a flat card like the message pop-up ── */
-
-.contact[data-design="card"] .formBox {
-  margin-top: 26px;
-  padding: 24px;
-  border-radius: 20px;
-  background: #0a1324;
-  box-shadow: 0 30px 90px rgb(0 0 0 / 0.45);
-}
-
-.contact[data-design="card"] .formBox form {
-  margin-top: 0;
-}
-
-.contact[data-design="card"] .formBox :is(input, textarea) {
-  background: var(--fill);
-}
-
-.contact[data-design="card"] .buttons {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 0.5px solid rgb(123 137 168 / 0.22);
-}
-
-.contact[data-design="card"] .buttons :global(.btn) {
-  color: var(--accent);
-}
-
-@container (max-width: 560px) {
-  .contact[data-design="card"] .buttons {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* ── Current: the outlined cards ── */
-
-.contact[data-design="current"] .tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
-  grid-auto-flow: dense;
-  gap: 10px;
-  margin-top: 26px;
-}
-
-/* The email is too long for one card: give it two. */
-@media (min-width: 901px) {
-  .contact[data-design="current"] .tiles [data-id="email"] {
-    grid-column: span 2;
-  }
-}
-
-.contact[data-design="current"] .tiles :is(a, div) {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(0, 15, 46, 0.45);
-  transition:
-    border-color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.contact[data-design="current"] .tiles a:hover {
-  border-color: var(--line-strong);
-  transform: translateY(-2px);
-}
-
-.contact[data-design="current"] .tiles svg {
-  flex: none;
-  color: var(--accent);
-}
-
-.contact[data-design="current"] .tiles small {
-  display: block;
-  color: var(--muted-2);
-  font-family: var(--mono);
-  font-size: 0.7rem;
-}
-
-.contact[data-design="current"] .tiles b {
-  display: block;
-  font-size: 0.88rem;
-  font-weight: 500;
-  overflow-wrap: break-word;
 }
 
 @media (max-width: 900px) {
@@ -452,9 +129,5 @@
 
   .anchor {
     height: 26vh;
-  }
-
-  .contact[data-design="current"] .tiles {
-    grid-template-columns: 1fr;
   }
 }

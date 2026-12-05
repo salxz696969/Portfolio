@@ -5,9 +5,22 @@ import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
 import type { Locale } from "@/i18n/config";
-import { ChatCircle, Code, FileText, Path, Stack, User } from "@/components/ui/icons";
+import { profile } from "@/content/profile";
+import {
+  ArrowUpRight,
+  ChatCircle,
+  Code,
+  FileText,
+  Path,
+  Stack,
+  TerminalWindow,
+  User,
+} from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
+import { TuiDesignPicker } from "./TuiDesignPicker";
 import styles from "./Nav.module.css";
+
+const EXTERNAL = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 /** Each language's name, written in that language. */
 const LANGUAGES: readonly { id: Locale; label: string }[] = [
@@ -81,13 +94,37 @@ export function Nav({ dict }: { dict: Dictionary }) {
 
   return (
     <>
-      <header className={styles.bar} data-scrolled={scrolled || undefined} data-tour-nav>
-        <a className={styles.brand} href="#home" aria-label={dict.person.name}>
-          <span className={styles.prompt}>~/</span>
-          {dict.nav.brand}
-          <span className={styles.cursor}>_</span>
-        </a>
+      {process.env.NODE_ENV !== "production" && <TuiDesignPicker />}
+      <header className={styles.bar} data-scrolled={scrolled || undefined} data-tour-nav data-tui="button">
+        <div className={styles.start}>
+          <a className={styles.brand} href="#home" aria-label={dict.person.name}>
+            <span className={styles.prompt}>~/</span>
+            {dict.nav.brand}
+            <span className={styles.cursor}>_</span>
+          </a>
+          {/* path: the wordmark's path goes on into the terminal version */}
+          <a className={styles.tuiPath} href={profile.tuiUrl} {...EXTERNAL} aria-label={dict.nav.tuiHint}>
+            <span aria-hidden="true">/tui</span>
+            <ArrowUpRight className={styles.arrow} weight="bold" />
+          </a>
+          {/* prompt: a shell command in terminal green, like the projects' cd */}
+          <a className={styles.tuiPrompt} href={profile.tuiUrl} {...EXTERNAL} aria-label={dict.nav.tuiHint}>
+            <span aria-hidden="true">$ open tui</span>
+          </a>
+        </div>
         <div className={styles.actions}>
+          {/* button / icon: a gray button before the language switch */}
+          <a
+            className={`btn btn-small btn-ghost ${styles.tui}`}
+            href={profile.tuiUrl}
+            {...EXTERNAL}
+            aria-label={dict.nav.tuiHint}
+            data-tooltip=""
+            data-tooltip-side="below"
+          >
+            <TerminalWindow className="btn-glyph" />
+            <span className={styles.tuiLabel}>{dict.nav.tui}</span>
+          </a>
           {/* An iOS segmented control: the thumb slides under the current language. */}
           <div className={styles.segmented} role="group" aria-label={dict.nav.language} data-current={locale}>
             {LANGUAGES.map(({ id, label }) => (

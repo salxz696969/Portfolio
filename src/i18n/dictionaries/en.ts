@@ -23,6 +23,8 @@ export const en: Dictionary = {
     cv: "View CV",
     brand: "sao-visal",
     language: "Language",
+    tui: "Terminal",
+    tuiHint: "Open the terminal version",
   },
   social: {
     listLabel: "Social and contact links",
@@ -261,18 +263,18 @@ export const en: Dictionary = {
   },
   contact: {
     title: "Contact",
-    heading: "Let's build something together.",
-    text: "Have a project, an internship or a question? Send me a message and I'll get back to you.",
     nameLabel: "name",
     emailLabel: "email",
     messageLabel: "message",
+    namePlaceholder: "Your name",
+    emailPlaceholder: "you@example.com",
+    messagePlaceholder: "Tell me about your project, an internship or just say hi…",
     send: "Send message",
     sending: "Sending…",
     sent: "Thanks! Your message is on its way. I'll get back to you soon.",
     failed: "Sorry, that didn't go through. You can email me directly:",
     invalid: "Please fill in your name, a valid email and a message.",
     subject: "Hello from {name}",
-    locationLabel: "Location",
   },
   robot: {
     greeting: "Hi! I'm Visal 👋",
@@ -282,9 +284,5 @@ export const en: Dictionary = {
     projects: "Here's what I've built.",
     experience: "Buckle up! 🚗",
     contact: "Thanks for the ride. Say hi!",
-  },
-  footer: {
-    built: "Designed & built by Sao Visal",
-    terminal: "prefer a terminal?",
   },
 };

@@ -55,6 +55,10 @@ export interface Dictionary {
     brand: string;
     /** Names the EN | ខ្មែរ switch for screen readers. */
     language: string;
+    /** The header link to the terminal version of the portfolio. */
+    tui: string;
+    /** Its tooltip, and its name where only the icon shows. */
+    tuiHint: string;
   };
   social: Record<SocialId, string> & { listLabel: string };
   hero: {
@@ -123,11 +127,13 @@ export interface Dictionary {
   };
   contact: {
     title: string;
-    heading: string;
-    text: string;
     nameLabel: string;
     emailLabel: string;
     messageLabel: string;
+    /** Hints inside the empty fields of the section's form. */
+    namePlaceholder: string;
+    emailPlaceholder: string;
+    messagePlaceholder: string;
     send: string;
     sending: string;
     sent: string;
@@ -136,7 +142,6 @@ export interface Dictionary {
     invalid: string;
     /** `{name}` is replaced with the sender's name. */
     subject: string;
-    locationLabel: string;
   };
   robot: {
     greeting: string;
@@ -146,9 +151,5 @@ export interface Dictionary {
     projects: string;
     experience: string;
     contact: string;
-  };
-  footer: {
-    built: string;
-    terminal: string;
   };
 }

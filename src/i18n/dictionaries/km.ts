@@ -23,6 +23,8 @@ export const km: Dictionary = {
     cv: "មើល CV",
     brand: "សៅ-វិសាល",
     language: "ភាសា",
+    tui: "Terminal",
+    tuiHint: "បើកកំណែ terminal",
   },
   social: {
     listLabel: "បណ្តាញសង្គម និងទំនាក់ទំនង",
@@ -251,18 +253,18 @@ export const km: Dictionary = {
   },
   contact: {
     title: "ទំនាក់ទំនង",
-    heading: "តោះបង្កើតអ្វីមួយជាមួយគ្នា។",
-    text: "មានគម្រោង កម្មសិក្សា ឬសំណួរមែនទេ? ផ្ញើសារមកខ្ញុំ ហើយខ្ញុំនឹងឆ្លើយតបវិញ។",
     nameLabel: "ឈ្មោះ",
     emailLabel: "អ៊ីមែល",
     messageLabel: "សារ",
+    namePlaceholder: "ឈ្មោះរបស់អ្នក",
+    emailPlaceholder: "you@example.com",
+    messagePlaceholder: "ប្រាប់ខ្ញុំអំពីគម្រោង កម្មសិក្សា ឬគ្រាន់តែនិយាយសួស្តី…",
     send: "ផ្ញើសារ",
     sending: "កំពុងផ្ញើ…",
     sent: "អរគុណ! សាររបស់អ្នកត្រូវបានផ្ញើហើយ។ ខ្ញុំនឹងឆ្លើយតបឆាប់ៗ។",
     failed: "សូមអភ័យទោស ការផ្ញើមិនបានសម្រេច។ អ្នកអាចផ្ញើអ៊ីមែលមកខ្ញុំដោយផ្ទាល់៖",
     invalid: "សូមបំពេញឈ្មោះ អ៊ីមែលត្រឹមត្រូវ និងសាររបស់អ្នក។",
     subject: "សួស្តីពី {name}",
-    locationLabel: "ទីតាំង",
   },
   robot: {
     greeting: "សួស្តី! ខ្ញុំឈ្មោះ វិសាល 👋",
@@ -272,9 +274,5 @@ export const km: Dictionary = {
     projects: "នេះជាអ្វីដែលខ្ញុំបានបង្កើត។",
     experience: "ពាក់ខ្សែក្រវាត់! 🚗",
     contact: "អរគុណដែលបានធ្វើដំណើរជាមួយ។ ទាក់ទងមកខ្ញុំបាន!",
-  },
-  footer: {
-    built: "រចនា និងបង្កើតដោយ សៅ វិសាល",
-    terminal: "ចូលចិត្ត terminal ជាង?",
   },
 };

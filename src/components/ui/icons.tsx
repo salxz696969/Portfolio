@@ -28,6 +28,7 @@ export const GraduationCap = set(P.GraduationCap);
 export const MapPin = set(P.MapPin);
 export const Globe = set(P.Globe);
 export const ArrowSquareOut = set(P.ArrowSquareOut);
+export const ArrowUpRight = set(P.ArrowUpRight);
 // Screenshot gallery controls.
 export const CaretLeft = set(P.CaretLeft);
 export const CaretRight = set(P.CaretRight);
