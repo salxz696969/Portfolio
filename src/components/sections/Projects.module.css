@@ -9,13 +9,6 @@
   padding-block: calc(var(--nav-h) + 40px) 80px;
 }
 
-.hint {
-  margin-top: 8px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.82rem;
-}
-
 .stage {
   position: relative;
   margin-top: 40px;
@@ -174,25 +167,31 @@
   transform: translateX(-50%);
 }
 
+/* A slim metro line: a faint track, lit down to the robot. */
 .rail::before,
 .fill {
   content: "";
   position: absolute;
-  left: calc(50% - 1px);
+  left: calc(50% - 1.5px);
   top: 0;
-  width: 2px;
+  width: 3px;
   border-radius: 2px;
 }
 
 .rail::before {
   bottom: 0;
-  background: linear-gradient(transparent, var(--line) 6%, var(--line) 94%, transparent);
+  background: linear-gradient(
+    transparent,
+    rgb(var(--accent-rgb) / 0.16) 4%,
+    rgb(var(--accent-rgb) / 0.16) 96%,
+    transparent
+  );
 }
 
 /* --rail (0..1) is set by the scene: the line lights up down to the robot. */
 .fill {
   height: calc(var(--rail, 0) * 100%);
-  background: linear-gradient(transparent, var(--accent) 120px);
+  background: linear-gradient(transparent, var(--accent) 80px);
 }
 
 :global(html[data-tour="on"]) .list {
@@ -223,15 +222,17 @@
   order: 0;
 }
 
-/* A dot on the line beside each project, filled once the robot has passed it. */
+/* A station on the line beside each project, lit once the robot has reached
+   it. Beside it, on the text side (away from the robot): the project's
+   number, large and outlined, and a label that turns into a `cd` prompt. */
 :global(html[data-tour="on"]) .tick {
   position: absolute;
   left: 50%;
   top: 50%;
   display: block;
-  width: 10px;
-  height: 10px;
-  border: 1.5px solid var(--muted-2);
+  width: 18px;
+  height: 18px;
+  border: 3px solid rgb(var(--accent-rgb) / 0.3);
   border-radius: 50%;
   background: var(--bg);
   transform: translate(-50%, -50%);
@@ -240,9 +241,66 @@
     border-color 0.3s ease;
 }
 
-.tick[data-done] {
+:global(html[data-tour="on"]) .tick[data-done] {
   border-color: var(--accent);
-  background: var(--accent);
+  background: var(--text);
+}
+
+.tick::before,
+.tick::after {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.tick::before {
+  content: attr(data-n);
+  bottom: calc(100% + 20px);
+  color: transparent;
+  font-size: clamp(4rem, 7vw, 6.5rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  -webkit-text-stroke: 1.5px var(--line-strong);
+  transition:
+    color 0.4s ease,
+    -webkit-text-stroke-color 0.4s ease;
+}
+
+.tick[data-done]::before {
+  color: rgb(var(--accent-rgb) / 0.12);
+  -webkit-text-stroke-color: var(--accent);
+}
+
+.tick::after {
+  content: attr(data-n) "  " attr(data-year);
+  top: 50%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  white-space: pre;
+  transform: translateY(-50%);
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.tick[data-done]::after {
+  content: "$ cd projects/" attr(data-n);
+  background: var(--button);
+  color: #fff;
+}
+
+.project[data-side="left"] .tick::before,
+.project[data-side="left"] .tick::after {
+  left: calc(100% + 14px);
+}
+
+.project[data-side="right"] .tick::before,
+.project[data-side="right"] .tick::after {
+  right: calc(100% + 14px);
 }
 
 /* Narrow screens: the line runs down the left edge, the screenshot above the text. */
@@ -282,6 +340,12 @@
   }
 
   :global(html[data-tour="on"]) .features {
+    display: none;
+  }
+
+  /* No room for the number and label beside the edge line. */
+  .tick::before,
+  .tick::after {
     display: none;
   }
 }

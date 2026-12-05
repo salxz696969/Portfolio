@@ -4,13 +4,16 @@ import {
   CanvasTexture,
   CircleGeometry,
   DoubleSide,
+  ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   NormalBlending,
   type Object3D,
   PlaneGeometry,
+  Shape,
   SRGBColorSpace,
   Vector3,
 } from "three";
@@ -100,7 +103,7 @@ const UP = new Vector3(0, 1, 0);
 export interface HandTablet {
   readonly group: Group;
   /** Puts a gallery's screenshots on the screen, `at` (continuous, wrapping) in the middle. */
-  show(shots: readonly HTMLImageElement[], at: number, rise?: number): void;
+  show(shots: readonly Slide[], at: number, rise?: number): void;
   /** `touch` (0..1) brightens the glass while the finger is on it; `shown` fades the tablet in. */
   update(touch: number, shown: number): void;
   dispose(): void;
@@ -298,6 +301,8 @@ export class HoloDeck {
       this.pad.rotation.set(CIRCLE.padTilt, this.robotYaw, 0);
       this.padBase = CIRCLE.padScale * grow;
       this.beam.visible = false;
+      // The robot holds a tablet instead (`makeTablet`, shown by the tour).
+      this.pad.visible = false;
       return;
     }
     if (this.design === "circle") {
@@ -308,8 +313,9 @@ export class HoloDeck {
       this.pad.position.copy(CIRCLE.pad);
       this.pad.rotation.set(CIRCLE.padTilt, 0, 0);
       this.padBase = CIRCLE.padScale;
-      // The robot taps its screen; no beam needed.
+      // The robot holds a tablet instead (`makeTablet`); no beam needed.
       this.beam.visible = false;
+      this.pad.visible = false;
       return;
     }
     this.group.rotation.x = 0;
@@ -319,6 +325,7 @@ export class HoloDeck {
     const pad = this.pad.position.copy(this.robotAt).add(PAD_OFFSET);
     this.pad.rotation.set(-0.85, -0.35, 0);
     this.padBase = 1;
+    this.pad.visible = true;
     this.beam.visible = true;
     const edgeX = PANEL_W / 2;
     const edgeY = compact ? -PANEL_H / 2 : 0;
@@ -348,7 +355,12 @@ export class HoloDeck {
     });
     // The touch screen shows the panels: draw it again on the next update.
     this.padAt = Number.NaN;
+    // A new list, so a tablet showing them draws them again too.
+    this.slides = [...this.canvases];
   }
+
+  /** The panels as pictures, for the robot's hand-held tablet (a new list after every redraw). */
+  slides: readonly Slide[] = [];
 
   /**
    * Lays the panels out for `position` (0 … count - 1, continuous). `speed`
@@ -400,28 +412,35 @@ export class HoloDeck {
     const unit = 1 / CIRCLE.robotScale;
     const group = new Group();
     group.position.copy(PAD_FROM_ROBOT).multiplyScalar(unit);
-    // Facing the robot, which looks down at it, not the viewer.
-    group.rotation.set(-Math.PI - CIRCLE.padTilt, 0, 0);
+    // The screen faces the robot, which looks down at it; the half turn in its
+    // own plane puts the picture's top at the far edge, upright for the robot.
+    group.rotation.set(-Math.PI - CIRCLE.padTilt, 0, Math.PI);
     group.scale.setScalar(CIRCLE.padScale * unit);
     const canvas = document.createElement("canvas");
     canvas.width = 512;
     canvas.height = 316;
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
-    // The page sees it from behind, through the glass: unflipped, the picture reads upright from there.
-    texture.flipY = false;
     const glassMaterial = new MeshBasicMaterial({
       map: texture,
       transparent: true,
       depthWrite: false,
-      side: DoubleSide,
       toneMapped: false,
     });
     const glass = new Mesh(this.pad.geometry, glassMaterial);
-    group.add(glass);
+    // The page sees the tablet's back: a solid shell just behind the glass.
+    const backMaterial = new MeshStandardMaterial({
+      color: 0x2b3444,
+      metalness: 0.55,
+      roughness: 0.38,
+      transparent: true,
+    });
+    const back = new Mesh(tabletShell(PAD_W - 0.02, PAD_H - 0.02, 0.04, TABLET_DEPTH), backMaterial);
+    back.position.z = -TABLET_DEPTH - 0.004;
+    group.add(back, glass);
     group.visible = false;
 
-    let drawnShots: readonly HTMLImageElement[] | null = null;
+    let drawnShots: readonly Slide[] | null = null;
     let drawnAt = 0;
     let drawnRise = 0;
     let drawnReady = -1;
@@ -441,16 +460,21 @@ export class HoloDeck {
         drawnAt = at;
         drawnRise = rise;
         drawnReady = ready;
-        drawTablet(canvas, shots, at, true, rise);
+        // Reversed: seen from the robot's side, so the cards move the way its finger does.
+        drawTablet(canvas, shots, at, true, rise, true);
         texture.needsUpdate = true;
       },
       update(touch, shown) {
         group.visible = shown > 0.01;
         glassMaterial.opacity = (0.82 + 0.18 * touch) * shown;
+        backMaterial.opacity = shown;
+        backMaterial.depthWrite = shown > 0.99;
       },
       dispose() {
         texture.dispose();
         glassMaterial.dispose();
+        backMaterial.dispose();
+        back.geometry.dispose();
       },
     };
   }
@@ -558,6 +582,26 @@ function drawPad(canvas: HTMLCanvasElement) {
   c.restore();
 }
 
+/** Thickness of the hand-held tablet's shell, in pad units. */
+const TABLET_DEPTH = 0.024;
+
+/** A flat slab with rounded corners (`w` × `h`, corner `r`), `depth` thick from z = 0 to z = depth. */
+function tabletShell(w: number, h: number, r: number, depth: number) {
+  const shape = new Shape();
+  const x = -w / 2;
+  const y = -h / 2;
+  shape.moveTo(x + r, y);
+  shape.lineTo(x + w - r, y);
+  shape.quadraticCurveTo(x + w, y, x + w, y + r);
+  shape.lineTo(x + w, y + h - r);
+  shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  shape.lineTo(x + r, y + h);
+  shape.quadraticCurveTo(x, y + h, x, y + h - r);
+  shape.lineTo(x, y + r);
+  shape.quadraticCurveTo(x, y, x + r, y);
+  return new ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 6 });
+}
+
 /** The screen's rim: the drum's rainbow, left to right. */
 function drawPadRim(canvas: HTMLCanvasElement) {
   const c = canvas.getContext("2d")!;
@@ -576,7 +620,15 @@ function drawPadRim(canvas: HTMLCanvasElement) {
  * across the picture itself. A picture still
  * loading is a placeholder.
  */
-function drawTablet(canvas: HTMLCanvasElement, shots: readonly Slide[], at: number, loop = true, rise = 0) {
+function drawTablet(
+  canvas: HTMLCanvasElement,
+  shots: readonly Slide[],
+  at: number,
+  loop = true,
+  rise = 0,
+  reverse = false,
+) {
+  const side = reverse ? -1 : 1;
   const { accent } = scenePalette();
   const c = canvas.getContext("2d")!;
   const w = canvas.width;
@@ -607,7 +659,7 @@ function drawTablet(canvas: HTMLCanvasElement, shots: readonly Slide[], at: numb
     const d = loop ? loopOffset(i - at, n) : i - at;
     if (Math.abs(d) > 1.6) continue;
     const near = Math.min(1, Math.abs(d));
-    const box = card(w / 2 + d * gap, 1 - 0.2 * near);
+    const box = card(w / 2 + side * d * gap, 1 - 0.2 * near);
     c.save();
     c.globalAlpha = 1 - 0.6 * near;
     c.clip();
@@ -633,7 +685,7 @@ function drawTablet(canvas: HTMLCanvasElement, shots: readonly Slide[], at: numb
   const current = n > 0 ? (((Math.round(at) % n) + n) % n) : 0;
   for (let i = 0; i < n; i++) {
     c.beginPath();
-    c.arc(w / 2 + (i - (n - 1) / 2) * 16, cy + cardH / 2 + 22, i === current ? 4.5 : 3, 0, Math.PI * 2);
+    c.arc(w / 2 + side * (i - (n - 1) / 2) * 16, cy + cardH / 2 + 22, i === current ? 4.5 : 3, 0, Math.PI * 2);
     c.fillStyle = i === current ? rgba(accent, 1) : "rgba(255, 255, 255, 0.3)";
     c.fill();
   }

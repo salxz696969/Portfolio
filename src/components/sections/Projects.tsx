@@ -6,7 +6,8 @@ import styles from "./Projects.module.css";
 
 /**
  * Projects: a long line down the middle with the projects on alternate sides,
- * scrolling past like the rest of the page. With the 3D tour on, the robot
+ * scrolling past like the rest of the page. Each project has a station on the
+ * line (its tick carries the number and year the CSS labels it with). With the 3D tour on, the robot
  * stays mid-screen beside the line, on the side of the screenshot in front of
  * it, swiping a tablet as the gallery moves on. Without it, the projects are
  * a plain list.
@@ -19,7 +20,6 @@ export function Projects({ dict }: { dict: Dictionary }) {
         <SectionTitle number={3} id="projects-title">
           {copy.title}
         </SectionTitle>
-        <p className={styles.hint}>{copy.hint}</p>
       </div>
 
       <div className={`container ${styles.stage}`}>
@@ -32,7 +32,13 @@ export function Projects({ dict }: { dict: Dictionary }) {
             const entry = copy.entries[project.id];
             return (
               <li key={project.id} className={styles.project} data-tour-project data-side={i % 2 === 0 ? "left" : "right"}>
-                <span className={styles.tick} data-tour-tick aria-hidden="true" />
+                <span
+                  className={styles.tick}
+                  data-tour-tick
+                  data-n={String(i + 1).padStart(2, "0")}
+                  data-year={project.year}
+                  aria-hidden="true"
+                />
                 <figure className={styles.shot} data-tour-shot>
                   <ProjectGallery
                     name={entry.name}

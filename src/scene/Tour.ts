@@ -942,7 +942,6 @@ export class Tour {
       const slide = loopOffset(this.tabletTarget - this.tabletAt, count) * (1 - Math.exp(-TABLET_SLIDE * dt));
       this.tabletAt = (((this.tabletAt + slide) % count) + count) % count;
     }
-    this.tablet.show(this.galleryShots, this.tabletAt, this.tabletRise);
   }
 
   /**
@@ -1232,7 +1231,11 @@ export class Tour {
     robot.swipeUp = railHands ? this.railRise : 0;
     robot.touch = (railHands ? this.railTouch : this.fingerTouch) * robot.console;
     robot.headPitch = 0.28 * robot.console;
-    this.tablet.update(this.railTouch, onRail);
+    // The same tablet at the tech stack (circle and drums), showing the panels.
+    const deckTablet = atConsole ? onDeck : 0;
+    if (railHands) this.tablet.show(this.galleryShots, this.tabletAt, this.tabletRise);
+    else this.tablet.show(this.deck.slides, this.deckPos);
+    this.tablet.update(railHands ? this.railTouch : this.fingerTouch, Math.max(deckTablet, onRail));
     robot.present = Math.max(
       index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0,
       atConsole ? 0 : (1 - 0.45 * swipe) * onDeck,

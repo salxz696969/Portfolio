@@ -84,7 +84,6 @@ export const en: Dictionary = {
   },
   projects: {
     title: "Projects",
-    hint: "keep scrolling to flip through",
     live: "Live site ↗",
     code: "Code ↗",
     gallery: {

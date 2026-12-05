@@ -108,7 +108,6 @@ export interface Dictionary {
   };
   projects: {
     title: string;
-    hint: string;
     live: string;
     code: string;
     /** Labels for a project's screenshot gallery. `{name}` is the project, `{n}` / `{total}` the screenshot. */
