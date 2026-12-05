@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentStop, distanceAt, legProgress, planDrive, progressAtStop } from "./drivePath";
+import { distanceAt, planDrive, progressAtStop } from "./drivePath";
 
 const plan = planDrive({ count: 5, spacing: 16, carZ: 0, lookAhead: 4 });
 
@@ -39,20 +39,5 @@ describe("distanceAt", () => {
       expect(d).toBeGreaterThan(previous);
       previous = d;
     }
-  });
-});
-
-describe("legProgress and currentStop", () => {
-  it("fills each leg as the car reaches its stop", () => {
-    expect(legProgress(plan, 0)).toEqual([0, 0, 0, 0, 0]);
-    expect(legProgress(plan, 28)).toEqual([1, 1, 0, 0, 0]);
-    expect(legProgress(plan, 36)[2]).toBeCloseTo(0.5);
-  });
-
-  it("reports the latest stop reached", () => {
-    expect(currentStop(plan, 0)).toBe(-1);
-    expect(currentStop(plan, 12)).toBe(0);
-    expect(currentStop(plan, 50)).toBe(2);
-    expect(currentStop(plan, 92)).toBe(4);
   });
 });

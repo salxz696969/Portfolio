@@ -5,7 +5,7 @@ import { Euler, Group, Quaternion, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { Car } from "./Car";
 import type { FaceStyle } from "./FaceScreen";
-import { distanceAt, currentStop, legProgress, planDrive, type DrivePlan } from "./drivePath";
+import { distanceAt, planDrive, type DrivePlan } from "./drivePath";
 import { joggedRoad, newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
 import {
   approach,
@@ -237,7 +237,6 @@ export class Tour {
     projectTexts: HTMLElement[];
     ticks: HTMLElement[];
     cards: HTMLElement[];
-    progress: HTMLElement[];
     bubble: HTMLElement;
     bubbleText: HTMLElement;
     space: HTMLElement;
@@ -411,7 +410,6 @@ export class Tour {
       projectTexts: [...document.querySelectorAll<HTMLElement>("[data-tour-text]")],
       ticks: [...document.querySelectorAll<HTMLElement>("[data-tour-tick]")],
       cards: [...document.querySelectorAll<HTMLElement>("[data-tour-card]")],
-      progress: [...document.querySelectorAll<HTMLElement>("[data-tour-progress-item]")],
       bubble: options.bubble,
       bubbleText: required("[data-tour-bubble-text]", options.bubble),
       space: options.space,
@@ -553,7 +551,7 @@ export class Tour {
       this.dom.space,
     ];
     for (const element of styled) element.removeAttribute("style");
-    for (const element of [...this.dom.progress, ...this.dom.projectItems]) {
+    for (const element of this.dom.projectItems) {
       element.removeAttribute("data-active");
     }
     for (const tick of this.dom.ticks) tick.removeAttribute("data-done");
@@ -1096,14 +1094,6 @@ export class Tour {
     this.car.group.visible = presence > 0.001;
     this.car.update(dt, this.carSpeed, time, turn);
     this.followCar(this.eyeRoad.x);
-
-    const legs = legProgress(this.plan, this.eyeRoad.x);
-    const stop = currentStop(this.plan, this.eyeRoad.x);
-    this.dom.progress.forEach((item, i) => {
-      item.toggleAttribute("data-active", i === stop);
-      const fill = item.querySelector<HTMLElement>("i");
-      if (fill) fill.style.transform = `scaleX(${legs[i]!.toFixed(3)})`;
-    });
   }
 
   /**
@@ -1447,8 +1437,8 @@ export class Tour {
         scale = clamp(13 / distance, 0.6, 1.05);
         const halfW = (size.width * scale) / 2;
         x = clamp(this.point.x, halfW + 16, width - halfW - 16);
-        // Keep clear of the section heading at the top and the progress bar at the bottom.
-        y = clamp(this.point.y, this.navHeight + 110 + size.height * scale, height - 120);
+        // Keep clear of the section heading at the top and the screen's bottom edge.
+        y = clamp(this.point.y, this.navHeight + 110 + size.height * scale, height - 40);
       }
       card.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + rise - sectionTop).toFixed(1)}px, 0) translate(-50%, -100%) scale(${(scale * grow).toFixed(3)})`;
     });

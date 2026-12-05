@@ -216,50 +216,47 @@ export const en: Dictionary = {
   },
   experience: {
     title: "Experience",
-    hint: "scroll to drive",
     current: "now",
     entries: {
       cadt: {
         org: "Cambodia Academy of Digital Technology",
-        role: "B.Sc. Computer Science · Software Engineering",
+        kind: "Education",
+        roles: ["Computer Science", "Software Engineering"],
         period: "2024 – Present",
-        points: [
+        summary:
           "Final-year student focused on software engineering, system design and building real projects in teams.",
-        ],
       },
       ngep2: {
         org: "Next-Gen Engagement Program · Batch II",
-        role: "Teaching & Competition",
+        kind: "Program",
+        roles: ["Tutoring", "Team Project"],
         period: "Aug – Sep 2025",
-        points: [
-          "Tutored CADT juniors on algorithms, JavaScript, web design and database design.",
-          "Built KOMPLEX with teammates and won 2nd place in the competition.",
-        ],
-        linkLabel: "KOMPLEX ↗",
+        summary:
+          "Tutored CADT juniors on algorithms, JavaScript, web design and databases, then won 2nd place building KOMPLEX with my team.",
+        linkLabel: "KOMPLEX",
       },
       nextmake: {
         org: "NEXT MAKE inc.co",
-        role: "Full-Stack Developer Intern",
+        kind: "Internship",
+        roles: ["Full-Stack Developer Intern"],
         period: "Apr – Jul 2026",
-        points: ["Developed and maintained a full-stack web application for a Japanese client."],
+        summary: "Developed and maintained a full-stack web application for a Japanese client.",
       },
       ngep3: {
         org: "Next-Gen Engagement Program · Batch III",
-        role: "Mentor",
+        kind: "Program",
+        roles: ["Mentor"],
         period: "Aug – Sep 2026",
-        points: [
-          "Mentored CADT juniors building a real-world application as a team.",
-          "Shared software development knowledge, practical skills and resources.",
-        ],
+        summary:
+          "Mentored CADT juniors building a real-world application as a team, and shared practical skills and resources.",
       },
       camcyber: {
         org: "CamCyber Tech Team",
-        role: "AI Developer Intern",
+        kind: "Internship",
+        roles: ["AI Engineer Intern"],
         period: "Aug 2026 – Present",
-        points: [
-          "Developed an AI-powered chatbot application with MCP tool integrations.",
-          "Enabled external AI applications to access and interact with the platform through MCP.",
-        ],
+        summary:
+          "Built an AI chatbot with MCP tool integrations, so outside AI apps can work with the platform.",
       },
     },
   },
