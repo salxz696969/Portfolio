@@ -1,10 +1,10 @@
 "use client";
 
+import Mail from "lucide-react/icons/mail";
 import { socialLinks, type SocialId } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { usePanelClick, type OverlayId } from "@/components/overlays/Overlays";
 import { Icon } from "@/components/ui/Icon";
-import { ChatCircle } from "@/components/ui/icons";
 import styles from "./SocialLinks.module.css";
 
 interface SocialLinksProps {
@@ -38,20 +38,24 @@ export function SocialLinks({ dict, variant, only, className }: SocialLinksProps
     >
       {links.map((link) => {
         const panel = panelFor(link.id);
+        const label = panel === "contact" ? dict.hero.contact : dict.social[link.id];
         return (
           <li key={link.id}>
             <a
               className={variant === "buttons" ? "btn btn-ghost" : undefined}
               href={link.href}
-              aria-label={`${dict.social[link.id]}: ${link.handle}`}
-              data-tooltip={dict.social[link.id]}
+              aria-label={panel ? label : `${label}: ${link.handle}`}
+              data-tooltip={label}
               data-tooltip-side={variant === "icons" ? "left" : undefined}
               {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               {...(panel ? { onClick: panelClick(panel), "aria-haspopup": "dialog" as const } : {})}
             >
               {panel === "contact" ? (
-                // It opens the message form, so it shows that form's bubble, not an envelope.
-                <ChatCircle size={variant === "icons" ? 20 : 17} className={variant === "buttons" ? "btn-glyph" : undefined} />
+                <Mail
+                  size={variant === "icons" ? 20 : 17}
+                  className={variant === "buttons" ? "btn-glyph" : undefined}
+                  aria-hidden="true"
+                />
               ) : (
                 <Icon
                   name={link.icon}
@@ -61,7 +65,7 @@ export function SocialLinks({ dict, variant, only, className }: SocialLinksProps
                   className={variant === "buttons" && link.id === "github" ? styles.githubLogo : undefined}
                 />
               )}
-              {variant !== "icons" && <span>{dict.social[link.id]}</span>}
+              {variant !== "icons" && <span>{label}</span>}
             </a>
           </li>
         );
