@@ -38,7 +38,7 @@ interface IconProps {
   size?: number;
   /** Use the brand color instead of the current text color. */
   brand?: boolean;
-  /** Beside a button's label: sized to the label's capitals (ignores size). */
+  /** Beside a button's label: sized to match the label, as on the project tags (ignores size). */
   inline?: boolean;
   className?: string;
 }

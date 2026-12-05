@@ -46,7 +46,7 @@ import {
 /**
  * The drawn shape's box inside the 24Ã—24 grid (x, y, width, height), measured
  * with getBBox. A logo beside a button's label is cropped to it, so CSS can
- * make it exactly as tall as the capitals (`.btn-logo` in globals.css).
+ * size the drawing itself (`.btn-logo` in globals.css).
  */
 export type Ink = readonly [number, number, number, number];
 

@@ -248,25 +248,22 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 .btn svg {
   flex: none;
 }
-/* Icons beside a label. Be Vietnam Pro's capitals are 0.75em tall, and a
-   centred icon sits 0.043em below their middle, hence the nudge.
-   .btn-glyph, a Phosphor icon (ui/icons.tsx): its drawing spans 208 of its 256
-   units, so a 0.923em box (0.75 × 256/208) draws it as tall as the capitals.
-   .btn-logo, a brand logo (`inline` on Icon): cut to its own drawing, at 0.75em. */
+/* Icons beside a label, in the proportions of the project tags: the icon's
+   box about 1.4 times the label's size, centred on it (the button's
+   align-items), so the two read as one size.
+   .btn-glyph, a Phosphor icon (ui/icons.tsx), in its full box.
+   .btn-logo, a brand logo (`inline` on Icon): cut to its own drawing. */
 .btn-glyph {
   flex: none;
-  width: 0.923em;
-  height: 0.923em;
-  transform: translateY(-0.043em);
+  width: 1.385em;
+  height: 1.385em;
 }
 .btn-logo {
   flex: none;
   width: auto;
-  height: 0.75em;
+  height: 1.25em;
   overflow: visible;
-  transform: translateY(-0.043em);
 }
-
 .btn-primary {
   background: var(--button);
   color: var(--button-ink);

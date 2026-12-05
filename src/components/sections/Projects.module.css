@@ -8,6 +8,12 @@
      robot, which waits mid-screen in that gap. */
   --shot-gap: 36px;
   --text-gap: 165px;
+  /* The line's colours, as "r g b": the line, its stations (ring; core once
+     lit) and the `cd` prompt beside each (bash's green, its own colour). */
+  --line: var(--accent-rgb);
+  --station: var(--accent-rgb);
+  --station-core: var(--text);
+  --term: 74 222 128;
   position: relative;
   padding-block: calc(var(--nav-h) + 40px) 80px;
 }
@@ -196,8 +202,8 @@
   bottom: 0;
   background: linear-gradient(
     transparent,
-    rgb(var(--accent-rgb) / 0.16) 4%,
-    rgb(var(--accent-rgb) / 0.16) 96%,
+    rgb(var(--line) / 0.16) 4%,
+    rgb(var(--line) / 0.16) 96%,
     transparent
   );
 }
@@ -205,7 +211,7 @@
 /* --rail (0..1) is set by the scene: the line lights up down to the robot. */
 .fill {
   height: calc(var(--rail, 0) * 100%);
-  background: linear-gradient(transparent, var(--accent) 80px);
+  background: linear-gradient(transparent, rgb(var(--line)) 80px);
 }
 
 :global(html[data-tour="on"]) .list {
@@ -275,7 +281,7 @@
   display: block;
   width: 18px;
   height: 18px;
-  border: 3px solid rgb(var(--accent-rgb) / 0.3);
+  border: 3px solid rgb(var(--station) / 0.3);
   border-radius: 50%;
   background: var(--bg);
   transform: translate(-50%, -50%);
@@ -293,8 +299,8 @@
 }
 
 :global(html[data-tour="on"]) .tick[data-done] {
-  border-color: var(--accent);
-  background: var(--text);
+  border-color: rgb(var(--station));
+  background: var(--station-core);
 }
 
 /* The `cd` label beside the station: a command at a shell prompt, no box,
@@ -302,7 +308,6 @@
    station lights, then bright, with a slim cursor blinking after it (the
    background, at the right end of the padding). */
 .tick::after {
-  --term: 74 222 128;
   content: "~ $ cd " attr(data-dir);
   position: absolute;
   top: 50%;
@@ -337,6 +342,49 @@
     animation: none;
     background-size: 2px 1.2em;
   }
+}
+/* Candidate colourings of the line (`data-line`, DesignPicker); "azure", the
+   variables above, is the default. */
+
+/* Green: the whole line in the prompt's green. */
+.projects[data-line="green"] {
+  --line: var(--term);
+  --station: var(--term);
+  --station-core: #eafff0;
+}
+
+/* Fade: the azure line turns green towards the robot; green stations. */
+.projects[data-line="fade"] {
+  --station: var(--term);
+  --station-core: #eafff0;
+}
+
+.projects[data-line="fade"] .fill {
+  background: linear-gradient(transparent, var(--accent) 80px, rgb(var(--term)));
+}
+
+/* Block: a terminal's line: dashed green track, square stations that fill
+   solid like a block cursor. */
+.projects[data-line="block"] {
+  --line: var(--term);
+  --station: var(--term);
+  --station-core: rgb(var(--term));
+}
+
+.projects[data-line="block"] .rail::before {
+  background: repeating-linear-gradient(rgb(var(--term) / 0.28) 0 6px, transparent 6px 12px);
+}
+
+.projects[data-line="block"] .tick {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+  border-radius: 3px;
+}
+
+/* Blue: all azure, the prompt included. */
+.projects[data-line="blue"] {
+  --term: var(--accent-rgb);
 }
 .project[data-side="left"] .tick::after {
   left: calc(100% + 10px);
