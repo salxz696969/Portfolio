@@ -84,7 +84,7 @@ export const projects: Project[] = [
     id: "applyjob",
     year: "2026",
     tags: ["Python", "uv", "UI Automation", "JSON"],
-    images: [...shots("applyjob", 1), "/projects/applyjob/4.webp"],
+    images: [...shots("applyjob", 1), "/projects/applyjob/3.webp", "/projects/applyjob/4.webp"],
     code: "https://github.com/salxz696969/applying-job-cli",
   },
   {

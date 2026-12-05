@@ -336,6 +336,10 @@ export const en: Dictionary = {
             text: "Your name, the role, the company and who to send it to. It stages the PDFs in a folder for this application and opens the draft.",
           },
           {
+            title: "Telegram attachment preview",
+            text: "Review the application message, CV and cover letter in Telegram Desktop before sending.",
+          },
+          {
             title: "For AI agents",
             text: "--prepare-only --json returns the subject, message, folder and attachments as JSON, without opening anything. A second call opens the draft.",
           },
