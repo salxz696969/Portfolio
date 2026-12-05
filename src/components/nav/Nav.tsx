@@ -5,7 +5,7 @@ import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
 import type { Locale } from "@/i18n/config";
-import { ChatIcon, DocFillIcon, LayersIcon, RouteIcon, UserIcon } from "@/components/overlays/glyphs";
+import { CodeXml, FileText, House, Layers, MessageCircle, Route, User } from "lucide-react";
 import { StableLabel } from "@/components/ui/StableLabel";
 import styles from "./Nav.module.css";
 
@@ -15,22 +15,13 @@ const LANGUAGES: readonly { id: Locale; label: string }[] = [
   { id: "km", label: "ខ្មែរ" },
 ];
 
-/** Typed terminal glyph, in place of a drawn icon. */
-function Typed({ text }: { text: string }) {
-  return (
-    <span className={styles.glyph} aria-hidden="true">
-      {text}
-    </span>
-  );
-}
-
 const SECTIONS: readonly { id: "home" | "about" | "stack" | "projects" | "experience" | "contact"; icon: ReactNode }[] = [
-  { id: "home", icon: <Typed text="~/" /> },
-  { id: "about", icon: <UserIcon size={18} /> },
-  { id: "stack", icon: <LayersIcon size={18} /> },
-  { id: "projects", icon: <Typed text="</>" /> },
-  { id: "experience", icon: <RouteIcon size={18} /> },
-  { id: "contact", icon: <ChatIcon size={18} /> },
+  { id: "home", icon: <House size={18} /> },
+  { id: "about", icon: <User size={18} /> },
+  { id: "stack", icon: <Layers size={18} /> },
+  { id: "projects", icon: <CodeXml size={18} /> },
+  { id: "experience", icon: <Route size={18} /> },
+  { id: "contact", icon: <MessageCircle size={18} /> },
 ];
 
 /**
@@ -118,7 +109,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
             aria-label={dict.nav.cv}
             onClick={() => openOverlay("cv")}
           >
-            <DocFillIcon inline />
+            <FileText className="btn-glyph" />
             <span className={styles.cvLabel}>
               <StableLabel dict={dict} pick={(d) => d.nav.cv} />
             </span>

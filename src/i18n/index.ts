@@ -10,4 +10,4 @@ export function getDictionary(locale: Locale): Dictionary {
 }
 
 export * from "./config";
-export type { Dictionary, ExperienceCopy } from "./types";
+export type { AboutTile, Dictionary, ExperienceCopy } from "./types";

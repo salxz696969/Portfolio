@@ -248,11 +248,19 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 .btn svg {
   flex: none;
 }
-/* An icon beside a label (`inline` on Icon and the glyphs): its viewBox is cut
-   to the drawn shape, so 0.75em is exactly the height of Be Vietnam Pro's
-   capitals. Centred, it would sit 0.043em below them; the nudge puts its
-   bottom on the text's baseline. */
+/* Icons beside a label. Be Vietnam Pro's capitals are 0.75em tall, and a
+   centred icon sits 0.043em below their middle, hence the nudge.
+   .btn-glyph, a Lucide icon: its drawing, stroke included, spans 22 of its 24
+   units, so a 0.818em box (0.75 × 24/22) draws it as tall as the capitals.
+   .btn-logo, a brand logo (`inline` on Icon): cut to its own drawing, at 0.75em. */
 .btn-glyph {
+  flex: none;
+  width: 0.818em;
+  height: 0.818em;
+  transform: translateY(-0.043em);
+}
+.btn-logo {
+  flex: none;
   width: auto;
   height: 0.75em;
   overflow: visible;

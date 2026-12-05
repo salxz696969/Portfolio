@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { profile } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
-import { ExternalIcon, FileIcon } from "./glyphs";
+import { ExternalLink, FileText } from "lucide-react";
 import styles from "./Overlays.module.css";
 
 /**
@@ -74,10 +74,10 @@ export function CvViewer({ dict }: { dict: Dictionary }) {
         <iframe className={styles.pdf} src={`${profile.cvPath}#view=FitH`} title={t.title} />
       ) : (
         <div className={styles.pdfFallback}>
-          <FileIcon size={48} />
+          <FileText size={48} strokeWidth={1.5} />
           <p>{t.unsupported}</p>
           <a className="btn btn-ghost" href={profile.cvPath} target="_blank" rel="noopener">
-            <ExternalIcon inline />
+            <ExternalLink className="btn-glyph" />
             {t.open}
           </a>
         </div>

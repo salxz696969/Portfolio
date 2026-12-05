@@ -55,21 +55,22 @@ export const en: Dictionary = {
     title: "About me",
     intro:
       "I'm a software developer who builds web apps and AI tools. I learned through internships and team projects, and I enjoy solving real problems with practical software.",
-    facts: [
-      { label: "Now", value: "AI Developer Intern", detail: "CamCyber · since Aug 2026" },
-      {
-        label: "Education",
-        value: "Bachelor of Computer Science",
-        detail: "Software Engineering · CADT · 2024 – present",
-      },
-      { label: "Location", value: "Phnom Penh, Cambodia" },
-    ],
-    languagesLabel: "Languages",
-    languages: [
-      { name: "Khmer", level: "Native" },
-      { name: "English", level: "Fluent" },
-      { name: "Japanese", level: "JLPT N4" },
-    ],
+    now: { label: "Now", value: "AI Developer Intern", detail: "CamCyber · since Aug 2026" },
+    education: {
+      label: "Education",
+      value: "Bachelor of Computer Science",
+      detail: "Software Engineering · CADT · 2024 – present",
+    },
+    location: { label: "Location", value: "Phnom Penh", detail: "Cambodia · UTC+7" },
+    languages: {
+      label: "Languages",
+      items: [
+        { name: "Khmer", level: "Fluent", bars: 3 },
+        { name: "English", level: "Fluent", bars: 3 },
+        { name: "Japanese", level: "JLPT N4", bars: 1 },
+      ],
+      note: "Khmer & English fluent · Japanese JLPT N4",
+    },
   },
   stack: {
     title: "Tech stack",

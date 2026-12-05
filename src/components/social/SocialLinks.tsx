@@ -4,6 +4,7 @@ import { socialLinks, type SocialId } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { usePanelClick, type OverlayId } from "@/components/overlays/Overlays";
 import { Icon } from "@/components/ui/Icon";
+import { MessageCircle } from "lucide-react";
 import styles from "./SocialLinks.module.css";
 
 interface SocialLinksProps {
@@ -47,7 +48,12 @@ export function SocialLinks({ dict, variant, only, className }: SocialLinksProps
               {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               {...(panel ? { onClick: panelClick(panel), "aria-haspopup": "dialog" as const } : {})}
             >
-              <Icon name={link.icon} size={variant === "icons" ? 20 : 17} inline={variant === "buttons"} />
+              {panel === "contact" ? (
+                // It opens the message form, so it shows that form's bubble, not an envelope.
+                <MessageCircle size={variant === "icons" ? 20 : 17} className={variant === "buttons" ? "btn-glyph" : undefined} />
+              ) : (
+                <Icon name={link.icon} size={variant === "icons" ? 20 : 17} inline={variant === "buttons"} />
+              )}
               {variant !== "icons" && <span>{dict.social[link.id]}</span>}
             </a>
           </li>

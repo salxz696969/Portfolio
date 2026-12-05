@@ -133,7 +133,8 @@
     padding: 0;
   }
   .cv svg {
-    height: 14px;
+    width: 16px;
+    height: 16px;
     transform: none;
   }
   .cvLabel {
@@ -185,27 +186,6 @@
 
 .rail a svg {
   flex: none;
-}
-
-/* Typed terminal glyph used in place of a drawn icon. Flex centring (unlike
-   grid's) keeps the wider `</>` centred where it overflows the 18px box, and
-   the right padding cancels the shift the negative letter-spacing leaves. */
-.glyph {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 18px;
-  padding-right: 0.1em;
-  height: 18px;
-  font-family: var(--font-mono), monospace;
-  font-size: 0.95rem;
-  font-weight: 500;
-  /* 1, so the line box hugs the font and the ink sits on the tick's line. */
-  line-height: 1;
-  letter-spacing: -0.12em;
-  white-space: nowrap;
 }
 
 /* The tick before the icon. It grows for the current section, and on hover it

@@ -1,4 +1,4 @@
-.about {
+﻿.about {
   display: flex;
   align-items: center;
   min-height: 100vh;
@@ -10,6 +10,11 @@
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   align-items: center;
   gap: 48px;
+}
+
+/* The bento picks its columns from its own width, not the window's. */
+.body {
+  container-type: inline-size;
 }
 
 .anchor {
@@ -26,68 +31,135 @@
   display: none;
 }
 
-.intro {
-  max-width: 34em;
-  margin-top: 26px;
-  font-size: 1.12rem;
-}
+/* ── Bento ──────────────────────────────────────────────── */
 
-/* An iOS grouped list: one plain card, rows split by inset hairlines. */
-.list {
+/* Row 1: the intro (two columns) and "now"; row 2: education, location,
+   languages. Plain flat tiles, 16px corners, no outlines. */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   margin-top: 30px;
-  border-radius: 12px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 20px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--fill) 72%, transparent);
-  font-size: 15px;
-  line-height: 1.45;
 }
 
-.row {
-  position: relative;
-  display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr);
-  gap: 16px;
-  padding: 14px 16px;
+.intro {
+  grid-column: span 2;
+  justify-content: center;
+  font-size: 1.06rem;
+  line-height: 1.6;
 }
 
-.row + .row::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 16px;
-  border-top: 1px solid var(--line);
+/* The one solid tile: what I'm doing right now. */
+.now {
+  background: var(--button);
+  color: var(--button-ink);
 }
 
-.row dt {
+.label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 2px;
   color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
 }
 
-.row dd {
-  display: grid;
-  gap: 2px;
+.now .label,
+.now .detail {
+  color: rgb(255 255 255 / 0.85);
 }
 
 .value {
-  font-weight: 500;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
-.detail,
-.level {
-  color: var(--muted);
+.now .value {
+  font-size: 18px;
+}
+
+.location .value {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.15;
 }
 
 .detail {
+  margin: 0;
+  color: var(--muted);
   font-size: 13px;
+  line-height: 1.5;
 }
 
-.languages {
+/* Languages: a three-step meter per language. */
+.meters {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px 20px;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
   padding: 0;
   list-style: none;
+  font-size: 14px;
 }
 
-.languages li {
+.meters li {
   display: contents;
+}
+
+.language {
+  font-weight: 600;
+}
+
+.meter {
+  display: flex;
+  gap: 3px;
+}
+
+.meter i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--fill-strong);
+}
+
+.meter[data-bars="1"] i:nth-child(-n + 1),
+.meter[data-bars="2"] i:nth-child(-n + 2),
+.meter[data-bars="3"] i {
+  background: var(--accent);
+}
+
+/* Under three ~180px tiles: two columns (intro; now | education;
+   location | languages), then one. */
+@container (max-width: 600px) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 380px) {
+  .bento {
+    grid-template-columns: 1fr;
+  }
+
+  .intro {
+    grid-column: auto;
+  }
 }
 
 @media (max-width: 900px) {
@@ -98,16 +170,5 @@
 
   .anchor {
     height: 26vh;
-  }
-}
-
-@media (max-width: 520px) {
-  .row {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-
-  .row dt {
-    font-size: 13px;
   }
 }

@@ -28,6 +28,13 @@ export interface ExperienceCopy {
 }
 
 /** Every piece of translated text on the site. Plain data only, so it can be passed to client components. */
+/** One tile of the About bento: a small label, the main line and a muted line. */
+export interface AboutTile {
+  label: string;
+  value: string;
+  detail: string;
+}
+
 export interface Dictionary {
   meta: {
     title: string;
@@ -83,12 +90,19 @@ export interface Dictionary {
   };
   about: {
     title: string;
-    /** A short description, one paragraph. */
+    /** A short description, one paragraph: the bento's wide tile. */
     intro: string;
-    /** Rows of the info list: what I'm doing now, education, location. */
-    facts: { label: string; value: string; detail?: string }[];
-    languagesLabel: string;
-    languages: { name: string; level: string }[];
+    /** The bento's other tiles. */
+    now: AboutTile;
+    education: AboutTile;
+    location: AboutTile;
+    languages: {
+      label: string;
+      /** `bars` (1–3) is the level drawn as a meter; `level` says it for screen readers. */
+      items: { name: string; level: string; bars: 1 | 2 | 3 }[];
+      /** The levels in words, under the meters. */
+      note: string;
+    };
   };
   stack: {
     title: string;

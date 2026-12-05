@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { profile } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
-import { SendFillIcon } from "@/components/overlays/glyphs";
+import { Send } from "lucide-react";
 import { StableLabel } from "@/components/ui/StableLabel";
 import styles from "./ContactForm.module.css";
 
@@ -133,7 +133,7 @@ export function ContactForm({
       />
       <div className={styles.actions}>
         <button className="btn btn-primary" type="submit" disabled={status === "sending"}>
-          {panel && <SendFillIcon inline />}
+          {panel && <Send className="btn-glyph" />}
           {status === "sending" ? (
             <StableLabel dict={dict} pick={(d) => d.contact.sending} extra={[(d) => d.contact.send]} />
           ) : (
