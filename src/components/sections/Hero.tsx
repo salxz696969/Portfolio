@@ -1,9 +1,9 @@
 "use client";
 
+import Mail from "lucide-react/icons/mail";
 import { profile, type SocialId } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
-import { ChatCircle } from "@/components/ui/icons";
 import { SocialLinks } from "@/components/social/SocialLinks";
 import { reveal } from "@/components/ui/reveal";
 import { StableLabel } from "@/components/ui/StableLabel";
@@ -33,7 +33,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
               aria-haspopup="dialog"
               onClick={() => openOverlay("contact")}
             >
-              <ChatCircle className="btn-glyph" />
+              <Mail className="btn-glyph solid-mail" aria-hidden="true" />
               <StableLabel dict={dict} pick={(d) => d.hero.contact} />
             </button>
             <SocialLinks dict={dict} variant="buttons" only={HERO_LINKS} />
