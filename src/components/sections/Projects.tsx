@@ -3,14 +3,13 @@ import type { Dictionary } from "@/i18n";
 import { Icon, logoColor } from "@/components/ui/Icon";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import type { CSSProperties } from "react";
-import { DesignPicker } from "./DesignPicker";
 import { ProjectGallery } from "./ProjectGallery";
 import styles from "./Projects.module.css";
 
 /**
  * Projects: a long line down the middle with the projects on alternate sides,
  * scrolling past like the rest of the page. Each project has a large outlined
- * number at its top and a station on the line (its tick carries the folder
+ * number just above its text and a station on the line (its tick carries the folder
  * name for the CSS's `cd` label). With the 3D tour on, the robot
  * stays mid-screen beside the line, on the side of the screenshot in front of
  * it, swiping a tablet as the gallery moves on. Without it, the projects are
@@ -19,14 +18,7 @@ import styles from "./Projects.module.css";
 export function Projects({ dict }: { dict: Dictionary }) {
   const copy = dict.projects;
   return (
-    <section
-      id="projects"
-      className={styles.projects}
-      aria-labelledby="projects-title"
-      data-tags="plain"
-      data-number="azure"
-    >
-      {process.env.NODE_ENV !== "production" && <DesignPicker />}
+    <section id="projects" className={styles.projects} aria-labelledby="projects-title">
       <div className={`container ${styles.head}`}>
         <SectionTitle number={3} id="projects-title">
           {copy.title}
@@ -49,13 +41,6 @@ export function Projects({ dict }: { dict: Dictionary }) {
                 data-side={i % 2 === 0 ? "left" : "right"}
               >
                 <span
-                  className={styles.chapter}
-                  data-n={String(i + 1).padStart(2, "0")}
-                  aria-hidden="true"
-                >
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span
                   className={styles.tick}
                   data-tour-tick
                   data-dir={project.folder}
@@ -70,6 +55,9 @@ export function Projects({ dict }: { dict: Dictionary }) {
                   />
                 </figure>
                 <article className={styles.info}>
+                  <span className={styles.chapter} aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
                   <p className={styles.label}>
                     <span>{project.year}</span>
                     <span className={styles.rule} aria-hidden="true" />

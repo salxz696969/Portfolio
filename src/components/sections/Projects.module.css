@@ -86,7 +86,8 @@
   font-size: 0.95rem;
 }
 
-/* The stack: each tool's logo and name, in a pill. */
+/* The stack: each tool's logo and name, in a pill tinted with the logo's
+   colour (--tag, set per pill; the accent for a symbol). */
 .tags {
   display: flex;
   flex-wrap: wrap;
@@ -103,28 +104,16 @@
   height: 32px;
   padding: 0 12px 0 9px;
   border-radius: 999px;
-  background: var(--fill);
+  background: color-mix(in srgb, var(--tag, var(--accent)) 16%, var(--bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag, var(--accent)) 42%, transparent);
   color: var(--text);
   font-size: 13px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
-  transition:
-    background-color 0.3s ease,
-    box-shadow 0.3s ease;
 }
 
-/* Candidate: each pill tinted with its logo's colour (--tag, set per pill). */
-/* Candidate: solid, in a deep shade of the logo's colour, so the logo itself
-   (bright) never blends into its pill. */
-.projects[data-tags="solid"] .tags li {
-  background: color-mix(in srgb, var(--tag, var(--accent)) 30%, #0b1322);
-  color: #fff;
-}
-.projects[data-tags="color"] .tags li {
-  background: color-mix(in srgb, var(--tag, var(--accent)) 16%, var(--bg));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag, var(--accent)) 42%, transparent);
-}
+
 
 .mark {
   display: inline-grid;
@@ -296,80 +285,30 @@
   right: calc(100% + 10px);
 }
 
-/* The project's number, large and outlined, at its top beside the line;
-   it fills in once the robot reaches the project. */
+/* The project's number, large and outlined, just above its text; it fills
+   in once the robot reaches the project. */
 .chapter {
   display: none;
 }
 
 :global(html[data-tour="on"]) .chapter {
-  position: absolute;
-  top: 40px;
   display: block;
+  margin-bottom: 10px;
   color: transparent;
-  font-size: clamp(5rem, 9vw, 8rem);
+  font-size: clamp(3.5rem, 6vw, 5.5rem);
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;
   -webkit-text-stroke: 1.5px var(--line-strong);
-  pointer-events: none;
-  isolation: isolate;
   transition:
     color 0.4s ease,
     -webkit-text-stroke-color 0.4s ease;
 }
 
-:global(html[data-tour="on"]) .project[data-side="left"] .chapter {
-  left: calc(50% + 14px);
-}
-
-:global(html[data-tour="on"]) .project[data-side="right"] .chapter {
-  right: calc(50% + 14px);
-}
-
-/* Lit: solid, with a ring round it like the station's. A copy of the number
-   behind it draws the ring (a thick accent stroke); the number's own stroke,
-   in the page colour and under its fill, cuts the gap between them. */
-:global(html[data-tour="on"]) .chapter::before {
-  content: attr(data-n);
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  -webkit-text-stroke: 8px transparent;
-  transition: -webkit-text-stroke-color 0.4s ease;
-}
-
+/* Lit: a see-through azure fill inside a bright outline. */
 :global(html[data-tour="on"]) .project:has(.tick[data-done]) .chapter {
-  color: var(--accent);
-  -webkit-text-stroke: 5px var(--bg);
-  paint-order: stroke fill;
-}
-
-:global(html[data-tour="on"]) .project:has(.tick[data-done]) .chapter::before {
-  -webkit-text-stroke-color: var(--accent);
-}
-/* Candidate colours for the lit number (DesignPicker, `data-number`);
-   "azure", above, is the default. */
-.projects[data-number="white"] .project:has(.tick[data-done]) .chapter {
-  color: var(--text);
-}
-
-.projects[data-number="deep"] .project:has(.tick[data-done]) .chapter {
-  color: var(--button);
-}
-
-/* A see-through azure fill inside a bright outline, no gap. */
-.projects[data-number="tint"] .project:has(.tick[data-done]) .chapter {
   color: rgb(var(--accent-rgb) / 0.22);
   -webkit-text-stroke: 2px var(--accent);
-}
-
-.projects[data-number="tint"] .project:has(.tick[data-done]) .chapter::before {
-  -webkit-text-stroke-color: transparent;
-}
-
-.projects[data-number="rim"] .project:has(.tick[data-done]) .chapter::before {
-  -webkit-text-stroke-color: var(--text);
 }
 
 /* Narrow screens: the line runs down the left edge, the screenshot above the text. */
@@ -408,9 +347,8 @@
     top: 48px;
   }
 
-  /* No room for the number and label beside the edge line. */
-  .tick::after,
-  :global(html[data-tour="on"]) .chapter {
+  /* No room for the label beside the edge line. */
+  .tick::after {
     display: none;
   }
 }
