@@ -3,9 +3,8 @@
 .projects {
   /* Width of the robot's slot on the line; the scene sizes the robot from it. */
   --robot-w: 104px;
-  /* Wide screens, with the tour: the screenshot runs close to the line; the
-     text keeps clear of it for the `cd` label beside its title and for the
-     robot, which waits mid-screen in that gap. */
+  /* Wide screens, with the tour: the screenshot runs close to the line. The
+     text leaves room for the station's `cd` prompt and the robot. */
   --shot-gap: 36px;
   --text-gap: 165px;
   /* The line's colours, as "r g b": the azure line, and bash's green (its own
@@ -51,6 +50,7 @@
 }
 
 .shot {
+  position: relative;
   margin: 0;
 }
 
@@ -274,16 +274,11 @@
   }
 }
 
-/* A station on the line level with each project's title (it sits in the
-   title, placed back out on the line), lit once the line's lit part reaches
-   it. Beside it, on the text side, a label that turns into a `cd` prompt. */
-:global(html[data-tour="on"]) .name {
-  position: relative;
-}
-
+/* A station on the line level with the gallery's centre. It lights up when
+   the lit part of the line reaches it. */
 :global(html[data-tour="on"]) .tick {
   position: absolute;
-  top: calc(var(--leading-tight) * 0.5em);
+  top: 50%;
   display: block;
   width: 18px;
   height: 18px;
@@ -297,11 +292,11 @@
 }
 
 :global(html[data-tour="on"]) .project[data-side="left"] .tick {
-  left: calc(-1 * var(--text-gap));
+  left: calc(100% + var(--shot-gap));
 }
 
 :global(html[data-tour="on"]) .project[data-side="right"] .tick {
-  left: calc(100% + var(--text-gap));
+  left: calc(-1 * var(--shot-gap));
 }
 
 :global(html[data-tour="on"]) .tick[data-done] {

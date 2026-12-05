@@ -9,9 +9,9 @@ import styles from "./Projects.module.css";
 
 /**
  * Projects: a long line down the middle with the projects on alternate sides,
- * scrolling past like the rest of the page. Each project's title holds its
- * station on the line (the tick, placed back out on the line; its `data-dir`
- * gives the CSS's `cd` label beside the title). With the 3D tour on, the
+ * scrolling past like the rest of the page. Each project's gallery holds its
+ * station at the same height as the gallery's centre. Its `data-dir` supplies
+ * the `cd` prompt beside the station. With the 3D tour on, the
  * robot waits beside the line by the text in front, swiping a tablet as the
  * gallery moves on. Without it, the projects are a plain list.
  */
@@ -47,6 +47,12 @@ export function Projects({ dict }: { dict: Dictionary }) {
                     captions={entry.shots}
                     labels={copy.gallery}
                   />
+                  <span
+                    className={styles.tick}
+                    data-tour-tick
+                    data-dir={project.folder}
+                    aria-hidden="true"
+                  />
                 </figure>
                 <article className={styles.info} data-tour-text>
                   <p className={styles.label}>
@@ -54,15 +60,7 @@ export function Projects({ dict }: { dict: Dictionary }) {
                     <span className={styles.rule} aria-hidden="true" />
                     <span>{entry.kind}</span>
                   </p>
-                  <h3 className={styles.name}>
-                    {entry.name}
-                    <span
-                      className={styles.tick}
-                      data-tour-tick
-                      data-dir={project.folder}
-                      aria-hidden="true"
-                    />
-                  </h3>
+                  <h3 className={styles.name}>{entry.name}</h3>
                   <p className={styles.role}>{entry.role}</p>
                   <p className={styles.summary}>{entry.summary}</p>
                   <ul className={styles.tags}>
