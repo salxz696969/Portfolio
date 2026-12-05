@@ -96,7 +96,7 @@ const STATIONS = [
 type Station = (typeof STATIONS)[number];
 
 const ROBOT_DISTANCE = 10;
-const ABOUT_EXIT_SPIN_SECONDS = 0.6;
+const ABOUT_TURN_SECONDS = 0.6;
 const RING_DISTANCE = 13;
 const ROAD_Y = -2;
 const CAR_SCALE = 1.25;
@@ -264,9 +264,8 @@ export class Tour {
     contact: 8,
   };
   private aboutEnd = 1;
-  private wasInAbout = false;
-  /** A full turn on the way back to the hero, even if scrolling pauses mid-flight. */
-  private aboutExitSpin = 1;
+  private aboutView: "before" | "inside" | "after" | null = null;
+  private readonly aboutTurn: { kind: "enter" | "exit"; progress: number } = { kind: "enter", progress: 1 };
   private anchorBoxes: Record<"hero" | "about" | "contact", AnchorBox> = {
     hero: { x: 0, y: 0, height: 1 },
     about: { x: 0, y: 0, height: 1 },
@@ -793,15 +792,26 @@ export class Tour {
       scroll,
     );
     const center = scroll + vh / 2;
-    const inAbout = center >= s.about && center < this.aboutEnd;
-    if (!this.reducedMotion && this.wasInAbout && center < s.about && this.aboutExitSpin === 1) {
-      this.aboutExitSpin = 0;
-    } else {
-      this.aboutExitSpin = Math.min(1, this.aboutExitSpin + dt / ABOUT_EXIT_SPIN_SECONDS);
+    const aboutView = center < s.about ? "before" : center < this.aboutEnd ? "inside" : "after";
+    const entering = this.aboutView === "before" && aboutView === "inside";
+    const exiting = this.aboutView === "inside" && aboutView === "before";
+    const turn = this.aboutTurn;
+    if (!this.reducedMotion && turn.progress === 1 && (entering || exiting)) {
+      turn.kind = entering ? "enter" : "exit";
+      turn.progress = 0;
+    } else if (turn.progress < 1) {
+      // If scrolling reverses mid-turn, unwind it and change faces at the same angle.
+      const towardsAbout = aboutView !== "before";
+      const forward = towardsAbout === (turn.kind === "enter");
+      const progress = turn.progress + (forward ? dt : -dt) / ABOUT_TURN_SECONDS;
+      turn.progress = !forward && progress <= 0 ? 1 : Math.min(1, progress);
     }
-    this.wasInAbout = inAbout;
-    // The monitor points away halfway through the turn, hiding the change back to the eyes.
-    this.robot.screen.setAboutPortrait(inAbout || this.aboutExitSpin < 0.5, !this.reducedMotion);
+    this.aboutView = aboutView;
+    // Hold the old face until the monitor points away halfway through either turn.
+    const portrait = turn.progress < 1 && aboutView !== "after"
+      ? (turn.progress >= 0.5) === (turn.kind === "enter")
+      : aboutView === "inside";
+    this.robot.screen.setAboutPortrait(portrait);
     this.updateRobot(dt, time, segment.index, segment.t);
 
     this.stage.scene.updateMatrixWorld();
@@ -1078,7 +1088,7 @@ export class Tour {
     target.quaternion.slerpQuaternions(this.poseA.quaternion, this.poseB.quaternion, e);
     target.scale = lerp(this.poseA.scale, this.poseB.scale, e);
 
-    // Tricks between stops: a loop, a flip, a hop onto the rail, a spin into
+    // Tricks between stops: a lift, a flip, a hop onto the rail, a spin into
     // the car, a roll out of it.
     const flair = this.reducedMotion ? 0 : 1;
     const w = arc(t) * flair;
@@ -1092,7 +1102,6 @@ export class Tour {
       case 0:
         target.position.x += -Math.sin(Math.PI * 2 * t) * 0.9 * sc * flair;
         target.position.y += (1 - Math.cos(Math.PI * 2 * t)) * 0.55 * sc * flair;
-        roll = turn(0.1, 0.9);
         break;
       case 1:
         target.position.y += w * 1.0 * sc;
@@ -1179,10 +1188,11 @@ export class Tour {
     const root = this.robot.root;
     root.position.copy(smooth.position);
     root.quaternion.copy(smooth.quaternion).multiply(lean);
-    if (this.aboutExitSpin < 1) {
+    if (this.aboutTurn.progress < 1) {
       // Apply the timed turn after scroll smoothing, so the face swap and rotation stay in sync.
-      const spin = 2 * Math.PI * easeInOutSine(this.aboutExitSpin);
-      root.quaternion.premultiply(this.q2.setFromEuler(this.e1.set(0, spin, 0)));
+      const turn = 2 * Math.PI * easeInOutSine(this.aboutTurn.progress);
+      if (this.aboutTurn.kind === "enter") root.rotateX(-turn);
+      else root.quaternion.premultiply(this.q2.setFromEuler(this.e1.set(0, turn, 0)));
     }
     root.scale.setScalar(smooth.scale);
 

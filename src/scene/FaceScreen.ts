@@ -9,7 +9,6 @@ const W = 512;
 const H = 384;
 const BOOT_SECONDS = 1.3;
 const LINE_SECONDS = 0.1;
-const CHANNEL_SECONDS = 0.46;
 
 const BOOT_LINES = [
   "VISAL.OS v1.0",
@@ -39,9 +38,7 @@ export class FaceScreen {
   private readonly scanlines: HTMLCanvasElement;
   private readonly style: FaceStyle;
   private face: HTMLImageElement | null = null;
-  private snow: HTMLCanvasElement | null = null;
   private aboutPortrait = false;
-  private channelTime = CHANNEL_SECONDS;
   private modeTime = 0;
   private glitch = 0;
   private nextGlitch = 6;
@@ -94,11 +91,10 @@ export class FaceScreen {
     this.sinceDraw = 1;
   }
 
-  setAboutPortrait(visible: boolean, animate: boolean) {
+  setAboutPortrait(visible: boolean) {
     const show = this.style === "simple" && visible && this.face !== null && this.mode === "face";
     if (show === this.aboutPortrait) return;
     this.aboutPortrait = show;
-    this.channelTime = show && animate ? 0 : CHANNEL_SECONDS;
     this.sinceDraw = 1;
   }
 
@@ -109,7 +105,6 @@ export class FaceScreen {
 
   update(dt: number, time: number) {
     this.modeTime += dt;
-    this.channelTime = Math.min(this.channelTime + dt, CHANNEL_SECONDS);
     this.glitch = Math.max(0, this.glitch - dt * 2.2);
 
     if (this.mode === "boot" && this.modeTime >= BOOT_SECONDS) {
@@ -158,7 +153,6 @@ export class FaceScreen {
     else this.drawSimple(time);
 
     if (this.glitch > 0.02) this.drawGlitch();
-    if (this.aboutPortrait && this.channelTime < CHANNEL_SECONDS) this.drawChannelChange();
 
     // Glass reflection over everything.
     const g = c.createLinearGradient(0, 0, W * 0.6, H);
@@ -305,7 +299,7 @@ export class FaceScreen {
     }
 
     // Reveal: a scan line wipes the face in from the top.
-    const reveal = Math.min(1, t / 0.4);
+    const reveal = this.aboutPortrait ? 1 : Math.min(1, t / 0.4);
     const wipeY = reveal * (H + 20);
     const photo = this.face;
     if (photo) {
@@ -331,43 +325,6 @@ export class FaceScreen {
     c.drawImage(this.scanlines, 0, 0);
     this.drawBand(time);
     this.drawVignette();
-  }
-
-  /** The old channel drops out, then the new picture locks in through rolling static. */
-  private drawChannelChange() {
-    if (!this.snow) {
-      const snow = document.createElement("canvas");
-      snow.width = 160;
-      snow.height = 120;
-      const context = snow.getContext("2d")!;
-      const noise = context.createImageData(snow.width, snow.height);
-      for (let i = 0; i < noise.data.length; i += 4) {
-        const gray = Math.random() * 220;
-        noise.data[i] = noise.data[i + 1] = noise.data[i + 2] = gray;
-        noise.data[i + 3] = 255;
-      }
-      context.putImageData(noise, 0, 0);
-      this.snow = snow;
-    }
-
-    const c = this.ctx;
-    const progress = this.channelTime / CHANNEL_SECONDS;
-    const strength = 1 - progress;
-    const bandHeight = 28;
-    const bandY = (H - bandHeight) * progress;
-    c.save();
-    c.drawImage(this.canvas, 0, bandY, W, bandHeight, 34 * strength, bandY, W, bandHeight);
-    c.fillStyle = `rgba(4, 9, 16, ${Math.max(0, 1 - progress * 2.4)})`;
-    c.fillRect(0, 0, W, H);
-    c.imageSmoothingEnabled = false;
-    c.globalAlpha = 0.7 * strength ** 2;
-    c.drawImage(this.snow, Math.floor(Math.random() * 33), Math.floor(Math.random() * 25), 128, 96, 0, 0, W, H);
-    c.globalAlpha = 1;
-    c.fillStyle = `rgba(190, 217, 228, ${0.32 * strength})`;
-    c.fillRect(0, bandY, W, 3);
-    c.globalAlpha = strength;
-    c.drawImage(this.scanlines, 0, 0);
-    c.restore();
   }
 
   private drawBand(time: number) {
