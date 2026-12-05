@@ -29,7 +29,8 @@ export const CopyIcon = glyph("M9 9h10v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8a2 2 0
 export const CheckIcon = glyph("M5 12.5l4.5 4.5L19 7.5");
 
 // Section rail
-export const LayersIcon = glyph("M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5");
+// Drawn 0.75 higher than a plain stack so its ink is centred in the box.
+export const LayersIcon = glyph("M12 2.25l9 5-9 5-9-5zM3 12.25l9 5 9-5M3 16.75l9 5 9-5");
 // Two stops joined by a winding road.
 export const RouteIcon = glyph(
   "M3.5 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M15.5 6a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5",

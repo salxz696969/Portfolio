@@ -89,11 +89,11 @@
 
 /* --reach is how far a hovered tick stretches, the same for all items: just
    the width of the longest label ("Projects"). The current section's reaches
-   a step further. The rail at its widest (32 + 81 + 10 + 18 = 141px) stays
+   a step further. The rail at its widest (32 + 85 + 10 + 18 = 145px) stays
    clear of the content, which starts at --gutter (globals.css); change them
    together. */
 .rail {
-  --reach: 56px;
+  --reach: 60px;
   --reach-current: calc(var(--reach) + 25px);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Centred by flex, not translate(-50%), which can land on half a pixel and
@@ -141,6 +141,8 @@
   font-family: var(--font-mono), monospace;
   font-size: 0.95rem;
   font-weight: 500;
+  /* 1, so the line box hugs the font and the ink sits on the tick's line. */
+  line-height: 1;
   letter-spacing: -0.12em;
   white-space: nowrap;
 }
@@ -152,6 +154,7 @@
   flex: none;
   align-items: flex-end;
   width: 12px;
+  /* Exactly one screen pixel at any display scaling (Nav.tsx sets --hair). */
   height: var(--hair, 1px);
   background: currentColor;
   transition: width 0.45s var(--ease);
@@ -165,7 +168,6 @@
   font-size: 0.72rem;
   line-height: 1.3;
   white-space: nowrap;
-  text-overflow: ellipsis;
   opacity: 0;
   transform: translateX(-4px);
   transition:
@@ -221,21 +223,6 @@
   .label {
     opacity: 1;
     transform: none;
-  }
-}
-
-/* On 125% and 150% display scaling a 1px line covers a fraction of a screen
-   pixel more than one, so ticks drew 1 or 2 pixels thick depending on where
-   they landed. Exactly one screen pixel keeps them all alike. */
-@media (resolution: 1.25dppx) {
-  .rail {
-    --hair: 0.8px;
-  }
-}
-
-@media (resolution: 1.5dppx) {
-  .rail {
-    --hair: calc(2px / 3);
   }
 }
 

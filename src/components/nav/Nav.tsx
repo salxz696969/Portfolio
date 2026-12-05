@@ -59,6 +59,27 @@ export function Nav({ dict }: { dict: Dictionary }) {
     };
   }, []);
 
+  // The rail's ticks are hairlines. At display scaling like 120% or 125% a CSS
+  // pixel is a fraction more than a screen pixel, so a 1px line drew 1 or 2
+  // pixels thick depending on where it landed. --hair is a whole number of
+  // screen pixels instead, kept up to date as zoom or the display changes.
+  useEffect(() => {
+    const root = document.documentElement;
+    let query: MediaQueryList | null = null;
+    const update = () => {
+      const ratio = window.devicePixelRatio || 1;
+      root.style.setProperty("--hair", `${Math.max(1, Math.floor(ratio)) / ratio}px`);
+      query?.removeEventListener("change", update);
+      query = window.matchMedia(`(resolution: ${ratio}dppx)`);
+      query.addEventListener("change", update);
+    };
+    update();
+    return () => {
+      query?.removeEventListener("change", update);
+      root.style.removeProperty("--hair");
+    };
+  }, []);
+
   const other = locale === "en" ? "km" : "en";
 
   return (
