@@ -31,10 +31,8 @@ export const en: Dictionary = {
     phone: "Phone",
   },
   hero: {
-    kicker: "hello, world",
     titleBefore: "Hi, I'm",
     titleAfter: ".",
-    lead: "I build full-stack web apps and AI tools, from the database to the interface.",
     contact: "Contact me",
     cv: "Download CV",
     scroll: "scroll, I'll show you around",

@@ -9,19 +9,12 @@ export function Hero({ dict }: { dict: Dictionary }) {
     <section id="home" className={styles.hero} aria-labelledby="hero-title">
       <div className={`container ${styles.grid}`}>
         <div className={styles.copy}>
-          <p className={styles.kicker} {...reveal(0)}>
-            {"// "}
-            {dict.hero.kicker}
-          </p>
-          <h1 id="hero-title" className={styles.title} {...reveal(1)}>
+          <h1 id="hero-title" className={styles.title} {...reveal(0)}>
             {dict.hero.titleBefore} <span className="accent">{dict.person.name}</span>
             {dict.hero.titleAfter}
             <span className={styles.role}>{dict.person.role}</span>
           </h1>
-          <p className={styles.lead} {...reveal(2)}>
-            {dict.hero.lead}
-          </p>
-          <div className={styles.cta} {...reveal(3)}>
+          <div className={styles.cta} {...reveal(1)}>
             <a className="btn btn-primary" href="#contact">
               {dict.hero.contact}
             </a>
@@ -29,7 +22,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
               {dict.hero.cv}
             </a>
           </div>
-          <div {...reveal(4)}>
+          <div {...reveal(2)}>
             <SocialLinks dict={dict} variant="chips" className={styles.quick} />
           </div>
         </div>

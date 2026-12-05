@@ -14,13 +14,6 @@
   gap: 40px;
 }
 
-.kicker {
-  margin-bottom: 18px;
-  color: var(--accent);
-  font-family: var(--mono);
-  font-size: 0.95rem;
-}
-
 .title {
   font-size: clamp(2.7rem, 6.4vw, 5.2rem);
   font-weight: 700;
@@ -39,13 +32,6 @@
   font-size: 0.52em;
   font-weight: 300;
   letter-spacing: var(--tracking-tight);
-}
-
-.lead {
-  max-width: 34em;
-  margin-top: 26px;
-  color: var(--muted);
-  font-size: clamp(1rem, 1.35vw, 1.13rem);
 }
 
 .cta {

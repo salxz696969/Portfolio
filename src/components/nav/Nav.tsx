@@ -41,9 +41,6 @@ export function Nav({ dict }: { dict: Dictionary }) {
 
   return (
     <header className={styles.nav} data-scrolled={scrolled || undefined} data-tour-nav>
-      <a className={styles.brand} href="#home" aria-label={dict.person.name}>
-        <span className={styles.tilde}>~/</span>visal<span className={styles.cursor}>_</span>
-      </a>
       <nav className={styles.links} aria-label={dict.nav.sections}>
         <ul>
           {SECTIONS.map((id) => (

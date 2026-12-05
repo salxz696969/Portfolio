@@ -53,10 +53,8 @@ export interface Dictionary {
   };
   social: Record<SocialId, string> & { listLabel: string };
   hero: {
-    kicker: string;
     titleBefore: string;
     titleAfter: string;
-    lead: string;
     contact: string;
     cv: string;
     scroll: string;
