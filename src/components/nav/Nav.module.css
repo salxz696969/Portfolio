@@ -87,9 +87,14 @@
 
 /* ── Section rail on the left ─────────────────────────────── */
 
+/* --reach is how far every tick stretches on hover, the same for all items.
+   The rail at its widest (12 + reach + 10 + 18 = 116px) stays clear of the
+   content, which starts at --gutter (globals.css); change them together. */
 .rail {
+  --reach: 76px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: fixed;
-  left: 18px;
+  left: 12px;
   top: 50%;
   z-index: var(--z-nav);
   transform: translateY(-50%);
@@ -100,7 +105,7 @@
   flex-direction: column;
   gap: 2px;
   margin: 0;
-  padding: 8px;
+  padding: 8px 0;
   list-style: none;
 }
 
@@ -108,9 +113,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 6px;
+  padding: 7px 0;
   color: var(--muted-2);
-  transition: color 0.2s ease;
+  transition: color 0.35s var(--ease);
 }
 
 .rail a svg {
@@ -132,35 +137,37 @@
 }
 
 /* The tick before the icon. It grows for the current section, and on hover it
-   stretches under the section's name, which sits on it. */
+   stretches to --reach under the section's name, which sits on it. */
 .tick {
   display: flex;
   flex: none;
   align-items: flex-end;
-  min-width: 12px;
+  width: 12px;
   height: 1px;
   background: currentColor;
-  transition: min-width 0.25s ease;
+  transition: width 0.45s var(--ease);
 }
 
 .label {
-  max-width: 0;
+  width: 100%;
   overflow: hidden;
   padding-bottom: 5px;
-  font-family: var(--font-mono), monospace;
-  font-size: 0.78rem;
-  line-height: 1.2;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1.3;
   white-space: nowrap;
+  text-overflow: ellipsis;
   opacity: 0;
+  transform: translateX(-4px);
   transition:
-    max-width 0.3s ease,
-    padding 0.3s ease,
-    opacity 0.2s ease;
+    opacity 0.15s ease,
+    transform 0.45s var(--ease);
 }
 
+/* Hover takes the current section's accent, a little dimmer. */
 .rail a:hover,
 .rail a:focus-visible {
-  color: var(--text);
+  color: rgb(var(--accent-rgb) / 0.7);
 }
 
 .rail a[aria-current] {
@@ -168,23 +175,33 @@
 }
 
 .rail a[aria-current] .tick {
-  min-width: 26px;
+  width: 26px;
 }
 
 /* Hovering or tabbing to an item spells out that item only. */
+.rail a:hover .tick,
+.rail a:focus-visible .tick {
+  width: var(--reach);
+}
+
 .rail a:hover .label,
 .rail a:focus-visible .label {
-  max-width: 12em;
-  padding-right: 4px;
   opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.3s ease 0.05s,
+    transform 0.45s var(--ease);
 }
 
 /* Wide screens have room beside the content to show them all the time. */
 @media (min-width: 1600px) {
+  .rail .tick {
+    width: var(--reach);
+  }
+
   .label {
-    max-width: 12em;
-    padding-right: 4px;
     opacity: 1;
+    transform: none;
   }
 }
 
