@@ -10,8 +10,11 @@ export function Hero({ dict }: { dict: Dictionary }) {
       <div className={`container ${styles.grid}`}>
         <div className={styles.copy}>
           <h1 id="hero-title" className={styles.title} {...reveal(0)}>
-            {dict.hero.titleBefore} <span className="accent">{dict.person.name}</span>
-            {dict.hero.titleAfter}
+            {dict.hero.titleBefore}
+            <span className={styles.name}>
+              <span className="accent">{dict.person.name}</span>
+              {dict.hero.titleAfter}
+            </span>
             <span className={styles.role}>{dict.person.role}</span>
           </h1>
           <div className={styles.cta} {...reveal(1)}>

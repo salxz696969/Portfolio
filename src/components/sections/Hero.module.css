@@ -25,6 +25,10 @@
   font-size: clamp(2.2rem, 5.2vw, 4.2rem);
 }
 
+.name {
+  display: block;
+}
+
 .role {
   display: block;
   margin-top: 0.22em;
