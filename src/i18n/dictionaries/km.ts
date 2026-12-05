@@ -47,7 +47,6 @@ export const km: Dictionary = {
     download: "ទាញយក",
     downloaded: "បានទាញយក",
     open: "បើក",
-    unsupported: "កម្មវិធីរុករករបស់អ្នកមិនអាចបង្ហាញ PDF នៅទីនេះបានទេ។ សូមបើក ឬទាញយកវាជំនួសវិញ។",
   },
   quickContact: {
     title: "ផ្ញើសារមកខ្ញុំ",

@@ -47,7 +47,6 @@ export const en: Dictionary = {
     download: "Download",
     downloaded: "Downloaded",
     open: "Open",
-    unsupported: "Your browser can't show the PDF here. Open it or download it instead.",
   },
   quickContact: {
     title: "Send me a message",

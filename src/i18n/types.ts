@@ -78,8 +78,6 @@ export interface Dictionary {
     /** The download button once the file has been handed to the browser. */
     downloaded: string;
     open: string;
-    /** Shown instead of the PDF where the browser can't show one inline (most phones). */
-    unsupported: string;
   };
   quickContact: {
     title: string;
