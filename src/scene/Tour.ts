@@ -143,15 +143,10 @@ const RAIL_SIDE = 0.72;
 /** Where on the screen the robot waits while the projects scroll past (fraction of its height). */
 const RAIL_SCREEN_Y = 0.5;
 /**
- * On wide screens the robot stands below the project's text instead, in the
- * gap between the line and the text: its middle is RAIL_BELOW robot heights
- * below the text's bottom edge (the projects' CSS leaves it room there,
- * `--robot-room`), and RAIL_GAP of the way from the text's edge to the line.
+ * On wide screens the robot stands on the text's side of the line instead,
+ * in the middle of the gap between the line and the text.
  */
-const RAIL_BELOW = 0.62;
-const RAIL_GAP = 0.3;
-/** The band of the screen (fractions of its height) that spot is kept within. */
-const RAIL_SPOT_Y = [0.3, 0.78] as const;
+const RAIL_GAP = 0.5;
 /** How far the robot on the line turns towards the screenshot beside it (radians). */
 const RAIL_YAW = 0.55;
 /** How quickly the robot catches up with the projects; lower is lazier. */
@@ -303,8 +298,8 @@ export class Tour {
   /** Which project the robot is at (continuous, smoothed), which side of the line it stands on, and where it looks. */
   private projectPos = 0;
   private railOffset = -1;
-  /** Wide screens: the robot stands under the text in front, at railSpot. */
-  private railUnder = false;
+  /** Wide screens: the robot stands beside the text in front, at railSpot.x. */
+  private railBeside = false;
   private readonly railSpot: Point = { x: 0, y: 0 };
   private railYaw = -RAIL_YAW;
   /**
@@ -901,11 +896,11 @@ export class Tour {
   }
 
   /**
-   * The projects scroll past. Which project the robot is at comes from where
-   * their middles are on screen; on wide screens it stands below that
-   * project's text, beside the line (riding along with it), on narrow ones it waits
-   * mid-screen on the line. It crosses over to each next project with its
-   * tablet, and swipes it whenever that project's gallery moves on.
+   * The projects scroll past the robot, which waits mid-screen: on wide
+   * screens in the gap between the line and the text of the project in
+   * front, on narrow ones on the line. Which project it is at comes from where
+   * their middles are on screen; it crosses over to each next project with
+   * its tablet, and swipes it whenever that project's gallery moves on.
    */
   private updateProjects(dt: number) {
     const items = this.dom.projectItems;
@@ -935,27 +930,19 @@ export class Tour {
     const atEdge = rail.left + rail.width / 2 < this.stage.width * 0.3;
     this.railOffset = atEdge ? 0 : side;
     this.railYaw = atEdge ? RAIL_YAW * 0.7 : side * RAIL_YAW;
-    // Wide screens: it stands under the text of the project in front, facing
-    // the page, and rides along with it as the page scrolls.
-    this.railUnder = !atEdge && this.dom.projectTexts.length === items.length;
-    if (this.railUnder) {
-      const robotPx = rail.width * RAIL_ROBOT_HEIGHT;
+    // Wide screens: it waits mid-screen in the gap between the line and the
+    // text of the project in front, half turned to the screenshot across the
+    // line, and crosses to the other side between projects.
+    this.railBeside = !atEdge && this.dom.projectTexts.length === items.length;
+    if (this.railBeside) {
       const line = rail.left + rail.width / 2;
       const spots = this.dom.projectTexts.map((text) => {
         const rect = text.getBoundingClientRect();
-        // In the gap between the line and the text, nearer the text.
         const inner = rect.left > line ? rect.left : rect.right;
-        return { x: lerp(inner, line, RAIL_GAP), y: rect.bottom + robotPx * RAIL_BELOW };
+        return { x: lerp(inner, line, RAIL_GAP), y: 0 };
       });
       spotAt(spots, pos, this.railSpot);
-      // Kept on screen: coming in from the tech stack, the first project's
-      // text is still far below, and the robot would dive down to it.
-      this.railSpot.y = clamp(
-        this.railSpot.y,
-        this.stage.height * RAIL_SPOT_Y[0],
-        this.stage.height * RAIL_SPOT_Y[1],
-      );
-      this.railYaw = 0;
+      this.railYaw = side * RAIL_YAW * 0.5;
     }
 
     // The swipe on its tablet: across it when the gallery moves on (see
@@ -1053,9 +1040,9 @@ export class Tour {
   }
 
   /**
-   * Where the robot stands by the projects line, in camera space: on wide
-   * screens under the text in front (railSpot); on narrow ones at the
-   * middle of the screen (or the line's end, before and after it), on the line.
+   * Where the robot stands by the projects line, in camera space: at the
+   * middle of the screen (or the line's end, before and after it), on wide
+   * screens beside the text in front (railSpot.x), on narrow ones on the line.
    */
   private railPose(out: Pose) {
     const rect = this.dom.anchors.rail.getBoundingClientRect();
@@ -1064,10 +1051,8 @@ export class Tour {
       0.25,
       1.3,
     );
-    const y = this.railUnder
-      ? this.railSpot.y
-      : clamp(this.stage.height * RAIL_SCREEN_Y, rect.top, rect.bottom);
-    const x = this.railUnder
+    const y = clamp(this.stage.height * RAIL_SCREEN_Y, rect.top, rect.bottom);
+    const x = this.railBeside
       ? this.railSpot.x
       : rect.left + rect.width / 2 + this.railOffset * RAIL_SIDE * rect.width;
     this.stage.screenToCamera(x, y, ROBOT_DISTANCE, out.position);

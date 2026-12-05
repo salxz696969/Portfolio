@@ -4,11 +4,10 @@
   /* Width of the robot's slot on the line; the scene sizes the robot from it. */
   --robot-w: 104px;
   /* Wide screens, with the tour: the screenshot runs close to the line; the
-     text keeps clear of it for the `cd` label beside its title, and the
-     robot stands below it in that gap (--robot-room). */
+     text keeps clear of it for the `cd` label beside its title and for the
+     robot, which waits mid-screen in that gap. */
   --shot-gap: 36px;
   --text-gap: 165px;
-  --robot-room: calc(var(--robot-w) * 1.6 + 44px);
   position: relative;
   padding-block: calc(var(--nav-h) + 40px) 80px;
 }
@@ -237,26 +236,13 @@
   order: 0;
 }
 
-/* Wide screens: the screenshot and the text side by side, the robot under
-   the text, in room kept free at the bottom of each project (--robot-room).
-   Margins, not padding: the scene places the robot from the text's box.
-   Candidate arrangements (`data-layout`, DesignPicker):
-   - centre:    the screenshot and the text centred on each other.
-   - top:       both start at the same height.
-   - staggered: the text starts lower, at about the screenshot's middle. */
+/* Wide screens: the screenshot and the text side by side, starting at the
+   same height, the pair centred in the project's height. Margins, not
+   padding: the scene places the robot from the text's box. */
 @media (min-width: 901px) {
   :global(html[data-tour="on"]) .project {
     align-content: center;
-    padding-bottom: calc(40px + var(--robot-room));
-  }
-
-  .projects[data-layout="top"] .project,
-  .projects[data-layout="staggered"] .project {
     align-items: start;
-  }
-
-  .projects[data-layout="staggered"] .info {
-    margin-top: 14vh;
   }
 
   :global(html[data-tour="on"]) .project[data-side="left"] .shot {
@@ -311,27 +297,58 @@
   background: var(--text);
 }
 
-/* The `cd` label beside the station, lit once the robot reaches it. */
+/* The `cd` label beside the station: a command at a terminal prompt, in
+   bash's green (--term, its own colour, not the accent) on black. Dim until
+   the station lights, then bright, with a block cursor blinking after it
+   (the first background layer, at the right end of the padding). */
 .tick::after {
+  --term: 74 222 128;
   content: "$ cd " attr(data-dir);
   position: absolute;
   top: 50%;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--fill);
-  color: var(--muted);
+  padding: 3px 18px 3px 8px;
+  border-radius: 6px;
+  background:
+    linear-gradient(rgb(var(--term)), rgb(var(--term))) right 7px center / 0 0 no-repeat,
+    #050a07;
+  box-shadow: inset 0 0 0 1px rgb(var(--term) / 0.18);
+  color: rgb(var(--term) / 0.45);
   font-family: var(--mono);
   font-size: 0.68rem;
   white-space: nowrap;
   transform: translateY(-50%);
   transition:
-    background-color 0.3s ease,
+    box-shadow 0.3s ease,
     color 0.3s ease;
 }
 
 .tick[data-done]::after {
-  background: var(--button);
-  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(var(--term) / 0.45);
+  color: rgb(var(--term));
+  animation: term-cursor 1.1s steps(1, end) infinite;
+}
+
+@keyframes term-cursor {
+  0% {
+    background-size:
+      6px 1.15em,
+      auto;
+  }
+
+  50% {
+    background-size:
+      0 0,
+      auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tick[data-done]::after {
+    animation: none;
+    background-size:
+      6px 1.15em,
+      auto;
+  }
 }
 
 .project[data-side="left"] .tick::after {
