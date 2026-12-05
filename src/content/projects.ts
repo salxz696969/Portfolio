@@ -26,13 +26,14 @@ export const projects: Project[] = [
     id: "duke",
     year: "2026",
     tags: ["Angular", "FastAPI", "MCP", "gRPC", "LLMs"],
-    images: shots("duke", 2),
+    images: shots("duke", 6),
   },
   {
     id: "nakatani",
     year: "2026",
     tags: ["React Admin", "MUI", "NestJS", "Prisma", "MySQL"],
-    images: shots("nakatani", 3),
+    // Only the cover: it is a client's app.
+    images: shots("nakatani", 0),
   },
   {
     id: "tui",
@@ -75,7 +76,7 @@ export const projects: Project[] = [
     year: "2025",
     tags: ["Next.js", "TypeScript", "MongoDB", "Redis", "Firebase Auth"],
     images: shots("anki", 3),
-    live: "https://anki-clone-fe393.web.app",
+    // The deployed site is offline, so no live link.
     code: "https://github.com/salxz696969/anki-clone",
   },
 ];

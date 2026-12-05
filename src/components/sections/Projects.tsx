@@ -42,7 +42,12 @@ export function Projects({ dict }: { dict: Dictionary }) {
               <li key={project.id} className={styles.project} data-tour-project data-side={i % 2 === 0 ? "left" : "right"}>
                 <span className={styles.tick} data-tour-tick aria-hidden="true" />
                 <figure className={styles.shot} data-tour-shot>
-                  <ProjectGallery name={entry.name} images={project.images} labels={copy.gallery} />
+                  <ProjectGallery
+                    name={entry.name}
+                    images={project.images}
+                    captions={entry.shots}
+                    labels={copy.gallery}
+                  />
                 </figure>
                 <article className={styles.info}>
                   <p className={styles.label}>

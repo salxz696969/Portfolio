@@ -10,6 +10,13 @@ export interface ProjectCopy {
   role: string;
   summary: string;
   features: string[];
+  /** One caption per screenshot, in the order of the project's `images`: the feature it shows. */
+  shots: ShotCopy[];
+}
+
+export interface ShotCopy {
+  title: string;
+  text: string;
 }
 
 export interface ExperienceCopy {

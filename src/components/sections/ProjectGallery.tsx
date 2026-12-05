@@ -80,7 +80,18 @@ function useLoop(count: number) {
  * the picture or the button at the top right opens them full size, to browse
  * with the arrows, the keys or a swipe.
  */
-export function ProjectGallery({ name, images, labels }: { name: string; images: string[]; labels: Labels }) {
+export function ProjectGallery({
+  name,
+  images,
+  captions,
+  labels,
+}: {
+  name: string;
+  images: string[];
+  /** What each screenshot shows, in the same order. */
+  captions: readonly { title: string; text: string }[];
+  labels: Labels;
+}) {
   const count = images.length;
   const { index, slot, animate, go, show, settle } = useLoop(count);
   const [open, setOpen] = useState(false);
@@ -92,6 +103,19 @@ export function ProjectGallery({ name, images, labels }: { name: string; images:
   const moved = useRef(0);
 
   const shotLabel = (i: number) => fill(labels.shot, { name, n: i + 1, total: count });
+  const caption = captions[index];
+  const captionBlock = (className: string | undefined) =>
+    caption && (
+      <p className={className} key={index}>
+        <span className={styles.captionHead}>
+          <span className={styles.captionCount}>
+            {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+          </span>
+          <strong>{caption.title}</strong>
+        </span>
+        <span className={styles.captionText}>{caption.text}</span>
+      </p>
+    );
   // The strip: a copy of the last screenshot, them all, a copy of the first.
   const strip = count > 1 ? [images[count - 1]!, ...images, images[0]!] : images;
   const stripStyle = { "--slot": slot } as CSSProperties;
@@ -208,6 +232,7 @@ export function ProjectGallery({ name, images, labels }: { name: string; images:
           </div>
         )}
       </div>
+      {captionBlock(styles.caption)}
 
       {/* Outside the inline gallery, so its pointer and hover handlers don't see the viewer's. */}
       <dialog
@@ -259,6 +284,8 @@ export function ProjectGallery({ name, images, labels }: { name: string; images:
                 </>
               )}
             </div>
+
+            {captionBlock(`${styles.caption} ${styles.bigCaption}`)}
 
             {count > 1 && (
               <div className={styles.thumbs}>

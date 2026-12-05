@@ -897,9 +897,11 @@ export class Tour {
     const beam = this.dom.beam.style;
     const spot = this.spot;
     const now = performance.now() / 1000;
+    const screen = this.robot.screen;
     const off = () => {
       beam.setProperty("--beam", "0");
       beam.visibility = "hidden";
+      screen.beam = 0;
     };
     if (this.beam < 0.02 || !spot.visible) {
       this.beamOnAt = -1;
@@ -918,6 +920,8 @@ export class Tour {
       return;
     }
     const strength = this.beam * (this.reducedMotion ? 1 : beamFlicker(now - this.beamOnAt));
+    // The face turns into the torch's lens, flickering with the beam.
+    screen.beam = strength;
     const px = (value: number) => `${value.toFixed(1)}px`;
     beam.visibility = "visible";
     beam.setProperty("--beam", strength.toFixed(3));

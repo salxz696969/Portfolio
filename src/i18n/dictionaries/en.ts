@@ -88,6 +88,36 @@ export const en: Dictionary = {
           "Replies can include charts and forms",
           "An MCP server exposes the same tools to other AI clients",
         ],
+        shots: [
+          {
+            title: "Chat beside your projects",
+            text: "Duke AI opens as a panel in NexTask. You ask about your work in plain words, and it reads your projects and tasks through the platform's API.",
+          },
+          {
+            title: "Thinking and questions",
+            text: "You can open the steps it took to reach an answer. When it needs to know something, such as which project to use, it asks with options to pick from.",
+          },
+          {
+            title: "Charts and confirm-first actions",
+            text: "Answers can come back as charts. Before it changes anything, it shows the change as a form that you confirm or skip.",
+          },
+          {
+            title: "Task receipts and slash commands",
+            text: "After it creates or updates a task you get a receipt that links to it. Slash commands start common jobs, like listing your tasks.",
+          },
+          {
+            title: "MCP connections and screenshots",
+            text: "Other AI apps, such as ChatGPT or Claude Code, connect to the same tools through MCP. You can draw on a screenshot before you send it.",
+          },
+          {
+            title: "Wallpapers and memory",
+            text: "Pick a wallpaper for the chat. It keeps the facts you ask it to remember for each project, and you can see and edit them.",
+          },
+          {
+            title: "On a phone",
+            text: "The same chat works on a phone, with charts and quick actions.",
+          },
+        ],
       },
       nakatani: {
         name: "Nakatani",
@@ -99,6 +129,12 @@ export const en: Dictionary = {
           "Dashboard with a timeline of projects and tasks",
           "Customer, car and loaner-car records with history",
           "Staff timecards and role-based permissions",
+        ],
+        shots: [
+          {
+            title: "Dashboard",
+            text: "A timeline of each staff member's jobs, with the customer, car and loaner-car records behind it. Shown with demo data.",
+          },
         ],
       },
       tui: {
@@ -112,6 +148,20 @@ export const en: Dictionary = {
           "Logo images in terminals that support inline images",
           "Packaged as a Docker image",
         ],
+        shots: [
+          {
+            title: "A portfolio in the terminal",
+            text: "Built with React and Ink. ttyd streams the terminal to the browser, so it also runs on the web.",
+          },
+          {
+            title: "About",
+            text: "Move between the sections with the keyboard or the mouse.",
+          },
+          {
+            title: "Projects",
+            text: "Each project with its stack and links, drawn in the terminal.",
+          },
+        ],
       },
       komplex: {
         name: "KOMPLEX",
@@ -123,6 +173,20 @@ export const en: Dictionary = {
           "Lessons with Three.js 3D models and interactive graphs",
           "Forums, videos and an AI tutor",
           "Lesson search with MeiliSearch",
+        ],
+        shots: [
+          {
+            title: "STEM lessons in Khmer",
+            text: "A free learning site for Cambodian high-school students, following the national curriculum.",
+          },
+          {
+            title: "Home page",
+            text: "Lessons, forums, videos and an AI tutor, all reachable from the home page.",
+          },
+          {
+            title: "On a phone",
+            text: "The whole site works on phones, where most students study.",
+          },
         ],
       },
       food: {
@@ -136,6 +200,24 @@ export const en: Dictionary = {
           "Five models compared, from a median baseline to XGBoost",
           "Inputs for weather, traffic and the driver",
         ],
+        shots: [
+          {
+            title: "Delivery time prediction",
+            text: "A web app on top of a model trained on 45,584 food delivery orders.",
+          },
+          {
+            title: "Pick an order",
+            text: "Choose a restaurant, drop a pin and set the order time. The map draws the road route and the app returns the estimate.",
+          },
+          {
+            title: "How the models compare",
+            text: "Five models scored on the newest orders. XGBoost has the lowest error, about 6 minutes.",
+          },
+          {
+            title: "The dataset",
+            text: "Browse, filter and download every order, either raw or cleaned.",
+          },
+        ],
       },
       epl: {
         name: "Premier League Predictor",
@@ -147,6 +229,24 @@ export const en: Dictionary = {
           "Six models compared on a held-out test set; XGBoost scored best",
           "Features rebuilt for each split to avoid leakage",
           "Gradio app: pick a match day, get predictions",
+        ],
+        shots: [
+          {
+            title: "Match predictions",
+            text: "Win, draw or loss for 2019/20 matches, from features computed only with data from before kick-off.",
+          },
+          {
+            title: "Match predictor",
+            text: "Pick a match day and model, and see each match's predicted result and probabilities.",
+          },
+          {
+            title: "What each safeguard is worth",
+            text: "Test accuracy per model with cross-validation off, with leakage, and without the extra data.",
+          },
+          {
+            title: "Model accuracy",
+            text: "Six models compared on held-out matches. XGBoost scored best.",
+          },
         ],
       },
       daklouk: {
@@ -160,6 +260,20 @@ export const en: Dictionary = {
           "Live streams with linked products",
           "Chat between users and merchants",
         ],
+        shots: [
+          {
+            title: "A marketplace app",
+            text: "Built with Flutter, with the data in SQLite on the phone.",
+          },
+          {
+            title: "Sign up and the feed",
+            text: "Create an account, then browse merchants' posts and featured products.",
+          },
+          {
+            title: "Orders",
+            text: "Each order shows its items, total and status.",
+          },
+        ],
       },
       anki: {
         name: "Anki Clone",
@@ -171,6 +285,24 @@ export const en: Dictionary = {
           "Next.js API routes with MongoDB; word data cached in Redis",
           "Each session mixes due reviews with new random words",
           "Firebase Auth sign-in; ratings queue in localStorage and sync",
+        ],
+        shots: [
+          {
+            title: "Japanese vocabulary trainer",
+            text: "Spaced repetition for kanji: each rating sets when the card comes back.",
+          },
+          {
+            title: "Type the reading",
+            text: "A kanji is shown and you type its kana reading.",
+          },
+          {
+            title: "The answer",
+            text: "It shows the reading, the meaning and an example sentence.",
+          },
+          {
+            title: "On a phone",
+            text: "Cards and ratings work the same on a phone.",
+          },
         ],
       },
     },
