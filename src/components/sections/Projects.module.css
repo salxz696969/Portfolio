@@ -10,12 +10,13 @@
   --text-gap: 165px;
   /* The line's colours, as "r g b": the azure line, and bash's green (its own
      colour, not the accent) for the stations, the stretch of line round each
-     (--glow-half above and below it) and the `cd` prompt beside it. */
+     (from --glow-above above it to --glow-below below it) and the `cd` prompt beside it. */
   --line: var(--accent-rgb);
   --term: 74 222 128;
   --station: var(--term);
   --station-core: #eafff0;
-  --glow-half: 110px;
+  --glow-above: 100px;
+  --glow-below: 300px;
   position: relative;
   padding-block: calc(var(--nav-h) + 40px) 80px;
 }
@@ -303,32 +304,40 @@
   background: var(--station-core);
 }
 
-/* Round each station the lit line turns green and back to azure, lit only
-   down to where the lit line has reached (--reach, set by the scene: how far
-   past the station's centre). Clear inside the station's ring. */
+/* Round each station the lit line turns green and back to azure: from a
+   short way above it (--glow-above) to well below it (--glow-below), past
+   where the robot waits. Lit only down to where the lit line has reached
+   (--reach, set by the scene: how far past the station's centre). Clear
+   inside the station's ring. */
 :global(html[data-tour="on"]) .tick::before {
   content: "";
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: calc(50% - var(--glow-above));
   z-index: -1;
   width: 3px;
-  height: calc(var(--glow-half) * 2);
+  height: calc(var(--glow-above) + var(--glow-below));
   border-radius: 2px;
   background: linear-gradient(
     rgb(var(--term) / 0),
-    rgb(var(--term)) calc(50% - 30px),
-    rgb(var(--term)) calc(50% - 9px),
-    transparent calc(50% - 9px),
-    transparent calc(50% + 9px),
-    rgb(var(--term)) calc(50% + 9px),
-    rgb(var(--term)) calc(50% + 30px),
+    rgb(var(--term)) calc(var(--glow-above) - 30px),
+    rgb(var(--term)) calc(var(--glow-above) - 9px),
+    transparent calc(var(--glow-above) - 9px),
+    transparent calc(var(--glow-above) + 9px),
+    rgb(var(--term)) calc(var(--glow-above) + 9px),
+    rgb(var(--term)) calc(100% - 80px),
     rgb(var(--term) / 0)
   );
   clip-path: inset(
-    0 0 clamp(0px, var(--glow-half) - var(--reach, -999px), calc(var(--glow-half) * 2)) 0
+    0 0
+      clamp(
+        0px,
+        var(--glow-below) - var(--reach, -999px),
+        calc(var(--glow-above) + var(--glow-below))
+      )
+      0
   );
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
