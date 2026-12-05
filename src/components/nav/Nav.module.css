@@ -128,11 +128,6 @@
   opacity: 0.6;
 }
 
-.cv svg {
-  width: 1.08em;
-  height: 1.08em;
-}
-
 /* Phones: the CV button keeps only its icon, with no label to match. */
 @media (max-width: 520px) {
   .cv {

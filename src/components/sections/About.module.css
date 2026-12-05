@@ -1,4 +1,4 @@
-﻿.about {
+.about {
   display: flex;
   align-items: center;
   min-height: 100vh;
@@ -67,7 +67,7 @@
 
 .label {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 7px;
   margin: 0 0 2px;
   color: var(--muted);
@@ -76,11 +76,12 @@
   line-height: 1.4;
 }
 
-/* Each viewBox fits the drawing's height, so all four icons draw at the same size. */
+/* Each viewBox fits the drawing's height, so all four icons draw at the same
+   size: as big as on the project tags, centred on the label. */
 .label svg {
   flex: none;
-  width: 1.34em;
-  height: 1em;
+  width: 1.5em;
+  height: 1.125em;
 }
 
 .now .label,
