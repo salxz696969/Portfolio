@@ -8,12 +8,12 @@ import styles from "./Projects.module.css";
 
 /**
  * Projects: a long line down the middle with the projects on alternate sides,
- * scrolling past like the rest of the page. Each project has a large outlined
- * number over the `cd` label of its station on the line (the tick carries both,
- * `data-n` and `data-dir`, for the CSS). With the 3D tour on, the robot
- * stays mid-screen beside the line, on the side of the screenshot in front of
- * it, swiping a tablet as the gallery moves on. Without it, the projects are
- * a plain list.
+ * scrolling past like the rest of the page. Each project's title holds its
+ * station on the line (the tick, placed back out on the line, carrying
+ * `data-n` and `data-dir` for the CSS's number and `cd` label beside the
+ * title). With the 3D tour on, the robot stands under the screenshot in
+ * front, swiping a tablet as the gallery moves on. Without it, the projects
+ * are a plain list.
  */
 export function Projects({ dict }: { dict: Dictionary }) {
   const copy = dict.projects;
@@ -40,13 +40,6 @@ export function Projects({ dict }: { dict: Dictionary }) {
                 data-tour-project
                 data-side={i % 2 === 0 ? "left" : "right"}
               >
-                <span
-                  className={styles.tick}
-                  data-tour-tick
-                  data-dir={project.folder}
-                  data-n={String(i + 1).padStart(2, "0")}
-                  aria-hidden="true"
-                />
                 <figure className={styles.shot} data-tour-shot>
                   <ProjectGallery
                     name={entry.name}
@@ -61,7 +54,16 @@ export function Projects({ dict }: { dict: Dictionary }) {
                     <span className={styles.rule} aria-hidden="true" />
                     <span>{entry.kind}</span>
                   </p>
-                  <h3 className={styles.name}>{entry.name}</h3>
+                  <h3 className={styles.name}>
+                    {entry.name}
+                    <span
+                      className={styles.tick}
+                      data-tour-tick
+                      data-dir={project.folder}
+                      data-n={String(i + 1).padStart(2, "0")}
+                      aria-hidden="true"
+                    />
+                  </h3>
                   <p className={styles.role}>{entry.role}</p>
                   <p className={styles.summary}>{entry.summary}</p>
                   <ul className={styles.tags}>

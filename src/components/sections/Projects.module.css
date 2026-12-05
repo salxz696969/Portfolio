@@ -1,10 +1,14 @@
 /* Base styles are the plain version (no WebGL); the tour layout follows below. */
 
 .projects {
-  /* Width of the robot's slot beside the line; the scene sizes the robot from it. */
+  /* Width of the robot's slot on the line; the scene sizes the robot from it. */
   --robot-w: 104px;
-  /* Gap from the line to the screenshot and the text: room for the robot beside it. */
-  --mid: calc(var(--robot-w) * 1.4 + 16px);
+  /* Wide screens, with the tour: the screenshot runs close to the line with
+     the robot standing under it (--robot-room); the text keeps clear of the
+     line for the project's number and `cd` label beside its title. */
+  --shot-gap: 36px;
+  --text-gap: 165px;
+  --robot-room: calc(var(--robot-w) * 1.6 + 44px);
   position: relative;
   padding-block: calc(var(--nav-h) + 40px) 80px;
 }
@@ -208,7 +212,7 @@
 
 :global(html[data-tour="on"]) .project {
   position: relative;
-  grid-template-columns: minmax(0, 1fr) calc(var(--mid) * 2) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0;
   min-height: min(92vh, 820px);
   padding-block: 40px;
@@ -222,7 +226,7 @@
 
 :global(html[data-tour="on"]) .project[data-side="right"] .shot,
 :global(html[data-tour="on"]) .project[data-side="left"] .info {
-  grid-column: 3;
+  grid-column: 2;
   grid-row: 1;
 }
 
@@ -230,13 +234,40 @@
   order: 0;
 }
 
-/* A station on the line beside each project, lit once the robot has reached
-   it. Beside it, on the text side (away from the robot): the project's
-   number, large and outlined, and a label that turns into a `cd` prompt. */
+/* Margins, not padding: the scene places the robot from the screenshot's box. */
+@media (min-width: 901px) {
+  :global(html[data-tour="on"]) .shot {
+    margin-bottom: var(--robot-room);
+  }
+
+  :global(html[data-tour="on"]) .project[data-side="left"] .shot {
+    margin-right: var(--shot-gap);
+  }
+
+  :global(html[data-tour="on"]) .project[data-side="right"] .shot {
+    margin-left: var(--shot-gap);
+  }
+
+  :global(html[data-tour="on"]) .project[data-side="left"] .info {
+    margin-left: var(--text-gap);
+  }
+
+  :global(html[data-tour="on"]) .project[data-side="right"] .info {
+    margin-right: var(--text-gap);
+  }
+}
+
+/* A station on the line level with each project's title (it sits in the
+   title, placed back out on the line), lit once the robot has reached it.
+   Beside it, on the text side: the project's number, large and outlined,
+   level with the title, and under it a label that turns into a `cd` prompt. */
+:global(html[data-tour="on"]) .name {
+  position: relative;
+}
+
 :global(html[data-tour="on"]) .tick {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  top: calc(var(--leading-tight) * 1em);
   display: block;
   width: 18px;
   height: 18px;
@@ -247,6 +278,14 @@
   transition:
     background-color 0.3s ease,
     border-color 0.3s ease;
+}
+
+:global(html[data-tour="on"]) .project[data-side="left"] .tick {
+  left: calc(-1 * var(--text-gap));
+}
+
+:global(html[data-tour="on"]) .project[data-side="right"] .tick {
+  left: calc(100% + var(--text-gap));
 }
 
 :global(html[data-tour="on"]) .tick[data-done] {
@@ -291,7 +330,8 @@
 .tick::before {
   content: attr(data-n);
   position: absolute;
-  bottom: calc(100% + 2px);
+  /* The digits' foot (not the box's) just over the label, on the title's baseline. */
+  bottom: calc(100% - 3px);
   color: transparent;
   font-size: clamp(3.5rem, 6vw, 5.5rem);
   font-weight: 700;
@@ -347,9 +387,8 @@
     grid-row: 2;
   }
 
-  :global(html[data-tour="on"]) .tick {
-    left: calc(var(--robot-w) / 2);
-    top: 48px;
+  :global(html[data-tour="on"]) .project[data-side] .tick {
+    left: calc(-1 * (var(--robot-w) / 2 + 14px));
   }
 
   /* No room for the number and label beside the edge line. */

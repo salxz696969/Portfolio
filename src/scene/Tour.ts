@@ -24,7 +24,7 @@ import {
   type Spring,
 } from "./math";
 import { deckPosition, type DeckDesign } from "./deckLayouts";
-import { listPosition, loopOffset, railSide } from "./projectRail";
+import { listPosition, loopOffset, railSide, spotAt, type Point } from "./projectRail";
 import { SWIPE_TIME, swipeStroke, type SwipeFrame } from "./swipe";
 import { HoloDeck, type DeckGroup, type HandTablet, type SceneFonts } from "./HoloDeck";
 import { Road, SIGN_SPACING } from "./Road";
@@ -142,6 +142,12 @@ const RAIL_ROBOT_HEIGHT = 1.6;
 const RAIL_SIDE = 0.72;
 /** Where on the screen the robot waits while the projects scroll past (fraction of its height). */
 const RAIL_SCREEN_Y = 0.5;
+/**
+ * On wide screens the robot stands under the screenshot instead: its middle
+ * is this many robot heights below the screenshot's bottom edge (the
+ * projects' CSS leaves it room there, `--robot-room`).
+ */
+const RAIL_BELOW = 0.62;
 /** How far the robot on the line turns towards the screenshot beside it (radians). */
 const RAIL_YAW = 0.55;
 /** How quickly the robot catches up with the projects; lower is lazier. */
@@ -288,6 +294,9 @@ export class Tour {
   /** Which project the robot is at (continuous, smoothed), which side of the line it stands on, and where it looks. */
   private projectPos = 0;
   private railOffset = -1;
+  /** Wide screens: the robot stands under the screenshot in front, at railSpot. */
+  private railUnder = false;
+  private readonly railSpot: Point = { x: 0, y: 0 };
   private railYaw = -RAIL_YAW;
   /**
    * The tablet the robot carries by the projects, and its swipe on it each
@@ -876,10 +885,11 @@ export class Tour {
   }
 
   /**
-   * The projects scroll past the robot, which waits mid-screen beside the
-   * line. Which project it is at comes from where their middles are on
-   * screen; it steps across the line to the side of each screenshot, with
-   * its tablet, and swipes it whenever that project's gallery moves on.
+   * The projects scroll past. Which project the robot is at comes from where
+   * their middles are on screen; on wide screens it stands under that
+   * project's screenshot (riding along with it), on narrow ones it waits
+   * mid-screen on the line. It crosses over to each next screenshot with its
+   * tablet, and swipes it whenever that project's gallery moves on.
    */
   private updateProjects(dt: number) {
     const items = this.dom.projectItems;
@@ -905,6 +915,18 @@ export class Tour {
     const atEdge = rail.left + rail.width / 2 < this.stage.width * 0.3;
     this.railOffset = atEdge ? 0 : side;
     this.railYaw = atEdge ? RAIL_YAW * 0.7 : side * RAIL_YAW;
+    // Wide screens: it stands under the screenshot of the project in front,
+    // facing the page, and rides along with it as the page scrolls.
+    this.railUnder = !atEdge && this.dom.projectShots.length === items.length;
+    if (this.railUnder) {
+      const robotPx = rail.width * RAIL_ROBOT_HEIGHT;
+      const spots = this.dom.projectShots.map((shot) => {
+        const rect = shot.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.bottom + robotPx * RAIL_BELOW };
+      });
+      spotAt(spots, pos, this.railSpot);
+      this.railYaw = 0;
+    }
 
     // The swipe on its tablet: across it when the gallery moves on (see
     // onGalleryStep), up or down it when the page moves to another project.
@@ -994,9 +1016,9 @@ export class Tour {
   }
 
   /**
-   * Where the robot stands by the projects line, in camera space: at the
-   * middle of the screen (or the line's end, before and after it), beside
-   * the line on the side of the screenshot it is lighting.
+   * Where the robot stands by the projects line, in camera space: on wide
+   * screens under the screenshot in front (railSpot); on narrow ones at the
+   * middle of the screen (or the line's end, before and after it), on the line.
    */
   private railPose(out: Pose) {
     const rect = this.dom.anchors.rail.getBoundingClientRect();
@@ -1005,8 +1027,12 @@ export class Tour {
       0.25,
       1.3,
     );
-    const y = clamp(this.stage.height * RAIL_SCREEN_Y, rect.top, rect.bottom);
-    const x = rect.left + rect.width / 2 + this.railOffset * RAIL_SIDE * rect.width;
+    const y = this.railUnder
+      ? this.railSpot.y
+      : clamp(this.stage.height * RAIL_SCREEN_Y, rect.top, rect.bottom);
+    const x = this.railUnder
+      ? this.railSpot.x
+      : rect.left + rect.width / 2 + this.railOffset * RAIL_SIDE * rect.width;
     this.stage.screenToCamera(x, y, ROBOT_DISTANCE, out.position);
     out.position.y -= ROBOT_CENTER_Y * out.scale;
     out.quaternion.setFromEuler(this.e1.set(0, this.railYaw, 0));

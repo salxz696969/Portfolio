@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listPosition, loopOffset, railSide } from "./projectRail";
+import { listPosition, loopOffset, railSide, spotAt } from "./projectRail";
 
 describe("loopOffset", () => {
   it("is the plain difference when that is the short way", () => {
@@ -63,5 +63,29 @@ describe("railSide", () => {
 
   it("treats positions above the list as the first project", () => {
     expect(railSide(-1)).toBe(-1);
+  });
+});
+
+describe("spotAt", () => {
+  const spots = [
+    { x: 100, y: 500 },
+    { x: 900, y: 800 },
+  ];
+  const at = (p: number) => spotAt(spots, p, { x: 0, y: 0 });
+
+  it("stands at a project's spot, and stays there before crossing", () => {
+    expect(at(0)).toEqual({ x: 100, y: 500 });
+    expect(at(0.3)).toEqual({ x: 100, y: 500 });
+    expect(at(1)).toEqual({ x: 900, y: 800 });
+  });
+
+  it("crosses halfway between projects, as railSide does", () => {
+    expect(at(0.5)).toEqual({ x: 500, y: 650 });
+    expect(railSide(0.5)).toBeCloseTo(0);
+  });
+
+  it("stays at the ends beyond the list", () => {
+    expect(at(-1)).toEqual({ x: 100, y: 500 });
+    expect(at(5)).toEqual({ x: 900, y: 800 });
   });
 });

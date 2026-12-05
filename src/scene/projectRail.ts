@@ -1,4 +1,4 @@
-import { smoothstep } from "./math";
+import { clamp, smoothstep } from "./math";
 
 /**
  * Where `y` falls among the projects' centres (sorted, top to bottom), as a
@@ -25,6 +25,30 @@ export function loopOffset(offset: number, count: number): number {
   if (count < 1) return 0;
   const half = count / 2;
   return ((((offset + half) % count) + count) % count) - half;
+}
+
+/** A point on screen, in pixels. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * Where the robot stands at a list position, given a spot for each project
+ * (under its screenshot): at a project's spot, and halfway between two
+ * projects crossing over to the next one's, the same moment `railSide` does.
+ */
+export function spotAt(spots: readonly Point[], position: number, out: Point): Point {
+  const n = spots.length;
+  if (n === 0) return out;
+  const p = clamp(position, 0, n - 1);
+  const i = Math.min(Math.floor(p), n - 1);
+  const a = spots[i]!;
+  const b = spots[Math.min(i + 1, n - 1)]!;
+  const t = smoothstep(0.38, 0.62, p - i);
+  out.x = a.x + (b.x - a.x) * t;
+  out.y = a.y + (b.y - a.y) * t;
+  return out;
 }
 
 /**
