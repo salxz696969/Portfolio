@@ -161,11 +161,14 @@
   padding-block: 24px 64px;
 }
 
-/* Wider than the page's other sections, for bigger screenshots: clear of the
-   section rail's ticks, though its hover names reach over the edge. */
+/* Wider than the page's other sections, for bigger screenshots: on the left
+   still clear of the section rail with its hover names (--gutter), on the
+   right only clear of the social links. Centred once it hits its widest. */
 @media (min-width: 901px) {
   :global(html[data-tour="on"]) .stage {
-    width: min(1400px, 100% - 2 * 112px);
+    width: min(1400px, 100% - var(--gutter) - 112px);
+    margin-left: max(var(--gutter), (100% - 1400px) / 2);
+    margin-right: auto;
   }
 }
 
@@ -234,10 +237,26 @@
   order: 0;
 }
 
-/* Margins, not padding: the scene places the robot from the text's box. */
+/* Wide screens: the screenshot and the text side by side, the robot under
+   the text, in room kept free at the bottom of each project (--robot-room).
+   Margins, not padding: the scene places the robot from the text's box.
+   Candidate arrangements (`data-layout`, DesignPicker):
+   - centre:    the screenshot and the text centred on each other.
+   - top:       both start at the same height.
+   - staggered: the text starts lower, at about the screenshot's middle. */
 @media (min-width: 901px) {
-  :global(html[data-tour="on"]) .info {
-    margin-bottom: var(--robot-room);
+  :global(html[data-tour="on"]) .project {
+    align-content: center;
+    padding-bottom: calc(40px + var(--robot-room));
+  }
+
+  .projects[data-layout="top"] .project,
+  .projects[data-layout="staggered"] .project {
+    align-items: start;
+  }
+
+  .projects[data-layout="staggered"] .info {
+    margin-top: 14vh;
   }
 
   :global(html[data-tour="on"]) .project[data-side="left"] .shot {
