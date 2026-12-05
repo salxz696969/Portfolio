@@ -160,6 +160,84 @@
   display: none;
 }
 
+/* ── Compose: iOS Mail's lines, a word before each field, hairlines between ── */
+
+.compose {
+  gap: 0;
+  margin-top: 0;
+}
+
+.compose .row {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.compose .field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+  border-bottom: 0.5px solid rgb(123 137 168 / 0.28);
+}
+
+.compose .field span {
+  flex: none;
+  min-width: 3.4em;
+  color: var(--muted-2);
+  font-family: var(--font);
+  font-size: 0.9375rem;
+  transition: color 0.2s ease;
+}
+
+.compose .field:focus-within span {
+  color: var(--accent);
+}
+
+.compose .field:has([aria-invalid="true"]) span {
+  color: var(--danger);
+}
+
+.compose .field input,
+.compose .field textarea {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 0.9375rem;
+}
+
+.compose .field input {
+  height: 48px;
+  padding: 0;
+}
+
+.compose .field textarea {
+  height: 220px;
+  padding: 14px 0;
+  line-height: 1.5;
+  resize: none;
+}
+
+.compose .field input:focus,
+.compose .field textarea:focus {
+  box-shadow: none;
+}
+
+.compose .field:has(textarea) {
+  border-bottom: 0;
+}
+
+.compose .field textarea[aria-invalid="true"]::placeholder {
+  color: var(--danger);
+}
+
+.compose .actions {
+  padding: 0 20px 16px;
+}
+
+.compose .actions:has(.status:empty) {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .row {
     grid-template-columns: 1fr;

@@ -1,0 +1,27 @@
+/* As on the hero's GitHub button. */
+.github {
+  height: 1em;
+}
+
+.gmail {
+  flex: none;
+  width: auto;
+  height: 1.1em;
+}
+
+/* iOS's Phone: a white handset on the system green, in a rounded tile. */
+.phone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.385em;
+  height: 1.385em;
+  border-radius: 0.32em;
+  background: linear-gradient(#5cf777, #0ebe2c);
+  color: #fff;
+}
+
+.phone svg {
+  width: 72%;
+  height: 72%;
+}

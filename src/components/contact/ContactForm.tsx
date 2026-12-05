@@ -26,12 +26,19 @@ type Status = "idle" | "invalid" | "sending" | "sent" | "failed";
 export function ContactForm({
   dict,
   variant = "section",
+  formId,
 }: {
   dict: Dictionary;
-  /** "section": labelled fields side by side; "panel": the pop-up's stacked fields with a full-width Send. */
-  variant?: "section" | "panel";
+  /**
+   * "section": labelled fields side by side; "panel": the pop-up's stacked
+   * fields with a full-width Send; "compose": iOS Mail's lines, sent from a
+   * button outside the form (`form={formId}`).
+   */
+  variant?: "section" | "panel" | "compose";
+  formId?: string;
 }) {
   const panel = variant === "panel";
+  const compose = variant === "compose";
   const t = dict.contact;
   const id = useId();
   const [fields, setFields] = useState<Fields>({ name: "", email: "", message: "" });
@@ -92,6 +99,10 @@ export function ContactForm({
   };
 
   const field = (key: keyof Fields, label: string, multiline = false) => {
+    const word = label.charAt(0).toUpperCase() + label.slice(1);
+    // Compose shows the word before the line, except on the message, which shows it inside.
+    const placeholder = compose ? (multiline ? word : "") : panel ? word : hints[key];
+    const labelHidden = panel || (compose && multiline);
     const props = {
       id: `${id}-${key}`,
       name: key,
@@ -100,12 +111,12 @@ export function ContactForm({
       disabled: status === "sending",
       "aria-invalid": attempted && invalid[key] ? true : undefined,
       // The pop-up shows the label inside the empty field instead of above it.
-      placeholder: panel ? label.charAt(0).toUpperCase() + label.slice(1) : hints[key],
+      placeholder,
       onChange: (event: { target: { value: string } }) => update(key)(event.target.value),
     };
     return (
       <label className={styles.field} htmlFor={props.id}>
-        <span className={panel ? "sr-only" : undefined}>{label}</span>
+        <span className={labelHidden ? "sr-only" : undefined}>{compose ? word : label}</span>
         {multiline ? (
           <textarea rows={4} maxLength={5000} {...props} />
         ) : (
@@ -121,7 +132,12 @@ export function ContactForm({
   };
 
   return (
-    <form className={`${styles.form} ${panel ? styles.panel : ""}`} onSubmit={onSubmit} noValidate>
+    <form
+      id={formId}
+      className={`${styles.form} ${panel ? styles.panel : ""} ${compose ? styles.compose : ""}`}
+      onSubmit={onSubmit}
+      noValidate
+    >
       <div className={styles.row}>
         {field("name", t.nameLabel)}
         {field("email", t.emailLabel)}
@@ -138,15 +154,18 @@ export function ContactForm({
         onChange={(event) => setBotcheck(event.target.checked)}
       />
       <div className={styles.actions}>
-        <button className="btn btn-primary" type="submit" disabled={status === "sending"}>
-          {panel && <PaperPlaneTilt className="btn-glyph" />}
-          {status === "sending" ? (
-            <StableLabel dict={dict} pick={(d) => d.contact.sending} extra={[(d) => d.contact.send]} />
-          ) : (
-            <StableLabel dict={dict} pick={(d) => d.contact.send} extra={[(d) => d.contact.sending]} />
-          )}
-        </button>
+        {!compose && (
+          <button className="btn btn-primary" type="submit" disabled={status === "sending"}>
+            {panel && <PaperPlaneTilt className="btn-glyph" />}
+            {status === "sending" ? (
+              <StableLabel dict={dict} pick={(d) => d.contact.sending} extra={[(d) => d.contact.send]} />
+            ) : (
+              <StableLabel dict={dict} pick={(d) => d.contact.send} extra={[(d) => d.contact.sending]} />
+            )}
+          </button>
+        )}
         <p className={styles.status} role="status" data-status={status}>
+          {compose && status === "sending" && t.sending}
           {status === "invalid" && t.invalid}
           {status === "sent" && t.sent}
           {status === "failed" && (

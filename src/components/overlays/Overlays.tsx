@@ -3,7 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { CvViewer } from "./CvViewer";
+import { useDesign } from "./designs";
 import { Modal } from "./Modal";
+import { PopupDesignPicker } from "./PopupDesignPicker";
 import { QuickContact } from "./QuickContact";
 
 export type OverlayId = "cv" | "contact";
@@ -41,15 +43,30 @@ export function OverlayProvider({ dict, children }: { dict: Dictionary; children
   }, [current]);
 
   const common = { onClose: close, closeLabel: dict.overlay.close };
+  const cvDesign = useDesign("cv");
+  const contactDesign = useDesign("contact");
 
   return (
     <OverlayContext.Provider value={setCurrent}>
       {children}
-      <Modal open={current === "cv"} label={dict.cv.title} size="wide" {...common}>
-        <CvViewer dict={dict} />
+      <Modal
+        open={current === "cv"}
+        label={dict.cv.title}
+        size="wide"
+        design={cvDesign}
+        picker={<PopupDesignPicker kind="cv" />}
+        {...common}
+      >
+        <CvViewer dict={dict} design={cvDesign} />
       </Modal>
-      <Modal open={current === "contact"} label={dict.quickContact.title} {...common}>
-        <QuickContact dict={dict} />
+      <Modal
+        open={current === "contact"}
+        label={dict.quickContact.title}
+        design={contactDesign}
+        picker={<PopupDesignPicker kind="contact" />}
+        {...common}
+      >
+        <QuickContact dict={dict} design={contactDesign} />
       </Modal>
     </OverlayContext.Provider>
   );
