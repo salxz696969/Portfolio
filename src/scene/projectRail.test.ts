@@ -53,15 +53,21 @@ describe("railSide", () => {
 });
 
 describe("beamSpot", () => {
-  it("circles inside the picture", () => {
-    for (let phase = 0; phase < 7; phase += 0.5) {
-      const { x, y } = beamSpot(phase);
+  it("holds a spot, then jumps to the next", () => {
+    expect(beamSpot(0, 2)).toEqual(beamSpot(1.9, 2));
+    expect(beamSpot(2.1, 2).step).toBe(1);
+    expect(beamSpot(2.1, 2)).not.toMatchObject({ x: beamSpot(0, 2).x, y: beamSpot(0, 2).y });
+  });
+
+  it("stays inside the picture and comes round again", () => {
+    for (let t = 0; t < 20; t += 0.7) {
+      const { x, y } = beamSpot(t, 2);
       expect(x).toBeGreaterThan(0.15);
       expect(x).toBeLessThan(0.85);
       expect(y).toBeGreaterThan(0.2);
       expect(y).toBeLessThan(0.8);
     }
-    expect(beamSpot(0)).toEqual({ x: 0.8, y: 0.5 });
+    expect(beamSpot(8, 2)).toMatchObject({ x: beamSpot(0, 2).x, y: beamSpot(0, 2).y });
   });
 });
 

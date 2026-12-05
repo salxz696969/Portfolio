@@ -224,22 +224,6 @@
   order: 0;
 }
 
-/* The project the robot is at is fully lit; the others wait a little dimmer. */
-:global(html[data-tour="on"]) .shot,
-:global(html[data-tour="on"]) .info {
-  opacity: 0.45;
-  transform: translateY(18px);
-  transition:
-    opacity 0.6s ease,
-    transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-:global(html[data-tour="on"]) .project[data-active] .shot,
-:global(html[data-tour="on"]) .project[data-active] .info {
-  opacity: 1;
-  transform: none;
-}
-
 /* A dot on the line beside each project, filled once the robot has passed it. */
 :global(html[data-tour="on"]) .tick {
   position: absolute;

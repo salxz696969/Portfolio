@@ -44,23 +44,6 @@
   user-select: none;
 }
 
-/* While the robot's beam is on it (set by the tour), the screenshot goes dim
-   round the spot, like a dark room lit by a torch; the light itself is drawn
-   by the beam over the page. */
-.gallery::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: radial-gradient(
-    circle calc(var(--spot-r, 120px) * 1.35) at var(--spot-x, 50%) var(--spot-y, 50%),
-    transparent 45%,
-    rgb(2 8 20 / 0.62) 100%
-  );
-  opacity: var(--lit, 0);
-}
-
 .expand,
 .close,
 .prev,

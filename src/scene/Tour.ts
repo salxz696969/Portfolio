@@ -144,8 +144,8 @@ const RAIL_SCREEN_Y = 0.5;
 const RAIL_YAW = 0.55;
 /** How quickly the robot catches up with the projects; lower is lazier. */
 const RAIL_RESPONSE = 8;
-/** How fast the beam's spot circles the screenshot (radians per second). */
-const BEAM_SPEED = 1.3;
+/** Seconds the beam stays on one part of a screenshot before it flicks to the next. */
+const BEAM_HOLD = 2.2;
 /** Yaw per station: the robot turns slightly towards the text beside it. */
 const STATION_YAW: Partial<Record<Station, number>> = { hero: -0.32, about: 0.32, contact: 0.3 };
 
@@ -288,7 +288,8 @@ export class Tour {
   private beam = 0;
   private beamOnAt = -1;
   private beamProject = -1;
-  private readonly spot = { x: 0, y: 0, r: 0, visible: false, project: -1 };
+  private beamStep = -1;
+  private readonly spot = { x: 0, y: 0, r: 0, visible: false, project: -1, step: 0 };
   /** How far each card has popped up, 0..1. */
   private cardPop: number[] = [];
   /** The car's road distance (without its lead) and the camera's, both sprung. */
@@ -613,11 +614,17 @@ export class Tour {
     style.transform = `translate3d(${(this.point.x - width / 2).toFixed(1)}px, ${(this.point.y - height / 2).toFixed(1)}px, 0)`;
   }
 
-  /** Moves the robot onto the top canvas (over the page) or back into the road scene (in the car). */
+  /**
+   * Moves the robot onto the top canvas (over the page) or back into the road
+   * scene (in the car). Its touch screen goes with it: on separate canvases the
+   * robot would always cover the screen it stands behind.
+   */
   private setRobotOnTop(onTop: boolean) {
     if (onTop === this.robotOnTop) return;
     this.robotOnTop = onTop;
-    this.robot.root.traverse((node) => node.layers.set(onTop ? TOP_LAYER : 0));
+    const layer = onTop ? TOP_LAYER : 0;
+    this.robot.root.traverse((node) => node.layers.set(layer));
+    this.deck.touchScreen.traverse((node) => node.layers.set(layer));
   }
 
   /** Re-reads layout after ScrollTrigger has (re)computed the pins. */
@@ -851,21 +858,15 @@ export class Tour {
     const spot = this.spot;
     spot.visible = false;
     spot.project = front;
-    this.dom.projectShots.forEach((element, i) => {
-      if (i !== front) element.style.setProperty("--lit", "0");
-    });
     if (!shot) return;
     const box = shot.getBoundingClientRect();
-    const at = this.reducedMotion ? { x: 0.5, y: 0.5 } : beamSpot((performance.now() / 1000) * BEAM_SPEED);
+    // It picks out one part of the screenshot at a time (the middle with reduced motion).
+    const at = this.reducedMotion ? { x: 0.5, y: 0.5, step: 0 } : beamSpot(performance.now() / 1000, BEAM_HOLD);
     spot.x = box.left + at.x * box.width;
     spot.y = box.top + at.y * box.height;
-    spot.r = 0.26 * Math.min(box.width, box.height);
+    spot.r = 0.2 * Math.min(box.width, box.height);
+    spot.step = at.step;
     spot.visible = box.bottom > 0 && box.top < this.stage.height;
-    const style = shot.style;
-    style.setProperty("--spot-x", `${(at.x * 100).toFixed(2)}%`);
-    style.setProperty("--spot-y", `${(at.y * 100).toFixed(2)}%`);
-    style.setProperty("--spot-r", `${spot.r.toFixed(1)}px`);
-    style.setProperty("--lit", this.beam.toFixed(3));
   }
 
   /**
@@ -908,8 +909,10 @@ export class Tour {
       off();
       return;
     }
-    if (this.beamOnAt < 0 || spot.project !== this.beamProject) this.beamOnAt = now;
+    // It flickers on afresh at each project and each new spot.
+    if (this.beamOnAt < 0 || spot.project !== this.beamProject || spot.step !== this.beamStep) this.beamOnAt = now;
     this.beamProject = spot.project;
+    this.beamStep = spot.step;
 
     this.stage.worldToScreen(this.robot.screenCentre(this.v1), this.point);
     const dx = spot.x - this.point.x;

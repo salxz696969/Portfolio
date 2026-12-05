@@ -9,6 +9,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   NormalBlending,
+  type Object3D,
   PlaneGeometry,
   RingGeometry,
   SRGBColorSpace,
@@ -402,6 +403,11 @@ export class HoloDeck {
   /** Where the robot hovers, in the deck's parent space (camera space). Expects `group.matrix` to be current. */
   robotSpot(out: Vector3) {
     return out.copy(this.robotAt).applyMatrix4(this.group.matrix);
+  }
+
+  /** The robot's touch screen / control pad, which goes on whichever canvas the robot is on so it stays in front of it. */
+  get touchScreen(): Object3D {
+    return this.pad;
   }
 
   /**

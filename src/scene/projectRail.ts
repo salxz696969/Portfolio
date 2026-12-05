@@ -34,12 +34,23 @@ export function railSide(position: number): { side: number; beam: number } {
   return { side, beam: clamp(beam) };
 }
 
+/** The parts of a screenshot the beam picks out in turn (fractions of its width and height). */
+const BEAM_SPOTS = [
+  { x: 0.32, y: 0.36 },
+  { x: 0.7, y: 0.42 },
+  { x: 0.6, y: 0.7 },
+  { x: 0.28, y: 0.66 },
+];
+
 /**
- * Where the beam's spot is on a screenshot, as fractions of its width and
- * height: it circles round inside the picture, one lap per `2π` of phase.
+ * Where the beam's spot is on a screenshot `t` seconds in: it holds on one
+ * part for `hold` seconds, then jumps to the next (`step` counts the jumps,
+ * so the beam can flicker on afresh at each one), and comes round again.
  */
-export function beamSpot(phase: number): { x: number; y: number } {
-  return { x: 0.5 + 0.3 * Math.cos(phase), y: 0.5 + 0.26 * Math.sin(phase) };
+export function beamSpot(t: number, hold: number): { x: number; y: number; step: number } {
+  const step = Math.max(0, Math.floor(t / hold));
+  const spot = BEAM_SPOTS[step % BEAM_SPOTS.length]!;
+  return { ...spot, step };
 }
 
 /** Brightness steps of the beam flickering on (each FLICKER_STEP seconds), then steady. */
