@@ -1,12 +1,15 @@
 import { experience } from "@/content/experience";
 import type { Dictionary } from "@/i18n";
+import { Icon } from "@/components/ui/Icon";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { ExperiencePhotos } from "./ExperiencePhotos";
 import styles from "./Experience.module.css";
 
 /**
  * Experience. With the 3D tour on, the section is pinned, the robot drives
  * down a road and each card pops up beside its roadside sign (the scene
- * positions the cards). Without it, the cards are a plain grid.
+ * positions the cards). Without it, the cards are a plain grid. Each card
+ * leads with its photos, then the dates, the place, a summary and my roles.
  */
 export function Experience({ dict }: { dict: Dictionary }) {
   return (
@@ -16,62 +19,48 @@ export function Experience({ dict }: { dict: Dictionary }) {
           <SectionTitle number={4} id="experience-title">
             {dict.experience.title}
           </SectionTitle>
-          <p className={styles.hint}>{dict.experience.hint}</p>
         </div>
 
         <ol className={styles.cards}>
-          {experience.map((stop, i) => {
+          {experience.map((stop) => {
             const copy = dict.experience.entries[stop.id];
             return (
               <li key={stop.id} className={styles.card} data-tour-card>
                 <article>
-                  <header className={styles.meta}>
-                    <span>
-                      {String(i + 1).padStart(2, "0")} · {copy.period}
-                    </span>
-                    {stop.current && (
-                      <span className={styles.badge}>{dict.experience.current}</span>
-                    )}
-                  </header>
-                  <h3>{copy.org}</h3>
-                  <p className={styles.role}>{copy.role}</p>
-                  <ul className={styles.points}>
-                    {copy.points.map((point) => (
-                      <li key={point}>{point}</li>
-                    ))}
-                  </ul>
-                  <footer className={styles.foot}>
-                    {stop.tags.map((tag) => (
-                      <span key={tag} className={styles.tag}>
-                        {tag}
-                      </span>
-                    ))}
+                  <ExperiencePhotos
+                    images={stop.images}
+                    name={copy.org}
+                    badge={stop.current ? dict.experience.current : undefined}
+                  />
+                  <div className={styles.body}>
+                    <p className={styles.label}>
+                      <span>{copy.period}</span>
+                      <span className={styles.rule} aria-hidden="true" />
+                      <span>{copy.kind}</span>
+                    </p>
+                    <h3 className={styles.org}>{copy.org}</h3>
+                    <p className={styles.summary}>{copy.summary}</p>
+                    <ul className={styles.roles}>
+                      {copy.roles.map((role) => (
+                        <li key={role}>{role}</li>
+                      ))}
+                    </ul>
                     {stop.link && copy.linkLabel && (
                       <a
-                        className={styles.link}
+                        className={`btn btn-small btn-ghost ${styles.link}`}
                         href={stop.link}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
+                        <Icon name="github" inline />
                         {copy.linkLabel}
                       </a>
                     )}
-                  </footer>
+                  </div>
                 </article>
               </li>
             );
           })}
-        </ol>
-
-        <ol className={styles.progress} aria-hidden="true">
-          {experience.map((stop, i) => (
-            <li key={stop.id} data-tour-progress-item>
-              <span className={styles.bar}>
-                <i />
-              </span>
-              <span>{String(i + 1).padStart(2, "0")}</span>
-            </li>
-          ))}
         </ol>
       </div>
     </section>

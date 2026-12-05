@@ -41,23 +41,3 @@ export function distanceAt(plan: DrivePlan, progress: number): number {
 export function progressAtStop(plan: DrivePlan, index: number): number {
   return (index + 1) / (plan.waypoints.length - 1);
 }
-
-/**
- * How far along each stop's own leg the car is (0 = previous stop, 1 = arrived),
- * for the progress bar under the cards.
- */
-export function legProgress(plan: DrivePlan, distance: number): number[] {
-  return plan.stops.map((stop, i) => {
-    const from = plan.waypoints[i]!;
-    return clamp((distance - from) / (stop - from));
-  });
-}
-
-/** Index of the stop the car is at or has most recently passed, or -1 before the first. */
-export function currentStop(plan: DrivePlan, distance: number): number {
-  let current = -1;
-  plan.stops.forEach((stop, i) => {
-    if (distance >= stop - 0.5) current = i;
-  });
-  return current;
-}

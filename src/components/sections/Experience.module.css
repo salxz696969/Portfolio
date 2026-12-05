@@ -9,16 +9,10 @@
   position: relative;
 }
 
-.hint {
-  margin-top: 8px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.82rem;
-}
-
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  align-items: start;
   gap: 18px;
   width: min(1200px, 100% - 2 * var(--gutter));
   margin: 32px auto 0;
@@ -26,94 +20,182 @@
   list-style: none;
 }
 
+/* A flat panel like the pop-ups: no outline, a soft shadow. */
 .card {
-  padding: 20px 22px 18px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--panel);
-  box-shadow:
-    0 24px 60px -24px rgba(0, 0, 0, 0.8),
-    inset 0 0 0 1px rgb(var(--accent-rgb) / 0.05);
+  position: relative;
+  border-radius: 20px;
+  background: #0a1324;
+  box-shadow: 0 30px 90px rgb(0 0 0 / 0.6);
 }
 
-.meta {
+/* ── Photos: edge to edge across the top, sliding on in turn ── */
+
+.photo {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 20px 20px 0 0;
+  background: #06152e;
+}
+
+.strip {
+  display: flex;
+  height: 100%;
+  transform: translate3d(calc(var(--slot, 0) * -100%), 0, 0);
+  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.strip img {
+  display: block;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip {
+    transition: none;
+  }
+}
+
+/* Still going on: the solid blue tag, like About's "Now" tile. */
+.now {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--button);
+  color: var(--button-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+}
+
+/* The project galleries' dots: dark glass, so they show on light photos too. */
+.dots {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  display: flex;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 999px;
+  background: rgb(3 10 23 / 0.42);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  transform: translateX(-50%);
+}
+
+.dots button {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.45);
+  cursor: pointer;
+  transition:
+    width 0.3s ease,
+    background-color 0.3s ease;
+}
+
+/* A bigger invisible target than the 7px dot. */
+.dots button::after {
+  content: "";
+  position: absolute;
+  inset: -8px -3px;
+}
+
+.dots button:hover {
+  background: rgb(255 255 255 / 0.75);
+}
+
+.dots button[aria-current] {
+  width: 20px;
+  background: var(--accent);
+}
+
+.dots button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Text: the project section's label, name and summary ── */
+
+.body {
+  padding: 16px 20px 20px;
+}
+
+.label {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  color: var(--accent);
+  margin: 0;
+  color: var(--muted);
   font-family: var(--mono);
   font-size: 0.75rem;
 }
 
-.badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgb(var(--accent-rgb) / 0.14);
+.rule {
+  width: 22px;
+  height: 1px;
+  background: var(--line-strong);
 }
 
-.card h3 {
-  margin-top: 10px;
-  font-size: 1.12rem;
-  line-height: 1.35;
+.org {
+  margin: 8px 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
 }
 
-.role {
-  margin-top: 2px;
+.summary {
+  margin: 8px 0 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 
-.points {
-  margin-top: 12px;
-  padding-left: 18px;
-  color: var(--muted);
-  font-size: 0.86rem;
-  line-height: 1.55;
-}
-
-:global(html[data-locale="km"]) .points {
+:global(html[data-locale="km"]) .summary {
   line-height: 1.85;
 }
 
-.points li + li {
-  margin-top: 4px;
-}
-
-.points li::marker {
-  color: var(--accent);
-}
-
-.foot {
+/* My roles there: gray rounded rectangles, shaped like the small buttons. */
+.roles {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 14px;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.tag {
-  padding: 3px 9px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.7rem;
+.roles li {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .link {
-  margin-left: auto;
-  color: var(--accent);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-}
-
-.link:hover {
-  text-decoration: underline;
-}
-
-.progress {
-  display: none;
+  margin-top: 14px;
 }
 
 /* ── Tour layout: pinned, cards follow the roadside signs ── */
@@ -148,12 +230,9 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: min(360px, 84vw);
-  background: rgba(0, 16, 44, 0.94);
+  width: min(340px, 84vw);
   opacity: 0;
   visibility: hidden;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   transform-origin: 50% 100%;
   will-change: transform, opacity;
 }
@@ -162,67 +241,15 @@
   pointer-events: auto;
 }
 
-/* Little stem pointing down at the sign. */
+/* A little stem pointing down at the sign, in the panel's colour. */
 :global(html[data-tour="on"]) .card::after {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -9px;
+  bottom: -7px;
   width: 16px;
   height: 16px;
-  border-right: 1px solid var(--line-strong);
-  border-bottom: 1px solid var(--line-strong);
-  background: #001634;
+  border-radius: 3px;
+  background: inherit;
   transform: translateX(-50%) rotate(45deg);
-}
-
-:global(html[data-tour="on"]) .progress {
-  position: absolute;
-  left: 50%;
-  bottom: 26px;
-  display: flex;
-  gap: 6px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(0, 10, 31, 0.72);
-  list-style: none;
-  transform: translateX(-50%);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.progress li {
-  display: grid;
-  gap: 6px;
-  min-width: 56px;
-  padding: 4px 8px;
-  color: var(--muted-2);
-  font-family: var(--mono);
-  font-size: 0.68rem;
-}
-
-.progress li[data-active] {
-  color: var(--accent);
-}
-
-.bar {
-  height: 2px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--line);
-}
-
-.bar i {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left;
-}
-
-@media (max-width: 760px) {
-  .progress li {
-    min-width: 36px;
-  }
 }

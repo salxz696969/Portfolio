@@ -15,9 +15,12 @@ export interface ProjectCopy {
 
 export interface ExperienceCopy {
   org: string;
-  role: string;
+  /** What sort of stop it is (education, programme, internship), beside the dates. */
+  kind: string;
+  /** My role there, one pill each. */
+  roles: string[];
   period: string;
-  points: string[];
+  summary: string;
   linkLabel?: string;
 }
 
@@ -121,7 +124,6 @@ export interface Dictionary {
   };
   experience: {
     title: string;
-    hint: string;
     current: string;
     entries: Record<ExperienceId, ExperienceCopy>;
   };
