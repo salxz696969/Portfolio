@@ -11,7 +11,7 @@ import styles from "./Projects.module.css";
  * scrolling past like the rest of the page. Each project's title holds its
  * station on the line (the tick, placed back out on the line, carrying
  * `data-n` and `data-dir` for the CSS's number and `cd` label beside the
- * title). With the 3D tour on, the robot stands under the screenshot in
+ * title). With the 3D tour on, the robot stands under the text in
  * front, swiping a tablet as the gallery moves on. Without it, the projects
  * are a plain list.
  */
@@ -48,7 +48,7 @@ export function Projects({ dict }: { dict: Dictionary }) {
                     labels={copy.gallery}
                   />
                 </figure>
-                <article className={styles.info}>
+                <article className={styles.info} data-tour-text>
                   <p className={styles.label}>
                     <span>{project.year}</span>
                     <span className={styles.rule} aria-hidden="true" />

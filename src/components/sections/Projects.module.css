@@ -3,9 +3,9 @@
 .projects {
   /* Width of the robot's slot on the line; the scene sizes the robot from it. */
   --robot-w: 104px;
-  /* Wide screens, with the tour: the screenshot runs close to the line with
-     the robot standing under it (--robot-room); the text keeps clear of the
-     line for the project's number and `cd` label beside its title. */
+  /* Wide screens, with the tour: the screenshot runs close to the line; the
+     text keeps clear of it for the project's number and `cd` label beside
+     its title, with the robot standing under it (--robot-room). */
   --shot-gap: 36px;
   --text-gap: 165px;
   --robot-room: calc(var(--robot-w) * 1.6 + 44px);
@@ -234,9 +234,9 @@
   order: 0;
 }
 
-/* Margins, not padding: the scene places the robot from the screenshot's box. */
+/* Margins, not padding: the scene places the robot from the text's box. */
 @media (min-width: 901px) {
-  :global(html[data-tour="on"]) .shot {
+  :global(html[data-tour="on"]) .info {
     margin-bottom: var(--robot-room);
   }
 

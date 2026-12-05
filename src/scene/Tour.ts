@@ -143,8 +143,8 @@ const RAIL_SIDE = 0.72;
 /** Where on the screen the robot waits while the projects scroll past (fraction of its height). */
 const RAIL_SCREEN_Y = 0.5;
 /**
- * On wide screens the robot stands under the screenshot instead: its middle
- * is this many robot heights below the screenshot's bottom edge (the
+ * On wide screens the robot stands under the project's text instead: its
+ * middle is this many robot heights below the text's bottom edge (the
  * projects' CSS leaves it room there, `--robot-room`).
  */
 const RAIL_BELOW = 0.62;
@@ -234,6 +234,8 @@ export class Tour {
     anchors: Record<"hero" | "about" | "contact" | "ring" | "rail", HTMLElement>;
     projectItems: HTMLElement[];
     projectShots: HTMLElement[];
+    /** Each project's text; on wide screens the robot stands under the one in front. */
+    projectTexts: HTMLElement[];
     ticks: HTMLElement[];
     cards: HTMLElement[];
     progress: HTMLElement[];
@@ -294,7 +296,7 @@ export class Tour {
   /** Which project the robot is at (continuous, smoothed), which side of the line it stands on, and where it looks. */
   private projectPos = 0;
   private railOffset = -1;
-  /** Wide screens: the robot stands under the screenshot in front, at railSpot. */
+  /** Wide screens: the robot stands under the text in front, at railSpot. */
   private railUnder = false;
   private readonly railSpot: Point = { x: 0, y: 0 };
   private railYaw = -RAIL_YAW;
@@ -404,6 +406,7 @@ export class Tour {
       },
       projectItems: [...document.querySelectorAll<HTMLElement>("[data-tour-project]")],
       projectShots: [...document.querySelectorAll<HTMLElement>("[data-tour-shot]")],
+      projectTexts: [...document.querySelectorAll<HTMLElement>("[data-tour-text]")],
       ticks: [...document.querySelectorAll<HTMLElement>("[data-tour-tick]")],
       cards: [...document.querySelectorAll<HTMLElement>("[data-tour-card]")],
       progress: [...document.querySelectorAll<HTMLElement>("[data-tour-progress-item]")],
@@ -887,8 +890,8 @@ export class Tour {
   /**
    * The projects scroll past. Which project the robot is at comes from where
    * their middles are on screen; on wide screens it stands under that
-   * project's screenshot (riding along with it), on narrow ones it waits
-   * mid-screen on the line. It crosses over to each next screenshot with its
+   * project's text (riding along with it), on narrow ones it waits
+   * mid-screen on the line. It crosses over to each next project with its
    * tablet, and swipes it whenever that project's gallery moves on.
    */
   private updateProjects(dt: number) {
@@ -915,13 +918,13 @@ export class Tour {
     const atEdge = rail.left + rail.width / 2 < this.stage.width * 0.3;
     this.railOffset = atEdge ? 0 : side;
     this.railYaw = atEdge ? RAIL_YAW * 0.7 : side * RAIL_YAW;
-    // Wide screens: it stands under the screenshot of the project in front,
-    // facing the page, and rides along with it as the page scrolls.
-    this.railUnder = !atEdge && this.dom.projectShots.length === items.length;
+    // Wide screens: it stands under the text of the project in front, facing
+    // the page, and rides along with it as the page scrolls.
+    this.railUnder = !atEdge && this.dom.projectTexts.length === items.length;
     if (this.railUnder) {
       const robotPx = rail.width * RAIL_ROBOT_HEIGHT;
-      const spots = this.dom.projectShots.map((shot) => {
-        const rect = shot.getBoundingClientRect();
+      const spots = this.dom.projectTexts.map((text) => {
+        const rect = text.getBoundingClientRect();
         return { x: rect.left + rect.width / 2, y: rect.bottom + robotPx * RAIL_BELOW };
       });
       spotAt(spots, pos, this.railSpot);
@@ -1017,7 +1020,7 @@ export class Tour {
 
   /**
    * Where the robot stands by the projects line, in camera space: on wide
-   * screens under the screenshot in front (railSpot); on narrow ones at the
+   * screens under the text in front (railSpot); on narrow ones at the
    * middle of the screen (or the line's end, before and after it), on the line.
    */
   private railPose(out: Pose) {
