@@ -159,8 +159,8 @@
   flex: none;
   align-items: flex-end;
   width: 12px;
-  /* Exactly one screen pixel at any display scaling (Nav.tsx sets --hair). */
-  height: var(--hair, 1px);
+  /* Two screen pixels at any display scaling (Nav.tsx sets --hair). */
+  height: var(--hair, 2px);
   background: currentColor;
   transition: width 0.45s var(--ease);
 }
