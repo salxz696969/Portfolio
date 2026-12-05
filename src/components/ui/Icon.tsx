@@ -27,6 +27,11 @@ const SYMBOLS: Partial<Record<string, typeof EnvelopeSimple>> = {
   automation: CursorClick,
 };
 
+/** A logo's brand colour; undefined for a Phosphor symbol (CSS falls back to the accent). */
+export function logoColor(name: string): string | undefined {
+  return Object.hasOwn(SYMBOLS, name) ? undefined : getIcon(name).color;
+}
+
 interface IconProps {
   /** A Phosphor symbol from SYMBOLS, or a logo key from `lib/icons.ts`. */
   name: string;

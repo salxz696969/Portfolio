@@ -1,23 +1,12 @@
 import { TAG_ICONS, projects } from "@/content/projects";
 import type { Dictionary } from "@/i18n";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, logoColor } from "@/components/ui/Icon";
 import { SectionTitle } from "@/components/ui/SectionTitle";
-import { Briefcase } from "@/components/ui/icons";
+import type { CSSProperties } from "react";
 import { DesignPicker } from "./DesignPicker";
 import { ProjectGallery } from "./ProjectGallery";
 import styles from "./Projects.module.css";
 
-/** The role, split at " · " into what I did and where (or with whom). */
-function Role({ role }: { role: string }) {
-  const [what, ...where] = role.split(" · ");
-  return (
-    <p className={styles.role}>
-      <Briefcase viewBox="0 24 256 192" className={styles.roleIcon} />
-      <span className={styles.roleWhat}>{what}</span>
-      {where.length > 0 && <span className={styles.roleWhere}>{where.join(" · ")}</span>}
-    </p>
-  );
-}
 /**
  * Projects: a long line down the middle with the projects on alternate sides,
  * scrolling past like the rest of the page. Each project has a large outlined
@@ -34,7 +23,8 @@ export function Projects({ dict }: { dict: Dictionary }) {
       id="projects"
       className={styles.projects}
       aria-labelledby="projects-title"
-      data-design="tiles"
+      data-tags="plain"
+      data-number="azure"
     >
       {process.env.NODE_ENV !== "production" && <DesignPicker />}
       <div className={`container ${styles.head}`}>
@@ -80,19 +70,17 @@ export function Projects({ dict }: { dict: Dictionary }) {
                   />
                 </figure>
                 <article className={styles.info}>
-                  <div className={styles.main}>
-                    <p className={styles.label}>
-                      <span>{project.year}</span>
-                      <span className={styles.rule} aria-hidden="true" />
-                      <span>{entry.kind}</span>
-                    </p>
-                    <h3 className={styles.name}>{entry.name}</h3>
-                    <p className={styles.summary}>{entry.summary}</p>
-                  </div>
-                  <Role role={entry.role} />
+                  <p className={styles.label}>
+                    <span>{project.year}</span>
+                    <span className={styles.rule} aria-hidden="true" />
+                    <span>{entry.kind}</span>
+                  </p>
+                  <h3 className={styles.name}>{entry.name}</h3>
+                  <p className={styles.role}>{entry.role}</p>
+                  <p className={styles.summary}>{entry.summary}</p>
                   <ul className={styles.tags}>
                     {project.tags.map((tag) => (
-                      <li key={tag}>
+                      <li key={tag} style={{ "--tag": logoColor(TAG_ICONS[tag]) } as CSSProperties}>
                         <span className={styles.mark}>
                           <Icon name={TAG_ICONS[tag]} size={18} brand />
                         </span>

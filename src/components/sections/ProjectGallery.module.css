@@ -44,16 +44,17 @@
   user-select: none;
 }
 
-/* iOS glass, as on the Photos app's controls over a picture: a frosted,
-   lightly tinted disc with a thin bright rim and white glyphs; it shrinks a
-   little while pressed. */
+/* iOS glass, as on the Photos app's controls: a frosted disc with a thin
+   bright rim. Muted (gray glyph, faint fill) until hovered or focused, when
+   it brightens; it shrinks a little while pressed. Off the picture its fill
+   is still clear of the page's navy, so it never blends in. */
 .glass {
   border: 0;
-  background: rgb(255 255 255 / 0.14);
-  color: #fff;
+  background: rgb(255 255 255 / 0.1);
+  color: var(--muted);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
     0 8px 24px -8px rgb(0 0 0 / 0.55);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
@@ -68,11 +69,14 @@ button.glass {
   -webkit-tap-highlight-color: transparent;
   transition:
     background-color 0.2s ease,
+    color 0.2s ease,
     transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-button.glass:hover {
-  background: rgb(255 255 255 / 0.24);
+button.glass:hover,
+button.glass:focus-visible {
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
 }
 
 button.glass:active {
@@ -91,6 +95,7 @@ button.glass:focus-visible,
   outline-offset: 2px;
 }
 
+/* On the picture: dark glass, so it shows on light screenshots too. */
 .expand {
   position: absolute;
   top: 10px;
@@ -100,37 +105,47 @@ button.glass:focus-visible,
   height: 36px;
 }
 
-.prev,
-.next {
-  position: absolute;
-  top: 50%;
-  z-index: 2;
+button.expand {
+  background: rgb(3 10 23 / 0.42);
+  color: rgb(255 255 255 / 0.72);
 }
 
-.inlineArrow {
-  width: 36px;
-  height: 36px;
-  margin-top: -18px;
+button.expand:hover,
+button.expand:focus-visible {
+  background: rgb(3 10 23 / 0.66);
+  color: #fff;
 }
 
-.inlineArrow.prev {
-  left: 10px;
+/* Under the picture: previous at the left, the dots, next at the right. */
+.nav {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
 }
 
-.inlineArrow.next {
-  right: 10px;
+.navArrow {
+  width: 32px;
+  height: 32px;
+}
+
+.navArrow.prev {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.navArrow.next {
+  grid-column: 3;
+  grid-row: 1;
 }
 
 .dots {
-  position: absolute;
-  left: 50%;
-  bottom: 10px;
-  z-index: 2;
   display: flex;
+  justify-content: center;
   gap: 6px;
-  padding: 7px 9px;
-  border-radius: 999px;
-  transform: translateX(-50%);
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .dots button {
@@ -139,23 +154,27 @@ button.glass:focus-visible,
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.45);
+  background: var(--fill-strong);
   cursor: pointer;
   transition:
     width 0.3s ease,
     background-color 0.3s ease;
 }
 
+.dots button:hover {
+  background: var(--muted-2);
+}
+
 .dots button[aria-current] {
   width: 20px;
-  background: #fff;
+  background: var(--accent);
 }
 
 /* The feature the screenshot shows, as a title. Room for two lines, so the
    page doesn't jump as the slides change. */
 .caption {
   min-height: calc(1.45em * 2);
-  margin: 14px 2px 0;
+  margin: 12px 2px 0;
   color: var(--text);
   font-size: 0.95rem;
   font-weight: 600;
@@ -219,16 +238,22 @@ button.glass:focus-visible,
   height: 44px;
 }
 
+/* The picture between the arrows, which stay clear of it. */
 .big {
   position: relative;
   display: grid;
-  place-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
   min-height: 0;
 }
 
 /* As big as fits, 16:10. */
 .bigFrame {
   position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
   width: min(100%, (100dvh - 270px) * 1.6);
   aspect-ratio: 16 / 10;
   overflow: hidden;
@@ -240,15 +265,44 @@ button.glass:focus-visible,
 .bigArrow {
   width: 48px;
   height: 48px;
-  margin-top: -24px;
 }
 
 .bigArrow.prev {
-  left: 10px;
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .bigArrow.next {
-  right: 10px;
+  grid-column: 3;
+  grid-row: 1;
+}
+
+/* Phones: the picture takes the full width, the arrows go under it. */
+@media (max-width: 700px) {
+  .big {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+
+  .bigFrame {
+    grid-column: 1 / -1;
+  }
+
+  .bigArrow.prev,
+  .bigArrow.next {
+    grid-row: 2;
+  }
+
+  .bigArrow.prev {
+    grid-column: 1;
+    justify-self: end;
+  }
+
+  .bigArrow.next {
+    grid-column: 2;
+    justify-self: start;
+  }
 }
 
 .bigCaption {

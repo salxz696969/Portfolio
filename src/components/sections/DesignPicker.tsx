@@ -4,23 +4,43 @@ import { useEffect, useSyncExternalStore } from "react";
 import styles from "./DesignPicker.module.css";
 
 /**
- * Development only, until one is chosen: switches the projects' text block
- * between the candidate designs (`data-design` on #projects, styled in
- * Projects.module.css) and remembers the choice.
+ * Development only, until the choices are made: switches candidate styles of
+ * the projects (data attributes on #projects, styled in Projects.module.css)
+ * and remembers them.
+ * - tags: plain chips, tinted with each logo's colour, or solid in a deep shade of it.
+ * - number: the colours of a project's number once lit.
  */
-const DESIGNS = [
-  { id: "tiles", label: "Tiles" },
-  { id: "card", label: "Card" },
-  { id: "minimal", label: "Minimal" },
+const GROUPS = [
+  {
+    attr: "tags",
+    label: "Tags",
+    options: [
+      { id: "plain", label: "Plain" },
+      { id: "color", label: "Tint" },
+      { id: "solid", label: "Solid" },
+    ],
+  },
+  {
+    attr: "number",
+    label: "Number",
+    options: [
+      { id: "azure", label: "Azure" },
+      { id: "white", label: "White" },
+      { id: "deep", label: "Deep" },
+      { id: "tint", label: "Tint" },
+      { id: "rim", label: "White rim" },
+    ],
+  },
 ] as const;
 
-const KEY = "projectDesign";
-const DEFAULT = DESIGNS[0].id;
-const listeners = new Set<() => void>();
+type Group = (typeof GROUPS)[number];
 
-function read(): string {
-  const saved = localStorage.getItem(KEY);
-  return DESIGNS.some((d) => d.id === saved) ? saved! : DEFAULT;
+const listeners = new Set<() => void>();
+const key = (group: Group) => `project-${group.attr}`;
+
+function read(group: Group): string {
+  const saved = localStorage.getItem(key(group));
+  return group.options.some((o) => o.id === saved) ? saved! : group.options[0].id;
 }
 
 function subscribe(listener: () => void) {
@@ -28,35 +48,46 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-function choose(design: string) {
-  localStorage.setItem(KEY, design);
+function choose(group: Group, id: string) {
+  localStorage.setItem(key(group), id);
   listeners.forEach((listener) => listener());
 }
 
-export function DesignPicker() {
-  const design = useSyncExternalStore(subscribe, read, () => DEFAULT);
+function Segment({ group }: { group: Group }) {
+  const value = useSyncExternalStore(
+    subscribe,
+    () => read(group),
+    () => group.options[0].id,
+  );
 
   useEffect(() => {
     const section = document.getElementById("projects");
-    if (!section || section.dataset.design === design) return;
-    section.dataset.design = design;
-    // The projects change height: have the tour measure again.
-    window.dispatchEvent(new Event("resize"));
-  }, [design]);
+    if (section) section.dataset[group.attr] = value;
+  }, [group, value]);
 
   return (
-    <div className={styles.picker} role="radiogroup" aria-label="Project design">
-      <span>Projects</span>
-      {DESIGNS.map((d) => (
+    <div className={styles.group} role="radiogroup" aria-label={group.label}>
+      <span>{group.label}</span>
+      {group.options.map((o) => (
         <button
-          key={d.id}
+          key={o.id}
           type="button"
           role="radio"
-          aria-checked={design === d.id}
-          onClick={() => choose(d.id)}
+          aria-checked={value === o.id}
+          onClick={() => choose(group, o.id)}
         >
-          {d.label}
+          {o.label}
         </button>
+      ))}
+    </div>
+  );
+}
+
+export function DesignPicker() {
+  return (
+    <div className={styles.picker}>
+      {GROUPS.map((group) => (
+        <Segment key={group.attr} group={group} />
       ))}
     </div>
   );

@@ -243,53 +243,60 @@ export function ProjectGallery({
     <>
       <div
         ref={rootRef}
-        className={styles.gallery}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)}
         onBlur={() => setPaused(false)}
-        onPointerDown={press}
-        onPointerUp={release}
       >
-        {/* Tapping the picture opens it full size, the same as the expand button (which keyboards reach). */}
-        <div
-          className={styles.frame}
-          onClick={() => {
-            if (moved.current <= TAP_SLOP) setOpen(true);
-          }}
-        >
-          <div className={stripClass} style={stripStyle} onTransitionEnd={settle} data-tour-gallery>
-            {slides("(max-width: 900px) 92vw, 45vw", true)}
+        <div className={styles.gallery} onPointerDown={press} onPointerUp={release}>
+          {/* Tapping the picture opens it full size, the same as the expand button (which keyboards reach). */}
+          <div
+            className={styles.frame}
+            onClick={() => {
+              if (moved.current <= TAP_SLOP) setOpen(true);
+            }}
+          >
+            <div
+              className={stripClass}
+              style={stripStyle}
+              onTransitionEnd={settle}
+              data-tour-gallery
+            >
+              {slides("(max-width: 900px) 92vw, 45vw", true)}
+            </div>
           </div>
+
+          <button
+            type="button"
+            className={`${styles.glass} ${styles.expand}`}
+            onClick={() => setOpen(true)}
+            aria-label={fill(labels.expand, { name })}
+            data-tooltip=""
+          >
+            <ArrowsOut weight="bold" />
+          </button>
         </div>
 
-        <button
-          type="button"
-          className={`${styles.glass} ${styles.expand}`}
-          onClick={() => setOpen(true)}
-          aria-label={fill(labels.expand, { name })}
-          data-tooltip=""
-        >
-          <ArrowsOut weight="bold" />
-        </button>
-        {arrows(styles.inlineArrow)}
-
+        {/* Under the picture: previous, a dot per screenshot, next. */}
         {count > 1 && (
-          <div className={`${styles.glass} ${styles.dots}`}>
-            {images.map((src, i) => (
-              <button
-                key={src}
-                type="button"
-                aria-label={shotLabel(i)}
-                data-tooltip=""
-                aria-current={i === index ? "true" : undefined}
-                onClick={() => show(i)}
-              />
-            ))}
+          <div className={styles.nav}>
+            {arrows(styles.navArrow)}
+            <div className={styles.dots}>
+              {images.map((src, i) => (
+                <button
+                  key={src}
+                  type="button"
+                  aria-label={shotLabel(i)}
+                  data-tooltip=""
+                  aria-current={i === index ? "true" : undefined}
+                  onClick={() => show(i)}
+                />
+              ))}
+            </div>
           </div>
         )}
+        {captionBlock(styles.caption)}
       </div>
-      {captionBlock(styles.caption)}
 
       {/* Outside the inline gallery, so its pointer and hover handlers don't see the viewer's. */}
       <dialog

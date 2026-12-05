@@ -42,29 +42,9 @@
   margin: 0;
 }
 
-/* ── Text ───────────────────────────────────────────────────
-   One markup, three candidate designs (`data-design` on the section, switched
-   by the development-only DesignPicker until one is chosen):
-   - tiles:   About's bento: the intro in a wide tile, the role in a solid
-              tile, the stack in another.
-   - card:    one flat card; the stack as a row of app-style logo icons.
-   - minimal: no surfaces; the stack as logo pills.
-   The base below is the minimal one; the others override it. */
-
-.info {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-}
-
-/* Label, name and summary; a tile of its own in the tiles design. */
-.main {
-  display: contents;
-}
+/* ── Text ───────────────────────────────────────────────── */
 
 .label {
-  order: 1;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -81,7 +61,6 @@
 }
 
 .name {
-  order: 2;
   margin: 12px 0 0;
   font-size: clamp(1.8rem, 3.2vw, 2.8rem);
   font-weight: 700;
@@ -94,40 +73,21 @@
 }
 
 .role {
-  order: 3;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
   margin: 8px 0 0;
   color: var(--accent);
   font-family: var(--mono);
   font-size: 0.82rem;
-  line-height: 1.5;
-}
-
-.roleIcon {
-  display: none;
-  flex: none;
-  width: 1.34em;
-  height: 1em;
-}
-
-.roleWhere::before {
-  content: "· ";
 }
 
 .summary {
-  order: 4;
   max-width: 440px;
   margin: 14px 0 0;
   color: var(--muted);
   font-size: 0.95rem;
 }
 
-/* The stack: each tool's logo and name. */
+/* The stack: each tool's logo and name, in a pill. */
 .tags {
-  order: 5;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -149,6 +109,21 @@
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+/* Candidate: each pill tinted with its logo's colour (--tag, set per pill). */
+/* Candidate: solid, in a deep shade of the logo's colour, so the logo itself
+   (bright) never blends into its pill. */
+.projects[data-tags="solid"] .tags li {
+  background: color-mix(in srgb, var(--tag, var(--accent)) 30%, #0b1322);
+  color: #fff;
+}
+.projects[data-tags="color"] .tags li {
+  background: color-mix(in srgb, var(--tag, var(--accent)) 16%, var(--bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag, var(--accent)) 42%, transparent);
 }
 
 .mark {
@@ -165,150 +140,10 @@
 }
 
 .links {
-  order: 6;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 20px;
-}
-
-/* ── Tiles ── */
-
-.projects[data-design="tiles"] .info {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 12px;
-}
-
-.projects[data-design="tiles"] .main,
-.projects[data-design="tiles"] .role,
-.projects[data-design="tiles"] .tags {
-  margin: 0;
-  padding: 20px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--fill) 72%, transparent);
-}
-
-.projects[data-design="tiles"] .main {
-  display: flex;
-  flex-direction: column;
-  grid-column: 1 / -1;
-}
-
-.projects[data-design="tiles"] .summary {
-  margin-top: 10px;
-}
-
-/* The one solid tile, like About's "now". */
-.projects[data-design="tiles"] .role {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 4px;
-  background: var(--button);
-  color: #fff;
-  font-family: var(--font);
-}
-
-.projects[data-design="tiles"] .roleIcon {
-  display: block;
-  margin-bottom: 6px;
-  color: rgb(255 255 255 / 0.85);
-  font-size: 13px;
-}
-
-.projects[data-design="tiles"] .roleWhat {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.projects[data-design="tiles"] .roleWhere {
-  color: rgb(255 255 255 / 0.85);
-  font-size: 13px;
-}
-
-.projects[data-design="tiles"] .roleWhere::before {
-  content: none;
-}
-
-.projects[data-design="tiles"] .tags {
-  align-content: center;
-  gap: 12px 14px;
-}
-
-.projects[data-design="tiles"] .tags li {
-  height: auto;
-  padding: 0;
-  background: none;
-}
-
-.projects[data-design="tiles"] .links {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
-/* ── Card ── */
-
-.projects[data-design="card"] .info {
-  padding: 26px;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--fill) 72%, transparent);
-}
-
-.projects[data-design="card"] .role {
-  flex-wrap: nowrap;
-  gap: 6px;
-  max-width: 100%;
-  white-space: nowrap;
-  margin-top: 12px;
-  padding: 6px 12px 6px 10px;
-  border-radius: 999px;
-  background: rgb(var(--accent-rgb) / 0.12);
-  font-family: var(--font);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.projects[data-design="card"] .roleIcon {
-  display: block;
-}
-
-/* The stack as app icons: a rounded square per logo, its name below. */
-.projects[data-design="card"] .tags {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
-  gap: 14px 6px;
-  width: 100%;
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}
-
-.projects[data-design="card"] .tags li {
-  flex-direction: column;
-  gap: 7px;
-  height: auto;
-  padding: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 11px;
-  text-align: center;
-  white-space: normal;
-}
-
-.projects[data-design="card"] .mark {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  background: var(--bg-raise);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.projects[data-design="card"] .mark svg {
-  width: 24px;
-  height: 24px;
 }
 
 @media (max-width: 760px) {
@@ -331,6 +166,14 @@
 
 :global(html[data-tour="on"]) .stage {
   padding-block: 24px 64px;
+}
+
+/* Wider than the page's other sections, for bigger screenshots: clear of the
+   section rail's ticks, though its hover names reach over the edge. */
+@media (min-width: 901px) {
+  :global(html[data-tour="on"]) .stage {
+    width: min(1400px, 100% - 2 * 112px);
+  }
 }
 
 :global(html[data-tour="on"]) .rail {
@@ -504,6 +347,29 @@
 
 :global(html[data-tour="on"]) .project:has(.tick[data-done]) .chapter::before {
   -webkit-text-stroke-color: var(--accent);
+}
+/* Candidate colours for the lit number (DesignPicker, `data-number`);
+   "azure", above, is the default. */
+.projects[data-number="white"] .project:has(.tick[data-done]) .chapter {
+  color: var(--text);
+}
+
+.projects[data-number="deep"] .project:has(.tick[data-done]) .chapter {
+  color: var(--button);
+}
+
+/* A see-through azure fill inside a bright outline, no gap. */
+.projects[data-number="tint"] .project:has(.tick[data-done]) .chapter {
+  color: rgb(var(--accent-rgb) / 0.22);
+  -webkit-text-stroke: 2px var(--accent);
+}
+
+.projects[data-number="tint"] .project:has(.tick[data-done]) .chapter::before {
+  -webkit-text-stroke-color: transparent;
+}
+
+.projects[data-number="rim"] .project:has(.tick[data-done]) .chapter::before {
+  -webkit-text-stroke-color: var(--text);
 }
 
 /* Narrow screens: the line runs down the left edge, the screenshot above the text. */
