@@ -69,7 +69,13 @@ export const en: Dictionary = {
     hint: "keep scrolling to flip through",
     live: "Live site ↗",
     code: "Code ↗",
-    screenshot: "screenshot coming soon",
+    gallery: {
+      expand: "View {name} screenshots full size",
+      close: "Close",
+      previous: "Previous screenshot",
+      next: "Next screenshot",
+      shot: "{name}, screenshot {n} of {total}",
+    },
     entries: {
       duke: {
         name: "Duke AI",
@@ -98,7 +104,7 @@ export const en: Dictionary = {
       tui: {
         name: "Portfolio-TUI",
         kind: "Terminal app",
-        role: "Solo project",
+        role: "Personal project",
         summary:
           "My portfolio as a terminal app built with React and Ink. It runs in a terminal, and ttyd serves it in the browser.",
         features: [
@@ -110,7 +116,7 @@ export const en: Dictionary = {
       komplex: {
         name: "KOMPLEX",
         kind: "Learning platform",
-        role: "Team project · 2nd place, NGEP",
+        role: "Team project · Capstone project",
         summary:
           "An open-source STEM learning site for Cambodian high-school students. Lessons are in Khmer and follow the national curriculum.",
         features: [
@@ -122,7 +128,7 @@ export const en: Dictionary = {
       food: {
         name: "Smart Food Delivery",
         kind: "Machine learning app",
-        role: "Team project · university",
+        role: "Team project · CADT",
         summary:
           "Predicts food delivery time. You pick a restaurant, a drop-off point and an order time, and it returns the estimate from five models.",
         features: [
@@ -134,7 +140,7 @@ export const en: Dictionary = {
       epl: {
         name: "Premier League Predictor",
         kind: "Machine learning app",
-        role: "Team project · university",
+        role: "Team project · CADT",
         summary:
           "Predicts win, draw or loss for 2019/20 Premier League matches. The features are team form, expected goals and fixture congestion, computed only from data before kick-off.",
         features: [
@@ -146,7 +152,7 @@ export const en: Dictionary = {
       daklouk: {
         name: "Dak Louk",
         kind: "Mobile marketplace",
-        role: "Team project · mobile",
+        role: "Team project · CADT",
         summary:
           "A Flutter marketplace app with user and merchant modes. Merchants post products and run live streams; users browse, order and chat. Data is stored in SQLite.",
         features: [

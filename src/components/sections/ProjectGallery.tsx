@@ -1,0 +1,284 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type TransitionEvent,
+} from "react";
+import styles from "./ProjectGallery.module.css";
+
+/** Seconds each screenshot stays up before the inline gallery moves on. */
+const AUTO_ADVANCE = 4.5;
+/** How far (px) a press may move and still count as a tap, and how far makes a swipe. */
+const TAP_SLOP = 8;
+const SWIPE = 40;
+
+interface Labels {
+  expand: string;
+  close: string;
+  previous: string;
+  next: string;
+  shot: string;
+}
+
+const fill = (template: string, values: Record<string, string | number>) =>
+  template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
+
+/**
+ * Which screenshot is showing, as a place on a strip that has a copy of the
+ * last one before the first and of the first after the last: stepping past
+ * either end slides onto the copy, then jumps (unanimated) to the real one,
+ * so it loops round without sliding back through them all.
+ */
+function useLoop(count: number) {
+  const [slot, setSlot] = useState(1);
+  const [animate, setAnimate] = useState(true);
+  const index = (((slot - 1) % count) + count) % count;
+
+  const go = useCallback(
+    (step: number) => {
+      if (count < 2) return;
+      setAnimate(true);
+      // Ignore steps while parked on a copy, until the jump has happened.
+      setSlot((s) => (s === 0 || s === count + 1 ? s : s + step));
+    },
+    [count],
+  );
+  const show = useCallback((i: number) => {
+    setAnimate(true);
+    setSlot(i + 1);
+  }, []);
+  const settle = useCallback(
+    (event: TransitionEvent) => {
+      if (event.target !== event.currentTarget || event.propertyName !== "transform") return;
+      setSlot((s) => {
+        if (s !== 0 && s !== count + 1) return s;
+        setAnimate(false);
+        return s === 0 ? count : 1;
+      });
+    },
+    [count],
+  );
+  // Turn the animation back on once the jump has been painted.
+  useEffect(() => {
+    if (animate) return;
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
+    return () => cancelAnimationFrame(frame);
+  }, [animate]);
+
+  return { index, slot: count < 2 ? 0 : slot, animate, go, show, settle };
+}
+
+/**
+ * A project's screenshots. Inline they slide on to the next one on their own
+ * (not while hovered, focused, off screen, or with reduced motion); tapping
+ * the picture or the button at the top right opens them full size, to browse
+ * with the arrows, the keys or a swipe.
+ */
+export function ProjectGallery({ name, images, labels }: { name: string; images: string[]; labels: Labels }) {
+  const count = images.length;
+  const { index, slot, animate, go, show, settle } = useLoop(count);
+  const [open, setOpen] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const pressX = useRef<number | null>(null);
+  const moved = useRef(0);
+
+  const shotLabel = (i: number) => fill(labels.shot, { name, n: i + 1, total: count });
+  // The strip: a copy of the last screenshot, them all, a copy of the first.
+  const strip = count > 1 ? [images[count - 1]!, ...images, images[0]!] : images;
+  const stripStyle = { "--slot": slot } as CSSProperties;
+  const stripClass = `${styles.strip} ${animate ? "" : styles.jump}`;
+
+  // Only run the slideshow while it is on screen.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(Boolean(entry?.isIntersecting)), {
+      threshold: 0.35,
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (count < 2 || open || paused || !visible) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setTimeout(() => go(1), AUTO_ADVANCE * 1000);
+    return () => window.clearTimeout(timer);
+  }, [count, open, paused, visible, index, go]);
+
+  // The full-size view is a modal <dialog>: it traps focus and closes on Escape.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+    document.documentElement.toggleAttribute("data-gallery-open", open);
+  }, [open]);
+
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === "ArrowRight") go(1);
+    else if (event.key === "ArrowLeft") go(-1);
+    else return;
+    event.preventDefault();
+  };
+
+  const press = (event: PointerEvent) => {
+    pressX.current = event.clientX;
+    moved.current = 0;
+  };
+  const release = (event: PointerEvent) => {
+    if (pressX.current === null) return;
+    const dx = event.clientX - pressX.current;
+    pressX.current = null;
+    moved.current = Math.abs(dx);
+    if (moved.current > SWIPE) go(dx < 0 ? 1 : -1);
+  };
+
+  const slides = (sizes: string, lazy: boolean) =>
+    strip.map((src, i) => {
+      const real = count > 1 ? i - 1 : i;
+      const current = real === index && (count < 2 || (i !== 0 && i !== count + 1));
+      return (
+        // eslint-disable-next-line @next/next/no-img-element -- static export, no image optimisation
+        <img
+          key={`${i}-${src}`}
+          src={src}
+          alt={current ? shotLabel(index) : ""}
+          aria-hidden={!current}
+          width={1600}
+          height={1000}
+          sizes={sizes}
+          loading={lazy ? "lazy" : undefined}
+          decoding="async"
+          draggable={false}
+        />
+      );
+    });
+
+  return (
+    <>
+      <div
+        ref={rootRef}
+        className={styles.gallery}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+        onPointerDown={press}
+        onPointerUp={release}
+      >
+        {/* Tapping the picture opens it full size, the same as the expand button (which keyboards reach). */}
+        <div
+          className={styles.frame}
+          onClick={() => {
+            if (moved.current <= TAP_SLOP) setOpen(true);
+          }}
+        >
+          <div className={stripClass} style={stripStyle} onTransitionEnd={settle}>
+            {slides("(max-width: 900px) 92vw, 45vw", true)}
+          </div>
+        </div>
+
+        <button type="button" className={styles.expand} onClick={() => setOpen(true)} aria-label={fill(labels.expand, { name })}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+          </svg>
+        </button>
+
+        {count > 1 && (
+          <div className={styles.dots}>
+            {images.map((src, i) => (
+              <button
+                key={src}
+                type="button"
+                aria-label={shotLabel(i)}
+                aria-current={i === index ? "true" : undefined}
+                onClick={() => show(i)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Outside the inline gallery, so its pointer and hover handlers don't see the viewer's. */}
+      <dialog
+        ref={dialogRef}
+        className={styles.viewer}
+        aria-label={name}
+        data-lenis-prevent
+        onClose={() => setOpen(false)}
+        onKeyDown={onKey}
+        onClick={(event) => {
+          // A click on the backdrop (the dialog itself, outside the stage) closes it.
+          if (event.target === event.currentTarget) setOpen(false);
+        }}
+      >
+        {open && (
+          <div className={styles.stage}>
+            <header className={styles.bar}>
+              <p>
+                <strong>{name}</strong>
+                <span>
+                  {index + 1} / {count}
+                </span>
+              </p>
+              <button type="button" className={styles.close} onClick={() => setOpen(false)} aria-label={labels.close}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </header>
+
+            <div className={styles.big}>
+              <div className={styles.bigFrame} onPointerDown={press} onPointerUp={release}>
+                <div className={stripClass} style={stripStyle} onTransitionEnd={settle}>
+                  {slides("min(1280px, 100vw)", false)}
+                </div>
+              </div>
+              {count > 1 && (
+                <>
+                  <button type="button" className={styles.prev} onClick={() => go(-1)} aria-label={labels.previous}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M15 5l-7 7 7 7" />
+                    </svg>
+                  </button>
+                  <button type="button" className={styles.next} onClick={() => go(1)} aria-label={labels.next}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </>
+              )}
+            </div>
+
+            {count > 1 && (
+              <div className={styles.thumbs}>
+                {images.map((src, i) => (
+                  <button
+                    key={src}
+                    type="button"
+                    aria-label={shotLabel(i)}
+                    aria-current={i === index ? "true" : undefined}
+                    onClick={() => show(i)}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimisation */}
+                    <img src={src} alt="" width={160} height={100} loading="lazy" draggable={false} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </dialog>
+    </>
+  );
+}

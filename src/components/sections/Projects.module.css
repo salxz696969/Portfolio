@@ -1,16 +1,12 @@
 /* Base styles are the plain version (no WebGL); the tour layout follows below. */
 
 .projects {
-  /* Width of the robot's slot on the rail; the scene sizes the robot from it. */
-  --robot-w: 112px;
-  /* Gap from the middle of the stage to the screenshot and the text. */
-  --mid: calc(var(--robot-w) / 2 + 52px);
+  /* Width of the robot's slot beside the line; the scene sizes the robot from it. */
+  --robot-w: 104px;
+  /* Gap from the line to the screenshot and the text: room for the robot beside it. */
+  --mid: calc(var(--robot-w) * 1.4 + 16px);
   position: relative;
   padding-block: calc(var(--nav-h) + 40px) 80px;
-}
-
-.inner {
-  position: relative;
 }
 
 .hint {
@@ -25,7 +21,9 @@
   margin-top: 40px;
 }
 
-.rail {
+.rail,
+.beam,
+.tick {
   display: none;
 }
 
@@ -50,212 +48,6 @@
 
 .shot {
   margin: 0;
-}
-
-/* ── Screenshot ─────────────────────────────────────────── */
-
-.frame {
-  position: relative;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  border-radius: 14px;
-  background: #06152e;
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 30px 60px -40px rgba(0, 0, 0, 0.9);
-  transition:
-    translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.5s ease;
-}
-
-.frame:hover {
-  translate: 0 -6px;
-  box-shadow:
-    0 0 0 1px var(--line-strong),
-    0 40px 70px -36px rgba(0, 0, 0, 0.9);
-}
-
-.frame img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.frame i,
-.frame b {
-  display: block;
-  border-radius: 4px;
-  background: #17305a;
-}
-
-.web {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.chrome {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--line);
-  background: #0a1c3a;
-}
-
-.chrome i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #33476b;
-}
-
-.chrome b {
-  width: 36%;
-  height: 12px;
-  margin-left: 10px;
-  border-radius: 6px;
-  background: #132a50;
-}
-
-.app {
-  display: flex;
-  flex: 1;
-  gap: 12px;
-  padding: 14px;
-}
-
-.side {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 17%;
-}
-
-.side i {
-  height: 10px;
-}
-
-.side i:first-child {
-  background: rgb(var(--accent-rgb) / 0.8);
-}
-
-.main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.main > b {
-  width: 34%;
-  height: 13px;
-  background: #1d3a6a;
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-}
-
-.tiles i {
-  height: 44px;
-  border-radius: 8px;
-  background: #0f2448;
-}
-
-.tiles i:first-child {
-  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.3);
-}
-
-.chart {
-  display: flex;
-  flex: 1;
-  align-items: flex-end;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 8px;
-  background: #0b1e3d;
-}
-
-.chart i {
-  flex: 1;
-  border-radius: 3px;
-  background: #1d3a6a;
-}
-
-.chart i:nth-child(4) {
-  background: var(--accent);
-}
-
-.phones {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  background: radial-gradient(circle at 50% 120%, rgb(var(--accent-rgb) / 0.22), transparent 60%);
-}
-
-.phone {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  height: 84%;
-  aspect-ratio: 9 / 19;
-  padding: 18px 10px 10px;
-  border: 3px solid #1d3a6a;
-  border-radius: 24px;
-  background: #081a35;
-  transform: rotate(5deg) translateY(-6px);
-}
-
-.phone:first-child {
-  transform: rotate(-6deg) translateY(8px);
-}
-
-.phone i {
-  height: 22px;
-  border-radius: 7px;
-}
-
-.phone b {
-  height: 44%;
-  border-radius: 10px;
-  background: linear-gradient(160deg, var(--accent), #123a6b);
-}
-
-.phone:first-child i {
-  width: 70%;
-  height: 10px;
-}
-
-.phone:first-child i + i {
-  width: 50%;
-}
-
-.phone .button {
-  width: auto;
-  height: 22px;
-  margin-top: auto;
-  background: rgb(var(--accent-rgb) / 0.85);
-}
-
-.caption {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(2, 11, 24, 0.85);
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.7rem;
 }
 
 /* ── Text ───────────────────────────────────────────────── */
@@ -362,35 +154,22 @@
   }
 }
 
-/* ── Tour layout: pinned; the scene slides the projects past the robot ── */
+/* ── Tour layout: one long line, the projects on alternate sides ──
+   The page scrolls normally; the robot stays mid-screen beside the line. */
 
 :global(html[data-tour="on"]) .projects {
   z-index: var(--z-above-stage);
-  height: 100vh;
-  height: 100svh;
-  padding: 0;
-}
-
-:global(html[data-tour="on"]) .inner {
-  height: 100%;
-  overflow: hidden;
-}
-
-:global(html[data-tour="on"]) .head {
-  padding-top: calc(var(--nav-h) + 22px);
 }
 
 :global(html[data-tour="on"]) .stage {
-  position: absolute;
-  inset: calc(var(--nav-h) + 104px) 0 32px;
-  margin: 0 auto;
+  padding-block: 24px 64px;
 }
 
 :global(html[data-tour="on"]) .rail {
   position: absolute;
   left: 50%;
-  top: var(--robot-w);
-  bottom: var(--robot-w);
+  top: 0;
+  bottom: 0;
   display: block;
   width: var(--robot-w);
   transform: translateX(-50%);
@@ -408,19 +187,65 @@
 
 .rail::before {
   bottom: 0;
-  background: var(--line);
+  background: linear-gradient(transparent, var(--line) 6%, var(--line) 94%, transparent);
 }
 
-/* --rail (0..1) is set by the scene. */
+/* --rail (0..1) is set by the scene: the line lights up down to the robot. */
 .fill {
   height: calc(var(--rail, 0) * 100%);
-  background: var(--accent);
+  background: linear-gradient(transparent, var(--accent) 120px);
 }
 
-.tick {
+:global(html[data-tour="on"]) .list {
+  gap: 0;
+}
+
+:global(html[data-tour="on"]) .project {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) calc(var(--mid) * 2) minmax(0, 1fr);
+  gap: 0;
+  min-height: min(92vh, 820px);
+  padding-block: 40px;
+}
+
+:global(html[data-tour="on"]) .project[data-side="left"] .shot,
+:global(html[data-tour="on"]) .project[data-side="right"] .info {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+:global(html[data-tour="on"]) .project[data-side="right"] .shot,
+:global(html[data-tour="on"]) .project[data-side="left"] .info {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+:global(html[data-tour="on"]) .project[data-side="right"] .shot {
+  order: 0;
+}
+
+/* The project the robot is at is fully lit; the others wait a little dimmer. */
+:global(html[data-tour="on"]) .shot,
+:global(html[data-tour="on"]) .info {
+  opacity: 0.45;
+  transform: translateY(18px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:global(html[data-tour="on"]) .project[data-active] .shot,
+:global(html[data-tour="on"]) .project[data-active] .info {
+  opacity: 1;
+  transform: none;
+}
+
+/* A dot on the line beside each project, filled once the robot has passed it. */
+:global(html[data-tour="on"]) .tick {
   position: absolute;
   left: 50%;
-  top: calc(var(--at) * 100%);
+  top: 50%;
+  display: block;
   width: 10px;
   height: 10px;
   border: 1.5px solid var(--muted-2);
@@ -437,95 +262,89 @@
   background: var(--accent);
 }
 
-:global(html[data-tour="on"]) .list {
-  position: absolute;
+/* The beam from the robot's face screen to the spot on the screenshot, like a
+   torch in a dark room: a soft cone that fades with distance, a lit oval where
+   it lands and a glare at the screen. The scene sets, every frame (viewport
+   px): the start (--tx, --ty), length and angle, the spot (--sx, --sy, --sr)
+   and the strength (--beam, which also flickers it on). */
+:global(html[data-tour="on"]) .beam {
+  position: fixed;
   inset: 0;
-  display: block;
-}
-
-/* The projects scroll up past the robot like a list: --d is a project's
-   offset from the front in projects (negative has gone past, positive is
-   still to come), set every frame by the scene from the scroll. Everything
-   below is a continuous function of it, so there are no stops. The list
-   fades out towards the top and bottom of the stage. */
-:global(html[data-tour="on"]) .list {
-  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
-  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
-}
-
-:global(html[data-tour="on"]) .project {
-  --d: 1;
-  --ad: max(var(--d), -1 * var(--d));
-  /* Distance between one project and the next. */
-  --step: clamp(340px, 62vh, 640px);
-  position: absolute;
-  inset: 0;
+  z-index: 1;
   display: block;
   pointer-events: none;
+  opacity: var(--beam, 0);
 }
 
-:global(html[data-tour="on"]) .project:first-child {
-  --d: 0;
-}
-
-:global(html[data-tour="on"]) .project[data-active] {
-  pointer-events: auto;
-}
-
-:global(html[data-tour="on"]) .shot,
-:global(html[data-tour="on"]) .info {
+.cone,
+.pool,
+.glare {
   position: absolute;
-  top: 50%;
-  opacity: calc(1 - var(--ad) * 0.75);
-  will-change: transform, opacity;
+  mix-blend-mode: screen;
 }
 
-:global(html[data-tour="on"]) .shot {
-  width: calc(50% - var(--mid));
-  transform: translateY(calc(-50% + var(--d) * var(--step)));
+/* Laid along the x axis from the screen, then turned towards the spot. */
+.cone {
+  left: var(--tx, 0);
+  top: calc(var(--ty, 0) - var(--sr, 100px));
+  width: var(--len, 0);
+  height: calc(var(--sr, 100px) * 2);
+  transform: rotate(var(--angle, 0));
+  transform-origin: 0 50%;
 }
 
-/* The text runs a touch ahead of the screenshot, for a little depth. */
-:global(html[data-tour="on"]) .info {
-  width: calc(50% - var(--mid) - 8px);
-  transform: translateY(calc(-50% + var(--d) * var(--step) * 1.12));
+.haze,
+.core {
+  position: absolute;
+  inset: 0;
 }
 
-:global(html[data-tour="on"]) .project[data-side="left"] .shot,
-:global(html[data-tour="on"]) .project[data-side="right"] .info {
-  left: 0;
+/* The wide, faint spill: blurred so its edges are soft, brightest near the screen. */
+.haze {
+  clip-path: polygon(0 calc(50% - 10px), 100% 0, 100% 100%, 0 calc(50% + 10px));
+  background:
+    radial-gradient(ellipse 100% 50% at 0 50%, rgb(230 246 255 / 0.22), transparent 80%),
+    linear-gradient(90deg, rgb(var(--accent-rgb) / 0.3), rgb(var(--accent-rgb) / 0.1) 55%, rgb(var(--accent-rgb) / 0.06));
+  filter: blur(10px);
 }
 
-:global(html[data-tour="on"]) .project[data-side="right"] .shot,
-:global(html[data-tour="on"]) .project[data-side="left"] .info {
-  right: 0;
+/* The brighter middle of the beam. */
+.core {
+  clip-path: polygon(0 calc(50% - 4px), 100% 22%, 100% 78%, 0 calc(50% + 4px));
+  background: linear-gradient(90deg, rgb(240 250 255 / 0.4), rgb(var(--accent-rgb) / 0.16) 50%, rgb(var(--accent-rgb) / 0.08));
+  filter: blur(6px);
 }
 
-/* The text lines spread a little as they scroll in and out. */
-:global(html[data-tour="on"]) .info > * {
-  transform: translateY(calc(var(--d) * var(--k, 0) * 8px));
+/* Where it lands: a hot middle, a softer spill round it, stretched along the beam. */
+.pool {
+  left: var(--sx, 0);
+  top: var(--sy, 0);
+  width: calc(var(--sr, 100px) * 2.7);
+  height: calc(var(--sr, 100px) * 2.2);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 255 255 / 0.34),
+    rgb(215 240 255 / 0.22) 30%,
+    rgb(var(--accent-rgb) / 0.14) 58%,
+    rgb(var(--accent-rgb) / 0.05) 80%,
+    transparent
+  );
+  transform: translate(-50%, -50%) rotate(var(--angle, 0));
 }
 
-.info > :nth-child(2) {
-  --k: 1;
-}
-.info > :nth-child(3) {
-  --k: 2;
-}
-.info > :nth-child(4) {
-  --k: 3;
-}
-.info > :nth-child(5) {
-  --k: 4;
-}
-.info > :nth-child(6) {
-  --k: 5;
-}
-.info > :nth-child(7) {
-  --k: 6;
+/* The face screen glowing as it shines. */
+.glare {
+  left: var(--tx, 0);
+  top: var(--ty, 0);
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.45), rgb(var(--accent-rgb) / 0.25) 45%, transparent);
+  transform: translate(-50%, -50%);
 }
 
-/* Narrow screens: the rail runs down the left edge, the screenshot sits above the text. */
+/* Narrow screens: the line runs down the left edge, the screenshot above the text. */
 @media (max-width: 900px) {
   .projects {
     --robot-w: 52px;
@@ -537,31 +356,31 @@
   }
 
   :global(html[data-tour="on"]) .project {
-    --step: clamp(420px, 78vh, 720px);
-    left: calc(var(--robot-w) + 14px);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 18px;
-    transform: translateY(calc(var(--d) * var(--step)));
+    grid-template-columns: calc(var(--robot-w) + 14px) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    row-gap: 18px;
+    min-height: 0;
+    padding-block: 48px;
   }
 
-  :global(html[data-tour="on"]) .shot,
-  :global(html[data-tour="on"]) .info {
-    position: relative;
-    inset: auto;
-    width: auto;
-    transform: none;
+  :global(html[data-tour="on"]) .project .shot,
+  :global(html[data-tour="on"]) .project[data-side] .shot {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  :global(html[data-tour="on"]) .project .info,
+  :global(html[data-tour="on"]) .project[data-side] .info {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  :global(html[data-tour="on"]) .tick {
+    left: calc(var(--robot-w) / 2);
+    top: 48px;
   }
 
   :global(html[data-tour="on"]) .features {
     display: none;
-  }
-
-  :global(html[data-tour="on"]) .summary {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
   }
 }

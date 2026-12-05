@@ -21,6 +21,9 @@ export interface ScreenPoint {
   visible: boolean;
 }
 
+/** Layer of what is drawn on the top canvas, over every element of the page (the robot, outside the car). */
+export const TOP_LAYER = 1;
+
 const FOV = 35;
 /** tan(half the vertical field of view) at zoom 1. */
 export const TAN_HALF_FOV = Math.tan(((FOV / 2) * Math.PI) / 180);
@@ -32,10 +35,15 @@ const FOG_FAR = 96;
  * pixels and camera-space positions convert with plain perspective maths.
  * The robot and the tech-stack ring are children of the camera and are placed
  * in camera space; the road and car live in world space.
+ *
+ * A second, transparent canvas over the whole page draws whatever is on
+ * `TOP_LAYER` (the robot), so it flies over every element. Without a second
+ * WebGL context, `hasTop` is false and everything stays on the main canvas.
  */
 export class Stage {
   readonly canvas: HTMLCanvasElement;
   readonly renderer: WebGLRenderer;
+  private readonly top: { canvas: HTMLCanvasElement; renderer: WebGLRenderer; environment: Texture } | null;
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(FOV, 1, 0.1, 220);
   width = 1;
@@ -63,28 +71,26 @@ export class Stage {
       this.canvas.remove();
       throw error;
     }
-    this.renderer.setClearColor(0x000000, 0);
-    this.renderer.outputColorSpace = SRGBColorSpace;
-    this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
-
-    const pmrem = new PMREMGenerator(this.renderer);
-    this.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+    setUp(this.renderer);
+    this.environment = roomEnvironment(this.renderer);
     this.scene.environment = this.environment;
     this.scene.fog = this.fog;
+    this.top = createTop();
 
     this.camera.position.set(0, 0, 10);
     this.scene.add(this.camera);
 
     const palette = scenePalette();
     this.fog.color.set(palette.bgRaise);
-    this.scene.add(new HemisphereLight(0xcfeaff, palette.bg, 1.1));
+    const hemisphere = new HemisphereLight(0xcfeaff, palette.bg, 1.1);
+    this.scene.add(hemisphere);
     const key = new DirectionalLight(0xffffff, 2.2);
     key.position.set(4, 6, 8);
     const rim = new DirectionalLight(palette.accent, 1.2 + 1.2 * palette.glow);
     rim.position.set(-6, 3, -4);
     this.scene.add(key, rim);
+    // The lights light both canvases.
+    for (const light of [hemisphere, key, rim]) light.layers.enable(TOP_LAYER);
 
     this.resize();
   }
@@ -93,8 +99,10 @@ export class Stage {
     this.width = Math.max(1, window.innerWidth);
     this.height = Math.max(1, window.innerHeight);
     const maxRatio = this.width > 1920 ? 1.25 : 1.75;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxRatio));
-    this.renderer.setSize(this.width, this.height, false);
+    for (const renderer of [this.renderer, this.top?.renderer]) {
+      renderer?.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxRatio));
+      renderer?.setSize(this.width, this.height, false);
+    }
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
   }
@@ -154,13 +162,70 @@ export class Stage {
     return this.cameraToScreen(this.camera.worldToLocal(this.scratch.copy(point)), out);
   }
 
+  /** Whether there is a top canvas to put the robot on. */
+  get hasTop() {
+    return this.top !== null;
+  }
+
   render() {
-    this.renderer.render(this.scene, this.camera);
+    const camera = this.camera;
+    camera.layers.set(0);
+    this.renderer.render(this.scene, camera);
+    const top = this.top;
+    if (!top) return;
+    camera.layers.set(TOP_LAYER);
+    this.scene.environment = top.environment;
+    top.renderer.render(this.scene, camera);
+    this.scene.environment = this.environment;
+    camera.layers.set(0);
   }
 
   dispose() {
     this.environment.dispose();
     this.renderer.dispose();
     this.canvas.remove();
+    if (this.top) {
+      this.top.environment.dispose();
+      this.top.renderer.dispose();
+      this.top.canvas.remove();
+    }
+  }
+}
+
+function setUp(renderer: WebGLRenderer) {
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+}
+
+/** The soft studio lighting reflected in the models (each WebGL context needs its own). */
+function roomEnvironment(renderer: WebGLRenderer) {
+  const pmrem = new PMREMGenerator(renderer);
+  const texture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  return texture;
+}
+
+/** The transparent canvas over the whole page, or null if the browser won't give a second WebGL context. */
+function createTop() {
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  Object.assign(canvas.style, {
+    position: "fixed",
+    inset: "0",
+    width: "100%",
+    height: "100%",
+    pointerEvents: "none",
+    zIndex: "var(--z-robot)",
+  });
+  document.body.appendChild(canvas);
+  try {
+    const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    setUp(renderer);
+    return { canvas, renderer, environment: roomEnvironment(renderer) };
+  } catch {
+    canvas.remove();
+    return null;
   }
 }

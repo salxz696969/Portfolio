@@ -23,13 +23,13 @@ import {
   type Spring,
 } from "./math";
 import { deckPosition, type DeckDesign } from "./deckLayouts";
-import { projectOffset, railPosition } from "./projectRail";
+import { beamFlicker, beamSpot, listPosition, railSide } from "./projectRail";
 import { SWIPE_TIME, swipeStroke, type SwipeFrame } from "./swipe";
 import { HoloDeck, type DeckGroup, type SceneFonts } from "./HoloDeck";
 import { Road, SIGN_SPACING } from "./Road";
 import { ModelRobot } from "./ModelRobot";
 import { Robot } from "./Robot";
-import { Stage, TAN_HALF_FOV, type ScreenPoint } from "./Stage";
+import { Stage, TAN_HALF_FOV, TOP_LAYER, type ScreenPoint } from "./Stage";
 import { ROBOT_CENTER_Y, ROBOT_HEIGHT, type TourRobot } from "./TourRobot";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -134,12 +134,18 @@ const CARD_AFTER = 6;
 /** Seconds a card takes to pop up, and to go. */
 const CARD_POP_IN = 0.45;
 const CARD_POP_OUT = 0.22;
-/** The robot on the projects rail is this many times as tall as the rail's slot is wide. */
-const RAIL_ROBOT_HEIGHT = 1.8;
-/** How far the robot on the rail turns towards the screenshot beside it (radians). */
+/** The robot on the projects line is this many times as tall as the line's slot is wide. */
+const RAIL_ROBOT_HEIGHT = 1.6;
+/** How far beside the line the robot stands, in slot widths, on the side of the screenshot. */
+const RAIL_SIDE = 0.72;
+/** Where on the screen the robot waits while the projects scroll past (fraction of its height). */
+const RAIL_SCREEN_Y = 0.5;
+/** How far the robot on the line turns towards the screenshot beside it (radians). */
 const RAIL_YAW = 0.55;
-/** How quickly the projects showcase catches up with the scroll; lower is lazier. */
-const RAIL_RESPONSE = 10;
+/** How quickly the robot catches up with the projects; lower is lazier. */
+const RAIL_RESPONSE = 8;
+/** How fast the beam's spot circles the screenshot (radians per second). */
+const BEAM_SPEED = 1.3;
 /** Yaw per station: the robot turns slightly towards the text beside it. */
 const STATION_YAW: Partial<Record<Station, number>> = { hero: -0.32, about: 0.32, contact: 0.3 };
 
@@ -212,7 +218,9 @@ export class Tour {
     anchors: Record<"hero" | "about" | "contact" | "ring" | "rail", HTMLElement>;
     steps: HTMLElement[];
     projectItems: HTMLElement[];
+    projectShots: HTMLElement[];
     ticks: HTMLElement[];
+    beam: HTMLElement;
     cards: HTMLElement[];
     progress: HTMLElement[];
     bubble: HTMLElement;
@@ -266,9 +274,21 @@ export class Tour {
   private readonly stroke: SwipeFrame = { x: 0, touch: 0 };
   private fingerX = 0.75;
   private fingerTouch = 0;
-  /** Which project the showcase is on (continuous, smoothed), and where the robot on the rail looks. */
+  /** Which project the robot is at (continuous, smoothed), which side of the line it stands on, and where it looks. */
   private projectPos = 0;
+  private railOffset = -1;
   private railYaw = -RAIL_YAW;
+  /**
+   * The beam from the robot's screen: how far it is on by the line's own
+   * rhythm (off while crossing), how strong it is now, when it last switched
+   * on (it flickers on, like a torch), which project it is lighting, and its
+   * spot (viewport px).
+   */
+  private railBeam = 0;
+  private beam = 0;
+  private beamOnAt = -1;
+  private beamProject = -1;
+  private readonly spot = { x: 0, y: 0, r: 0, visible: false, project: -1 };
   /** How far each card has popped up, 0..1. */
   private cardPop: number[] = [];
   /** The car's road distance (without its lead) and the camera's, both sprung. */
@@ -290,6 +310,24 @@ export class Tour {
   private bubbleWidth = 0;
   private readonly robotVelocity = new Vector3();
   private readonly smoothPose = newPose();
+  /** Whether the robot is on the top canvas (over every element), not in the road scene. */
+  private robotOnTop = false;
+  /**
+   * Dragging the robot: an invisible handle over it takes the pointer; the
+   * drag moves it by `offset` (px) from where the tour puts it, and it flies
+   * back once the page scrolls.
+   */
+  private readonly drag = {
+    handle: document.createElement("div"),
+    active: false,
+    allowed: false,
+    returning: false,
+    pointer: -1,
+    lastX: 0,
+    lastY: 0,
+    scroll: 0,
+    offset: { x: 0, y: 0 },
+  };
 
   // Scratch objects, reused every frame.
   private readonly poseA = newPose();
@@ -329,7 +367,9 @@ export class Tour {
       },
       steps: [...document.querySelectorAll<HTMLElement>("[data-tour-step]")],
       projectItems: [...document.querySelectorAll<HTMLElement>("[data-tour-project]")],
+      projectShots: [...document.querySelectorAll<HTMLElement>("[data-tour-shot]")],
       ticks: [...document.querySelectorAll<HTMLElement>("[data-tour-tick]")],
+      beam: required("[data-tour-beam]"),
       cards: [...document.querySelectorAll<HTMLElement>("[data-tour-card]")],
       progress: [...document.querySelectorAll<HTMLElement>("[data-tour-progress-item]")],
       bubble: options.bubble,
@@ -391,12 +431,13 @@ export class Tour {
       anticipatePin: 1,
       invalidateOnRefresh: true,
     });
+    // Not pinned: the projects scroll past the robot, which waits mid-screen
+    // while the line goes by under it.
+    const railAt = `${RAIL_SCREEN_Y * 100}%`;
     this.projectsTrigger = ScrollTrigger.create({
-      trigger: this.dom.projects,
-      start: "top top",
-      end: () => `+=${vh() * Math.max(1, this.dom.projectItems.length) * 1.15}`,
-      pin: true,
-      anticipatePin: 1,
+      trigger: this.dom.anchors.rail,
+      start: `top ${railAt}`,
+      end: `bottom ${railAt}`,
       invalidateOnRefresh: true,
     });
     this.driveTrigger = ScrollTrigger.create({
@@ -413,6 +454,7 @@ export class Tour {
     this.intro = this.buildIntro();
 
     window.addEventListener("resize", this.onResize);
+    this.setUpDrag();
     gsap.ticker.add(this.frame);
 
     this.redrawWhenFontsLoad();  }
@@ -440,6 +482,8 @@ export class Tour {
     gsap.ticker.remove(this.lenisFrame);
     gsap.ticker.lagSmoothing(500, 33);
     window.removeEventListener("resize", this.onResize);
+    this.drag.handle.remove();
+    document.documentElement.removeAttribute("data-robot-drag");
     ScrollTrigger.removeEventListener("refresh", this.measure);
     this.removeIntroSkip();
     this.intro.kill();
@@ -451,7 +495,9 @@ export class Tour {
     const styled = [
       ...this.dom.cards,
       ...this.dom.projectItems,
+      ...this.dom.projectShots,
       this.dom.anchors.rail,
+      this.dom.beam,
       this.dom.bubble,
       this.dom.space,
     ];
@@ -477,6 +523,102 @@ export class Tour {
   private readonly onResize = () => {
     this.stage.resize();
   };
+
+  /** The invisible handle over the robot that lets you pick it up and move it. */
+  private setUpDrag() {
+    const drag = this.drag;
+    const handle = drag.handle;
+    handle.setAttribute("aria-hidden", "true");
+    handle.dataset.tourRobotHandle = "";
+    Object.assign(handle.style, {
+      position: "fixed",
+      left: "0",
+      top: "0",
+      zIndex: "var(--z-robot)",
+      borderRadius: "40%",
+      cursor: "grab",
+      touchAction: "none",
+      display: "none",
+    });
+    document.body.appendChild(handle);
+
+    const end = (event: PointerEvent) => {
+      if (!drag.active || event.pointerId !== drag.pointer) return;
+      drag.active = false;
+      drag.scroll = window.scrollY;
+      handle.style.cursor = "grab";
+      document.documentElement.removeAttribute("data-robot-drag");
+    };
+    handle.addEventListener("pointerdown", (event) => {
+      if (!drag.allowed || drag.active) return;
+      event.preventDefault();
+      handle.setPointerCapture(event.pointerId);
+      drag.active = true;
+      drag.returning = false;
+      drag.pointer = event.pointerId;
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
+      handle.style.cursor = "grabbing";
+      document.documentElement.setAttribute("data-robot-drag", "");
+    });
+    handle.addEventListener("pointermove", (event) => {
+      if (!drag.active || event.pointerId !== drag.pointer) return;
+      drag.offset.x += event.clientX - drag.lastX;
+      drag.offset.y += event.clientY - drag.lastY;
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
+    });
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  }
+
+  /** Lets go of a dragged robot once the page scrolls (or dragging stops being allowed): it flies back. */
+  private updateDrag(dt: number) {
+    const drag = this.drag;
+    drag.allowed = this.robotOnTop && !this.introState.active;
+    const moved = drag.offset.x !== 0 || drag.offset.y !== 0;
+    if (!drag.active && moved && (!drag.allowed || Math.abs(window.scrollY - drag.scroll) > 2)) drag.returning = true;
+    if (drag.returning) {
+      drag.offset.x = damp(drag.offset.x, 0, 6, dt);
+      drag.offset.y = damp(drag.offset.y, 0, 6, dt);
+      if (Math.hypot(drag.offset.x, drag.offset.y) < 0.5) {
+        drag.offset.x = 0;
+        drag.offset.y = 0;
+        drag.returning = false;
+      }
+    }
+  }
+
+  /** Keeps the drag handle over the robot's body. */
+  private placeDragHandle() {
+    const drag = this.drag;
+    const style = drag.handle.style;
+    if (!drag.allowed) {
+      style.display = "none";
+      return;
+    }
+    const root = this.robot.root;
+    const centre = this.v1.copy(root.position);
+    centre.y += ROBOT_CENTER_Y * root.scale.x;
+    this.stage.cameraToScreen(centre, this.point);
+    if (!this.point.visible) {
+      style.display = "none";
+      return;
+    }
+    const height = (root.scale.x * ROBOT_HEIGHT * 0.8) / this.stage.unitsPerPixel(-centre.z);
+    const width = height * 0.55;
+    style.display = "block";
+    style.width = `${width.toFixed(1)}px`;
+    style.height = `${height.toFixed(1)}px`;
+    style.transform = `translate3d(${(this.point.x - width / 2).toFixed(1)}px, ${(this.point.y - height / 2).toFixed(1)}px, 0)`;
+  }
+
+  /** Moves the robot onto the top canvas (over the page) or back into the road scene (in the car). */
+  private setRobotOnTop(onTop: boolean) {
+    if (onTop === this.robotOnTop) return;
+    this.robotOnTop = onTop;
+    this.robot.root.traverse((node) => node.layers.set(onTop ? TOP_LAYER : 0));
+  }
 
   /** Re-reads layout after ScrollTrigger has (re)computed the pins. */
   private readonly measure = () => {
@@ -594,6 +736,9 @@ export class Tour {
     const presence = Math.min(enter, leave);
     const leaving = scroll > s.carOut;
 
+    // Over the page, except near the road, where the car must be able to hide its legs.
+    this.setRobotOnTop(this.stage.hasTop && presence < 0.02);
+    this.updateDrag(dt);
     this.updateDrive(dt, time, presence, enter, leaving);
     this.updateCamera(presence);
     this.updateDeck(dt, time);
@@ -605,8 +750,10 @@ export class Tour {
     this.updateRobot(dt, time, segment.index, segment.t);
 
     this.stage.scene.updateMatrixWorld();
+    this.placeDragHandle();
     this.updateCards(presence, dt);
     this.updateBubble(segment.index, segment.t);
+    this.updateBeam();
     this.stage.render();
   };
 
@@ -668,51 +815,119 @@ export class Tour {
   }
 
   /**
-   * The projects scroll up past the robot at a steady pace, alternating
-   * sides, with no stops. Scroll sets where the showcase should be; it
-   * follows smoothly, and the CSS turns each project's offset (`--d`) into
-   * its position and fade.
+   * The projects scroll past the robot, which waits mid-screen beside the
+   * line. Which project it is at comes from where their middles are on
+   * screen; it steps across the line to the side of each screenshot, raises
+   * its flashlight and circles the spot round the screenshot.
    */
   private updateProjects(dt: number) {
     const items = this.dom.projectItems;
-    const count = items.length;
-    const target = railPosition(this.projectsTrigger.progress, count);
+    const robotY = this.stage.height * RAIL_SCREEN_Y;
+    const centres = items.map((item) => {
+      const rect = item.getBoundingClientRect();
+      return rect.top + rect.height / 2;
+    });
+    const target = listPosition(centres, robotY);
     this.projectPos = this.first ? target : damp(this.projectPos, target, RAIL_RESPONSE, dt);
     const pos = this.projectPos;
+    const { side, beam } = railSide(pos);
 
-    const front = Math.round(pos);
-    items.forEach((item, i) => {
-      item.style.setProperty("--d", projectOffset(pos, i).toFixed(4));
-      item.toggleAttribute("data-active", i === front);
-    });
-    this.dom.ticks.forEach((tick, i) => tick.toggleAttribute("data-done", i <= pos + 0.5));
-    const along = count > 1 ? pos / (count - 1) : 0;
+    const front = clamp(Math.round(pos), 0, items.length - 1);
+    items.forEach((item, i) => item.toggleAttribute("data-active", i === front));
+    this.dom.ticks.forEach((tick, i) => tick.toggleAttribute("data-done", centres[i]! < robotY));
+    const rail = this.dom.anchors.rail.getBoundingClientRect();
+    const along = rail.height > 0 ? clamp((robotY - rail.top) / rail.height) : 0;
     this.dom.anchors.rail.style.setProperty("--rail", along.toFixed(4));
 
-    // The robot turns to the screenshot: on the left for even projects, the
-    // right for odd ones, swinging round as the slides change. On narrow
-    // screens the rail runs down the left edge, with everything to its right.
-    const rail = this.dom.anchors.rail.getBoundingClientRect();
+    // On narrow screens the line runs down the left edge with everything to
+    // its right: the robot stays on the line and lights to the right.
     const atEdge = rail.left + rail.width / 2 < this.stage.width * 0.3;
-    this.railYaw = atEdge ? RAIL_YAW * 0.7 : -RAIL_YAW * Math.cos(Math.PI * pos);
+    this.railOffset = atEdge ? 0 : side;
+    this.railYaw = atEdge ? RAIL_YAW * 0.7 : side * RAIL_YAW;
+    this.railBeam = atEdge ? 1 : beam;
+
+    // The spot circles the front screenshot (it rests in the middle with reduced motion).
+    const shot = this.dom.projectShots[front];
+    const spot = this.spot;
+    spot.visible = false;
+    spot.project = front;
+    this.dom.projectShots.forEach((element, i) => {
+      if (i !== front) element.style.setProperty("--lit", "0");
+    });
+    if (!shot) return;
+    const box = shot.getBoundingClientRect();
+    const at = this.reducedMotion ? { x: 0.5, y: 0.5 } : beamSpot((performance.now() / 1000) * BEAM_SPEED);
+    spot.x = box.left + at.x * box.width;
+    spot.y = box.top + at.y * box.height;
+    spot.r = 0.26 * Math.min(box.width, box.height);
+    spot.visible = box.bottom > 0 && box.top < this.stage.height;
+    const style = shot.style;
+    style.setProperty("--spot-x", `${(at.x * 100).toFixed(2)}%`);
+    style.setProperty("--spot-y", `${(at.y * 100).toFixed(2)}%`);
+    style.setProperty("--spot-r", `${spot.r.toFixed(1)}px`);
+    style.setProperty("--lit", this.beam.toFixed(3));
   }
 
-  /** Where the robot stands on the projects rail, `along` 0 (top) … 1 (bottom), in camera space. */
-  private railPose(along: number, out: Pose) {
+  /**
+   * Where the robot stands by the projects line, in camera space: at the
+   * middle of the screen (or the line's end, before and after it), beside
+   * the line on the side of the screenshot it is lighting.
+   */
+  private railPose(out: Pose) {
     const rect = this.dom.anchors.rail.getBoundingClientRect();
     out.scale = clamp(
       (rect.width * RAIL_ROBOT_HEIGHT * this.stage.unitsPerPixel(ROBOT_DISTANCE)) / ROBOT_HEIGHT,
       0.25,
       1.3,
     );
-    this.stage.screenToCamera(
-      rect.left + rect.width / 2,
-      rect.top + clamp(along) * rect.height,
-      ROBOT_DISTANCE,
-      out.position,
-    );
+    const y = clamp(this.stage.height * RAIL_SCREEN_Y, rect.top, rect.bottom);
+    const x = rect.left + rect.width / 2 + this.railOffset * RAIL_SIDE * rect.width;
+    this.stage.screenToCamera(x, y, ROBOT_DISTANCE, out.position);
     out.position.y -= ROBOT_CENTER_Y * out.scale;
     out.quaternion.setFromEuler(this.e1.set(0, this.railYaw, 0));
+  }
+
+  /**
+   * The light from the robot's screen to the spot on the screenshot, drawn in
+   * the DOM over the page: a soft cone, a lit oval where it lands and a glare
+   * at the screen. It flickers on whenever it switches on or moves to the
+   * next project, like a torch.
+   */
+  private updateBeam() {
+    const beam = this.dom.beam.style;
+    const spot = this.spot;
+    const now = performance.now() / 1000;
+    const off = () => {
+      beam.setProperty("--beam", "0");
+      beam.visibility = "hidden";
+    };
+    if (this.beam < 0.02 || !spot.visible) {
+      this.beamOnAt = -1;
+      off();
+      return;
+    }
+    if (this.beamOnAt < 0 || spot.project !== this.beamProject) this.beamOnAt = now;
+    this.beamProject = spot.project;
+
+    this.stage.worldToScreen(this.robot.screenCentre(this.v1), this.point);
+    const dx = spot.x - this.point.x;
+    const dy = spot.y - this.point.y;
+    const length = Math.hypot(dx, dy);
+    if (!this.point.visible || length <= spot.r) {
+      off();
+      return;
+    }
+    const strength = this.beam * (this.reducedMotion ? 1 : beamFlicker(now - this.beamOnAt));
+    const px = (value: number) => `${value.toFixed(1)}px`;
+    beam.visibility = "visible";
+    beam.setProperty("--beam", strength.toFixed(3));
+    beam.setProperty("--tx", px(this.point.x));
+    beam.setProperty("--ty", px(this.point.y));
+    beam.setProperty("--len", px(length));
+    beam.setProperty("--angle", `${Math.atan2(dy, dx).toFixed(4)}rad`);
+    beam.setProperty("--sx", px(spot.x));
+    beam.setProperty("--sy", px(spot.y));
+    beam.setProperty("--sr", px(spot.r));
   }
 
   /**
@@ -839,6 +1054,14 @@ export class Tour {
     roll += away * 0.9;
     yaw -= away * 0.8;
 
+    // Wherever it has been dragged to (screen px, at its own depth).
+    const offset = this.drag.offset;
+    if (offset.x !== 0 || offset.y !== 0) {
+      const perPx = this.stage.unitsPerPixel(-target.position.z);
+      target.position.x += offset.x * perPx;
+      target.position.y -= offset.y * perPx;
+    }
+
     this.q1.setFromEuler(this.e1.set(pitch, yaw, roll));
     target.quaternion.multiply(this.q1);
 
@@ -904,14 +1127,14 @@ export class Tour {
     robot.swipe = this.fingerX;
     robot.touch = this.fingerTouch * robot.console;
     robot.headPitch = 0.28 * robot.console;
-    // On the projects rail it presents each screenshot.
-    const onRail =
-      index === 4 ? 1 : index === 3 ? smoothstep(0.7, 1, t) : index === 5 ? 1 - smoothstep(0, 0.25, t) : 0;
     robot.present = Math.max(
       index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0,
       atConsole ? 0 : (1 - 0.45 * swipe) * onDeck,
-      onRail,
     );
+    // By the projects line it lights each screenshot with its flashlight.
+    const onRail =
+      index === 4 ? 1 : index === 3 ? smoothstep(0.75, 1, t) : index === 5 ? 1 - smoothstep(0, 0.2, t) : 0;
+    this.beam = onRail * this.railBeam;
     const transit = index % 2 === 1 || index === 0 ? arc(t) : 0;
     const speed = this.robotVelocity.length();
     robot.thrust =
@@ -985,9 +1208,8 @@ export class Tour {
       }
       case "railIn":
       case "railOut": {
-        // Both ends follow the showcase, so the robot rides the rail with it.
-        const count = this.dom.projectItems.length;
-        this.railPose(count > 1 ? this.projectPos / (count - 1) : 0, out);
+        // Both ends are the same spot by the line, so the robot waits there as the projects pass.
+        this.railPose(out);
         return;
       }
       case "carIn":

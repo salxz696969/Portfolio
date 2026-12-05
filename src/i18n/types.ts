@@ -71,8 +71,15 @@ export interface Dictionary {
     hint: string;
     live: string;
     code: string;
-    /** Caption on a project's screenshot placeholder. */
-    screenshot: string;
+    /** Labels for a project's screenshot gallery. `{name}` is the project, `{n}` / `{total}` the screenshot. */
+    gallery: {
+      expand: string;
+      close: string;
+      previous: string;
+      next: string;
+      /** Accessible label of one screenshot. */
+      shot: string;
+    };
     entries: Record<ProjectId, ProjectCopy>;
   };
   experience: {

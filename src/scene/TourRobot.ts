@@ -41,5 +41,7 @@ export interface TourRobot {
   update(dt: number, time: number): void;
   /** World position just above the head, for the speech bubble. */
   headTop(out: Vector3): Vector3;
+  /** World position of the middle of the face screen, where the projects beam starts. */
+  screenCentre(out: Vector3): Vector3;
   dispose(): void;
 }

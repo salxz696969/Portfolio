@@ -69,7 +69,13 @@ export const km: Dictionary = {
     hint: "បន្តរំកិល ដើម្បីមើលគម្រោងបន្ទាប់",
     live: "មើលគេហទំព័រ ↗",
     code: "កូដ ↗",
-    screenshot: "រូបភាពនឹងមកដល់ឆាប់ៗ",
+    gallery: {
+      expand: "មើលរូបភាព {name} ទំហំពេញ",
+      close: "បិទ",
+      previous: "រូបភាពមុន",
+      next: "រូបភាពបន្ទាប់",
+      shot: "{name} រូបភាពទី {n} ក្នុងចំណោម {total}",
+    },
     entries: {
       duke: {
         name: "Duke AI",
@@ -110,7 +116,7 @@ export const km: Dictionary = {
       komplex: {
         name: "KOMPLEX",
         kind: "វេទិកាសិក្សា",
-        role: "គម្រោងក្រុម · ចំណាត់ថ្នាក់លេខ ២ NGEP",
+        role: "គម្រោងក្រុម · គម្រោងបញ្ចប់ការសិក្សា",
         summary:
           "គេហទំព័រសិក្សា STEM កូដចំហ សម្រាប់សិស្សវិទ្យាល័យកម្ពុជា។ មេរៀនជាភាសាខ្មែរ និងតាមកម្មវិធីសិក្សាជាតិ។",
         features: [
@@ -122,7 +128,7 @@ export const km: Dictionary = {
       food: {
         name: "Smart Food Delivery",
         kind: "កម្មវិធី Machine Learning",
-        role: "គម្រោងក្រុម · សាកលវិទ្យាល័យ",
+        role: "គម្រោងក្រុម · CADT",
         summary:
           "ទស្សន៍ទាយរយៈពេលដឹកជញ្ជូនម្ហូប។ អ្នកជ្រើសភោជនីយដ្ឋាន ទីតាំងទទួល និងពេលកុម្ម៉ង់ ហើយវាបង្ហាញការប៉ាន់ស្មានពីម៉ូដែលប្រាំ។",
         features: [
@@ -134,7 +140,7 @@ export const km: Dictionary = {
       epl: {
         name: "Premier League Predictor",
         kind: "កម្មវិធី Machine Learning",
-        role: "គម្រោងក្រុម · សាកលវិទ្យាល័យ",
+        role: "គម្រោងក្រុម · CADT",
         summary:
           "ទស្សន៍ទាយការឈ្នះ ស្មើ ឬចាញ់ សម្រាប់ការប្រកួត Premier League រដូវកាល 2019/20។ Feature គឺសភាពក្រុម គ្រាប់បាល់រំពឹងទុក (xG) និងភាពញឹកនៃការប្រកួត ដែលគណនាតែពីទិន្នន័យមុនការប្រកួត។",
         features: [
@@ -146,7 +152,7 @@ export const km: Dictionary = {
       daklouk: {
         name: "Dak Louk",
         kind: "ទីផ្សារលើទូរស័ព្ទ",
-        role: "គម្រោងក្រុម · ទូរស័ព្ទ",
+        role: "គម្រោងក្រុម · CADT",
         summary:
           "កម្មវិធីទីផ្សារ Flutter ដែលមានរបៀបអ្នកប្រើ និងរបៀបអ្នកលក់។ អ្នកលក់បង្ហោះផលិតផល និងផ្សាយផ្ទាល់ អ្នកប្រើរុករក កុម្ម៉ង់ និងជជែក។ ទិន្នន័យរក្សាទុកក្នុង SQLite។",
         features: [
