@@ -45,8 +45,8 @@
   overscroll-behavior: contain;
 }
 
-.panel:has(.pdf) {
-  width: min(1100px, 100%);
+.dialog[data-size="wide"] .panel {
+  width: min(900px, 100%);
   height: calc(100dvh - 32px);
   border-radius: 14px;
 }
@@ -58,7 +58,6 @@
   }
 }
 
-/* The CV reserves space for its close button above the file details. */
 .close {
   position: absolute;
   top: 14px;
@@ -113,72 +112,22 @@
   letter-spacing: -0.01em;
 }
 
-.side {
-  display: grid;
-  flex: 1;
-  min-height: 0;
-}
-
-.side:has(.pdf) {
-  grid-template-columns: 300px minmax(0, 1fr);
-}
-
-.sideInfo {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: 64px 24px 24px;
-  overflow: auto;
-}
-
-.side:has(.pdf) .sideInfo {
-  border-right: 0.5px solid rgb(123 137 168 / 0.28);
-}
-
-.sideHead {
+.cvHeader {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-width: 0;
+  min-height: 52px;
+  padding: 8px 16px 8px 60px;
 }
 
-.sideHead > div {
-  min-width: 0;
-}
-
-.pdfIcon {
-  position: relative;
-  align-self: stretch;
-  flex: none;
-  aspect-ratio: 3 / 4;
-}
-
-.sideTitle {
+.cvHeader h2 {
   font-size: 1.0625rem;
   font-weight: 700;
   line-height: var(--leading-tight);
 }
 
-.sideFile {
-  overflow: hidden;
-  margin-top: 4px;
-  color: var(--muted-2);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Download and Open, at the bottom of the column. */
-.sideActions {
-  display: grid;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 24px;
-}
-
 .pdf {
   position: relative;
+  flex: 1;
   min-width: 0;
   min-height: 0;
   background: #2a3242;
@@ -206,10 +155,14 @@
 }
 
 .pdfStatus {
-  display: grid;
-  height: 100%;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   padding: 24px;
-  place-items: center;
   color: var(--muted);
   text-align: center;
 }
@@ -226,82 +179,10 @@
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
 }
 
-/* One joined control, like the panel's Download button: azure fill, split by a hairline. */
 .pdfZoom :global(.btn) {
   width: 48px;
   padding: 0;
   border-radius: 0;
-}
-
-.download {
-  position: relative;
-  overflow: hidden;
-}
-
-.download svg {
-  overflow: visible;
-}
-
-.download .tick {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  opacity: 0;
-}
-
-/* The fill bar: sweeps across while the arrow drops. */
-.download::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgb(255 255 255 / 0.18);
-  transform: scaleX(0);
-  transform-origin: left;
-  pointer-events: none;
-}
-
-.download[data-state="busy"]::after {
-  animation: fill 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-.download[data-state="busy"] .arrow {
-  animation: drop 0.45s ease-in 2;
-}
-
-.download[data-state="done"] .arrow {
-  opacity: 0;
-}
-
-.download[data-state="done"] .tick {
-  opacity: 1;
-  animation: draw 0.35s ease-out forwards;
-}
-
-@keyframes fill {
-  to {
-    transform: scaleX(1);
-    opacity: 0;
-  }
-}
-
-@keyframes drop {
-  55% {
-    opacity: 0;
-    transform: translateY(7px);
-  }
-  56% {
-    opacity: 0;
-    transform: translateY(-9px);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes draw {
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 
 .links {
@@ -337,9 +218,13 @@
     max-height: calc(100dvh - 16px);
   }
 
-  .sideInfo {
-    padding-inline: 18px;
-    padding-bottom: 18px;
+  .pdfScroll {
+    inset: 6px;
+  }
+
+  .pdfZoom {
+    right: 14px;
+    bottom: 14px;
   }
 
   .links {

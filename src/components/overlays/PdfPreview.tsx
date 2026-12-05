@@ -4,12 +4,14 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import { EventBus, LinkTarget, PDFLinkService, PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
 import "pdfjs-dist/web/pdf_viewer.css";
-import { MagnifyingGlassMinus, MagnifyingGlassPlus } from "@/components/ui/icons";
+import { ArrowSquareOut, MagnifyingGlassMinus, MagnifyingGlassPlus } from "@/components/ui/icons";
 import { profile } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import styles from "./Overlays.module.css";
 
-GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+// Bypass immutable responses cached with the old content type.
+const workerUrl = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+GlobalWorkerOptions.workerSrc = `${workerUrl}?v=2`;
 
 const ZOOM_STEP = 1.25;
 
@@ -49,7 +51,14 @@ export function PdfPreview({ copy }: { copy: Dictionary["cv"] }) {
     const { signal } = controller;
     const eventBus = new EventBus();
     const linkService = new PDFLinkService({ eventBus, externalLinkTarget: LinkTarget.BLANK });
-    const options = { container, viewer: viewerElement, eventBus, linkService, abortSignal: signal };
+    const options = {
+      container,
+      viewer: viewerElement,
+      eventBus,
+      linkService,
+      abortSignal: signal,
+      removePageBorders: true,
+    };
     const viewer = new PDFViewer(options);
     viewerRef.current = viewer;
     linkService.setViewer(viewer);
@@ -58,6 +67,11 @@ export function PdfPreview({ copy }: { copy: Dictionary["cv"] }) {
       viewer.currentScaleValue = "page-fit";
       setStatus("ready");
     }, { signal });
+
+    const resize = new ResizeObserver(() => {
+      if (viewer.currentScaleValue === "page-fit") viewer.currentScaleValue = "page-fit";
+    });
+    resize.observe(container);
 
     container.addEventListener("wheel", (event) => {
       // Trackpad pinch arrives as a wheel event with Ctrl held in Chromium.
@@ -77,6 +91,7 @@ export function PdfPreview({ copy }: { copy: Dictionary["cv"] }) {
     });
 
     return () => {
+      resize.disconnect();
       viewer.setDocument(null);
       viewerRef.current = null;
       controller.abort();
@@ -99,7 +114,16 @@ export function PdfPreview({ copy }: { copy: Dictionary["cv"] }) {
       <div ref={scroll} className={styles.pdfScroll} role="region" aria-label={copy.title} tabIndex={0} onKeyDown={zoomWithKey}>
         <div ref={pages} className={`pdfViewer ${styles.pdfPages}`} />
       </div>
-      {status === "failed" && <p className={styles.pdfStatus} role="status">{copy.previewFailed}</p>}
+      {status === "loading" && <p className={styles.pdfStatus} role="status">{copy.loading}</p>}
+      {status === "failed" && (
+        <div className={styles.pdfStatus}>
+          <p role="status">{copy.previewFailed}</p>
+          <a className="btn btn-primary" href={profile.cvPath} target="_blank" rel="noopener">
+            <ArrowSquareOut className="btn-glyph" />
+            {copy.open}
+          </a>
+        </div>
+      )}
       {status === "ready" && (
         <div className={styles.pdfZoom}>
           <button className="btn btn-primary" type="button" aria-label={copy.zoomOut} data-tooltip="" onClick={() => zoom(1 / ZOOM_STEP)}>

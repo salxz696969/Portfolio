@@ -44,12 +44,11 @@ export const en: Dictionary = {
   },
   cv: {
     title: "Curriculum vitae",
-    download: "Download",
-    downloaded: "Downloaded",
-    open: "Open",
+    loading: "Loading CV…",
+    open: "Open CV",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
-    previewFailed: "The preview could not load. Use Open or Download to view the CV.",
+    previewFailed: "The CV preview could not load.",
   },
   quickContact: {
     title: "Send me a message",

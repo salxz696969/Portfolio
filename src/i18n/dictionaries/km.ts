@@ -44,12 +44,11 @@ export const km: Dictionary = {
   },
   cv: {
     title: "ប្រវត្តិរូបសង្ខេប (CV)",
-    download: "ទាញយក",
-    downloaded: "បានទាញយក",
-    open: "បើក",
+    loading: "កំពុងផ្ទុក CV…",
+    open: "បើក CV",
     zoomIn: "ពង្រីក",
     zoomOut: "បង្រួម",
-    previewFailed: "មិនអាចបង្ហាញឯកសារជាមុនបានទេ។ សូមបើក ឬទាញយក CV ដើម្បីមើល។",
+    previewFailed: "មិនអាចបង្ហាញឯកសារជាមុនបានទេ។",
   },
   quickContact: {
     title: "ផ្ញើសារមកខ្ញុំ",

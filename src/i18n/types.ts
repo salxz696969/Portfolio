@@ -74,9 +74,7 @@ export interface Dictionary {
   };
   cv: {
     title: string;
-    download: string;
-    /** The download button once the file has been handed to the browser. */
-    downloaded: string;
+    loading: string;
     open: string;
     zoomIn: string;
     zoomOut: string;
