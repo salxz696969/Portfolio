@@ -42,7 +42,8 @@ function DownloadButton({ dict }: { dict: Dictionary }) {
       href={profile.cvPath}
       download={profile.cvFileName}
       data-state={state}
-      title={dict.cv.download}
+      data-tooltip={dict.cv.download}
+      data-tooltip-side="below"
       onClick={() => setState("busy")}
     >
       <svg viewBox="0 0 24 24" width={19} height={19} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

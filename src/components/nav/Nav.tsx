@@ -107,6 +107,8 @@ export function Nav({ dict }: { dict: Dictionary }) {
             className={`btn btn-small btn-primary ${styles.cv}`}
             aria-haspopup="dialog"
             aria-label={dict.nav.cv}
+            data-tooltip=""
+            data-tooltip-side="below"
             onClick={() => openOverlay("cv")}
           >
             <FileText className="btn-glyph" />

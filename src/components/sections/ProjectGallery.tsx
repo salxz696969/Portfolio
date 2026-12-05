@@ -241,7 +241,13 @@ export function ProjectGallery({
           </div>
         </div>
 
-        <button type="button" className={styles.expand} onClick={() => setOpen(true)} aria-label={fill(labels.expand, { name })}>
+        <button
+          type="button"
+          className={styles.expand}
+          onClick={() => setOpen(true)}
+          aria-label={fill(labels.expand, { name })}
+          data-tooltip=""
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
           </svg>
@@ -254,6 +260,7 @@ export function ProjectGallery({
                 key={src}
                 type="button"
                 aria-label={shotLabel(i)}
+                data-tooltip=""
                 aria-current={i === index ? "true" : undefined}
                 onClick={() => show(i)}
               />
@@ -285,7 +292,14 @@ export function ProjectGallery({
                   {index + 1} / {count}
                 </span>
               </p>
-              <button type="button" className={styles.close} onClick={() => setOpen(false)} aria-label={labels.close}>
+              <button
+                type="button"
+                className={styles.close}
+                onClick={() => setOpen(false)}
+                aria-label={labels.close}
+                data-tooltip=""
+                data-tooltip-side="below"
+              >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M6 6l12 12M18 6L6 18" />
                 </svg>
@@ -301,12 +315,12 @@ export function ProjectGallery({
               </div>
               {count > 1 && (
                 <>
-                  <button type="button" className={styles.prev} onClick={() => go(-1)} aria-label={labels.previous}>
+                  <button type="button" className={styles.prev} onClick={() => go(-1)} aria-label={labels.previous} data-tooltip="">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M15 5l-7 7 7 7" />
                     </svg>
                   </button>
-                  <button type="button" className={styles.next} onClick={() => go(1)} aria-label={labels.next}>
+                  <button type="button" className={styles.next} onClick={() => go(1)} aria-label={labels.next} data-tooltip="">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M9 5l7 7-7 7" />
                     </svg>
@@ -324,6 +338,7 @@ export function ProjectGallery({
                     key={src}
                     type="button"
                     aria-label={shotLabel(i)}
+                    data-tooltip=""
                     aria-current={i === index ? "true" : undefined}
                     onClick={() => show(i)}
                   >

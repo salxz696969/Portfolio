@@ -44,7 +44,8 @@ export function SocialLinks({ dict, variant, only, className }: SocialLinksProps
               className={variant === "buttons" ? "btn btn-ghost" : undefined}
               href={link.href}
               aria-label={`${dict.social[link.id]}: ${link.handle}`}
-              title={dict.social[link.id]}
+              data-tooltip={dict.social[link.id]}
+              data-tooltip-side={variant === "icons" ? "left" : undefined}
               {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               {...(panel ? { onClick: panelClick(panel), "aria-haspopup": "dialog" as const } : {})}
             >

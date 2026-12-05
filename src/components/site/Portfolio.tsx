@@ -16,6 +16,7 @@ import { Projects } from "@/components/sections/Projects";
 import { Stack } from "@/components/sections/Stack";
 import { SocialDock } from "@/components/social/SocialDock";
 import { Tour } from "@/components/tour/Tour";
+import { Tooltips } from "@/components/ui/Tooltips";
 
 /** The one-page portfolio in the current language. */
 export function Portfolio() {
@@ -51,6 +52,7 @@ export function Portfolio() {
         <Contact dict={dict} />
       </main>
       <Footer dict={dict} />
+      <Tooltips />
     </OverlayProvider>
   );
 }
