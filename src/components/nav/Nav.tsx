@@ -1,26 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
-import {
-  BriefcaseIcon,
-  ChatIcon,
-  FileIcon,
-  FolderIcon,
-  LayersIcon,
-  UserIcon,
-} from "@/components/overlays/glyphs";
+import { ChatIcon, FileIcon, LayersIcon, RouteIcon } from "@/components/overlays/glyphs";
 import styles from "./Nav.module.css";
 
-const SECTIONS = [
-  { id: "about", Glyph: UserIcon },
-  { id: "stack", Glyph: LayersIcon },
-  { id: "projects", Glyph: FolderIcon },
-  { id: "experience", Glyph: BriefcaseIcon },
-  { id: "contact", Glyph: ChatIcon },
-] as const;
+/** Typed terminal glyph, in place of a drawn icon. */
+function Typed({ text }: { text: string }) {
+  return (
+    <span className={styles.glyph} aria-hidden="true">
+      {text}
+    </span>
+  );
+}
+
+const SECTIONS: readonly { id: "about" | "stack" | "projects" | "experience" | "contact"; icon: ReactNode }[] = [
+  { id: "about", icon: <Typed text="~/" /> },
+  { id: "stack", icon: <LayersIcon size={18} /> },
+  { id: "projects", icon: <Typed text="</>" /> },
+  { id: "experience", icon: <RouteIcon size={18} /> },
+  { id: "contact", icon: <ChatIcon size={18} /> },
+];
 
 /**
  * The top bar (name on the left; language and CV on the right) and the
@@ -89,11 +91,13 @@ export function Nav({ dict }: { dict: Dictionary }) {
 
       <nav className={styles.rail} aria-label={dict.nav.sections}>
         <ol>
-          {SECTIONS.map(({ id, Glyph }) => (
+          {SECTIONS.map(({ id, icon }) => (
             <li key={id}>
               <a href={`#${id}`} aria-current={active === id ? "true" : undefined}>
-                <Glyph size={18} />
-                <span className={styles.label}>{dict.nav[id]}</span>
+                <span className={styles.tick}>
+                  <span className={styles.label}>{dict.nav[id]}</span>
+                </span>
+                {icon}
               </a>
             </li>
           ))}

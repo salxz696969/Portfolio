@@ -29,8 +29,12 @@ export const CopyIcon = glyph("M9 9h10v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8a2 2 0
 export const CheckIcon = glyph("M5 12.5l4.5 4.5L19 7.5");
 
 // Section rail
-export const UserIcon = glyph("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0");
 export const LayersIcon = glyph("M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5");
-export const FolderIcon = glyph("M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z");
-export const BriefcaseIcon = glyph("M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8M3 13h18");
-export const ChatIcon = glyph("M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 10h8M8 13h5");
+// Two stops joined by a winding road.
+export const RouteIcon = glyph(
+  "M3.5 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M15.5 6a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5",
+);
+// Round message bubble with a curled tail on the right.
+export const ChatIcon = glyph(
+  "M12 3.5c-5 0-9 3.4-9 7.5s4 7.5 9 7.5c1 0 2-.1 2.9-.4 1.2 1.3 3 2 5.1 1.9-.9-.8-1.5-1.9-1.6-3.2C20.2 15.4 21 13.3 21 11c0-4.1-4-7.5-9-7.5z",
+);
