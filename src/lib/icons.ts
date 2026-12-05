@@ -124,7 +124,12 @@ for (const icon of brand) {
   });
 }
 for (const [key, icon] of Object.entries(custom)) table.set(key, icon);
-for (const key of STACK_ASSETS) getIcon(key).stackAsset = `/stack-logos/${key}.png`;
+// Version the changed artwork so browsers replace their cached copies.
+const REVISED_STACK_MARKS = new Set(["claude", "googlegemini", "modelcontextprotocol"]);
+for (const key of STACK_ASSETS) {
+  const revision = REVISED_STACK_MARKS.has(key) ? "?v=2" : "";
+  getIcon(key).stackAsset = `/stack-logos/${key}.png${revision}`;
+}
 
 export function getIcon(key: string): Icon {
   const icon = table.get(key);
