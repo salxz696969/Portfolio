@@ -88,8 +88,8 @@ export const km: Dictionary = {
   },
   projects: {
     title: "គម្រោង",
-    live: "មើលគេហទំព័រ ↗",
-    code: "កូដ ↗",
+    live: "មើលគេហទំព័រ",
+    code: "កូដ",
     gallery: {
       expand: "មើលរូបភាព {name} ទំហំពេញ",
       close: "បិទ",

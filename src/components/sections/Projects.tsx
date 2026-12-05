@@ -4,6 +4,7 @@ import { Icon, logoColor } from "@/components/ui/Icon";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { Globe } from "@/components/ui/icons";
 import type { CSSProperties } from "react";
+import { DesignPicker } from "./DesignPicker";
 import { ProjectGallery } from "./ProjectGallery";
 import styles from "./Projects.module.css";
 
@@ -18,7 +19,13 @@ import styles from "./Projects.module.css";
 export function Projects({ dict }: { dict: Dictionary }) {
   const copy = dict.projects;
   return (
-    <section id="projects" className={styles.projects} aria-labelledby="projects-title">
+    <section
+      id="projects"
+      className={styles.projects}
+      aria-labelledby="projects-title"
+      data-label="terminal"
+    >
+      {process.env.NODE_ENV !== "production" && <DesignPicker />}
       <div className={`container ${styles.head}`}>
         <SectionTitle number={3} id="projects-title">
           {copy.title}
@@ -84,7 +91,7 @@ export function Projects({ dict }: { dict: Dictionary }) {
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          <Globe className="btn-glyph" />
+                          <Globe weight="regular" className="btn-glyph" />
                           {copy.live}
                         </a>
                       )}
