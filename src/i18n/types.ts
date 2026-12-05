@@ -78,6 +78,9 @@ export interface Dictionary {
     /** The download button once the file has been handed to the browser. */
     downloaded: string;
     open: string;
+    zoomIn: string;
+    zoomOut: string;
+    previewFailed: string;
   };
   quickContact: {
     title: string;

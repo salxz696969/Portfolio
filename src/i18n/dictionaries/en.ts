@@ -47,6 +47,9 @@ export const en: Dictionary = {
     download: "Download",
     downloaded: "Downloaded",
     open: "Open",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    previewFailed: "The preview could not load. Use Open or Download to view the CV.",
   },
   quickContact: {
     title: "Send me a message",

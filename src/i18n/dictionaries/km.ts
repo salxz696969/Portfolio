@@ -47,6 +47,9 @@ export const km: Dictionary = {
     download: "ទាញយក",
     downloaded: "បានទាញយក",
     open: "បើក",
+    zoomIn: "ពង្រីក",
+    zoomOut: "បង្រួម",
+    previewFailed: "មិនអាចបង្ហាញឯកសារជាមុនបានទេ។ សូមបើក ឬទាញយក CV ដើម្បីមើល។",
   },
   quickContact: {
     title: "ផ្ញើសារមកខ្ញុំ",

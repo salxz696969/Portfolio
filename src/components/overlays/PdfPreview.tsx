@@ -1,0 +1,115 @@
+"use client";
+
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
+import { EventBus, LinkTarget, PDFLinkService, PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
+import "pdfjs-dist/web/pdf_viewer.css";
+import { MagnifyingGlassMinus, MagnifyingGlassPlus } from "@/components/ui/icons";
+import { profile } from "@/content/profile";
+import type { Dictionary } from "@/i18n";
+import styles from "./Overlays.module.css";
+
+GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+
+const ZOOM_STEP = 1.25;
+
+function zoomFromCenter(viewer: PDFViewer, factor: number) {
+  const page = viewer.getPageView(viewer.currentPageNumber - 1)?.div;
+  if (!page) return;
+
+  const viewport = viewer.container;
+  const bounds = viewport.getBoundingClientRect();
+  const centerX = bounds.left + viewport.clientWidth / 2;
+  const centerY = bounds.top + viewport.clientHeight / 2;
+  const before = page.getBoundingClientRect();
+  const pageX = (centerX - before.left) / before.width;
+  const pageY = (centerY - before.top) / before.height;
+
+  const nextScale = Math.min(4, Math.max(0.2, viewer.currentScale * factor));
+  viewer.updateScale({ scaleFactor: nextScale / viewer.currentScale, drawingDelay: 80 });
+
+  // Keep the same point under the center, even when the page changes from centered to scrollable.
+  const after = page.getBoundingClientRect();
+  viewport.scrollLeft += after.left + pageX * after.width - centerX;
+  viewport.scrollTop += after.top + pageY * after.height - centerY;
+}
+
+export function PdfPreview({ copy }: { copy: Dictionary["cv"] }) {
+  const scroll = useRef<HTMLDivElement>(null);
+  const pages = useRef<HTMLDivElement>(null);
+  const viewerRef = useRef<PDFViewer>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+
+  useEffect(() => {
+    const container = scroll.current;
+    const viewerElement = pages.current;
+    if (!container || !viewerElement) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const eventBus = new EventBus();
+    const linkService = new PDFLinkService({ eventBus, externalLinkTarget: LinkTarget.BLANK });
+    const options = { container, viewer: viewerElement, eventBus, linkService, abortSignal: signal };
+    const viewer = new PDFViewer(options);
+    viewerRef.current = viewer;
+    linkService.setViewer(viewer);
+
+    eventBus.on("pagesinit", () => {
+      viewer.currentScaleValue = "page-fit";
+      setStatus("ready");
+    }, { signal });
+
+    container.addEventListener("wheel", (event) => {
+      // Trackpad pinch arrives as a wheel event with Ctrl held in Chromium.
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      const delta = event.deltaMode ? Math.sign(event.deltaY) * 24 : event.deltaY;
+      zoomFromCenter(viewer, Math.exp(-delta / 180));
+    }, { passive: false, signal });
+
+    const loading = getDocument({ url: profile.cvPath });
+    void loading.promise.then((pdf) => {
+      if (signal.aborted) return;
+      linkService.setDocument(pdf);
+      viewer.setDocument(pdf);
+    }).catch(() => {
+      if (!signal.aborted) setStatus("failed");
+    });
+
+    return () => {
+      viewer.setDocument(null);
+      viewerRef.current = null;
+      controller.abort();
+      void loading.destroy();
+    };
+  }, []);
+
+  function zoom(factor: number) {
+    if (viewerRef.current) zoomFromCenter(viewerRef.current, factor);
+  }
+
+  function zoomWithKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "+" && event.key !== "=" && event.key !== "-") return;
+    event.preventDefault();
+    zoom(event.key === "-" ? 1 / ZOOM_STEP : ZOOM_STEP);
+  }
+
+  return (
+    <>
+      <div ref={scroll} className={styles.pdfScroll} role="region" aria-label={copy.title} tabIndex={0} onKeyDown={zoomWithKey}>
+        <div ref={pages} className={`pdfViewer ${styles.pdfPages}`} />
+      </div>
+      {status === "failed" && <p className={styles.pdfStatus} role="status">{copy.previewFailed}</p>}
+      {status === "ready" && (
+        <div className={styles.pdfZoom}>
+          <button className="btn btn-ghost btn-small" type="button" aria-label={copy.zoomOut} data-tooltip="" onClick={() => zoom(1 / ZOOM_STEP)}>
+            <MagnifyingGlassMinus className="btn-glyph" />
+          </button>
+          <button className="btn btn-ghost btn-small" type="button" aria-label={copy.zoomIn} data-tooltip="" onClick={() => zoom(ZOOM_STEP)}>
+            <MagnifyingGlassPlus className="btn-glyph" />
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

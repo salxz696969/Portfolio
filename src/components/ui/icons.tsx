@@ -32,6 +32,8 @@ export const CaretLeft = set(P.CaretLeft);
 export const CaretRight = set(P.CaretRight);
 export const ArrowsOutSimple = set(P.ArrowsOutSimple);
 export const X = set(P.X);
+export const MagnifyingGlassMinus = set(P.MagnifyingGlassMinus);
+export const MagnifyingGlassPlus = set(P.MagnifyingGlassPlus);
 // Stack tags without a published logo.
 export const Sparkle = set(P.Sparkle);
 export const TerminalWindow = set(P.TerminalWindow);

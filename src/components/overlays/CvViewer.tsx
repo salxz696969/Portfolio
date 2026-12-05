@@ -1,17 +1,19 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { profile } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { ArrowSquareOut } from "@/components/ui/icons";
 import styles from "./Overlays.module.css";
 
+const PdfPreview = dynamic(() => import("./PdfPreview").then((module) => module.PdfPreview), { ssr: false });
 const COMPACT_PDF = "(max-width: 640px), (pointer: coarse) and (max-width: 1024px)";
 
-/** Phones get Open and Download since many mobile browsers can't scroll an embedded PDF. */
+/** Compact layouts show the file details and actions without a side-by-side preview. */
 function canShowPdf() {
-  return navigator.pdfViewerEnabled !== false && !window.matchMedia(COMPACT_PDF).matches;
+  return !window.matchMedia(COMPACT_PDF).matches;
 }
 
 function subscribeToPdfLayout(onChange: () => void) {
@@ -87,7 +89,11 @@ export function CvViewer({ dict }: { dict: Dictionary }) {
           </a>
         </div>
       </aside>
-      {inline && <iframe className={styles.pdf} src={`${profile.cvPath}#view=FitH`} title={t.title} />}
+      {inline && (
+        <div className={styles.pdf}>
+          <PdfPreview copy={t} />
+        </div>
+      )}
     </div>
   );
 }
