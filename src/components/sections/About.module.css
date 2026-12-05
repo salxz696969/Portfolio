@@ -67,13 +67,20 @@
 
 .label {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 7px;
   margin: 0 0 2px;
   color: var(--muted);
   font-size: 13px;
   font-weight: 400;
   line-height: 1.4;
+}
+
+/* The four viewBoxes use the drawing's height. Each icon shares the label's cap height. */
+.label svg {
+  flex: none;
+  width: 0.99em;
+  height: 0.74em;
 }
 
 .now .label,

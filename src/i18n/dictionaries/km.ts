@@ -63,7 +63,7 @@ export const km: Dictionary = {
     education: {
       label: "ការសិក្សា",
       value: "បរិញ្ញាបត្រវិទ្យាសាស្ត្រកុំព្យូទ័រ",
-      detail: "វិស្វកម្មកម្មវិធី · CADT · ២០២៤ – បច្ចុប្បន្ន",
+      detail: "CADT · ២០២៤ – បច្ចុប្បន្ន",
     },
     location: { label: "ទីតាំង", value: "ភ្នំពេញ", detail: "កម្ពុជា · UTC+7" },
     languages: {

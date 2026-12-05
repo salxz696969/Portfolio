@@ -37,11 +37,11 @@ export function About({ dict }: { dict: Dictionary }) {
           </SectionTitle>
           <div className={styles.bento}>
             <p className={`${styles.tile} ${styles.intro}`}>{about.intro}</p>
-            <Tile tile={about.now} icon={<Briefcase className="btn-glyph" />} className={styles.now} />
-            <Tile tile={about.education} icon={<GraduationCap className="btn-glyph" />} className={styles.education} />
-            <Tile tile={about.location} icon={<MapPin className="btn-glyph" />} className={styles.location} />
+            <Tile tile={about.now} icon={<Briefcase viewBox="0 24 256 192" />} className={styles.now} />
+            <Tile tile={about.education} icon={<GraduationCap viewBox="0 24 256 224" />} className={styles.education} />
+            <Tile tile={about.location} icon={<MapPin viewBox="0 16 256 224" />} className={styles.location} />
             <div className={`${styles.tile} ${styles.languages}`}>
-              <Label icon={<Globe className="btn-glyph" />}>{about.languages.label}</Label>
+              <Label icon={<Globe viewBox="0 24 256 208" />}>{about.languages.label}</Label>
               <ul className={styles.meters}>
                 {about.languages.items.map((item) => (
                   <li key={item.name}>

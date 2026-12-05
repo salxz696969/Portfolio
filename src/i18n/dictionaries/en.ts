@@ -59,7 +59,7 @@ export const en: Dictionary = {
     education: {
       label: "Education",
       value: "Bachelor of Computer Science",
-      detail: "Software Engineering · CADT · 2024 – present",
+      detail: "CADT · 2024 – present",
     },
     location: { label: "Location", value: "Phnom Penh", detail: "Cambodia · UTC+7" },
     languages: {

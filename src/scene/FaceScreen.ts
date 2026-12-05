@@ -9,6 +9,7 @@ const W = 512;
 const H = 384;
 const BOOT_SECONDS = 1.3;
 const LINE_SECONDS = 0.1;
+const CHANNEL_SECONDS = 0.46;
 
 const BOOT_LINES = [
   "VISAL.OS v1.0",
@@ -38,6 +39,9 @@ export class FaceScreen {
   private readonly scanlines: HTMLCanvasElement;
   private readonly style: FaceStyle;
   private face: HTMLImageElement | null = null;
+  private snow: HTMLCanvasElement | null = null;
+  private aboutPortrait = false;
+  private channelTime = CHANNEL_SECONDS;
   private modeTime = 0;
   private glitch = 0;
   private nextGlitch = 6;
@@ -48,7 +52,7 @@ export class FaceScreen {
   private nextLook = 2.5;
 
   /**
-   * @param faceUrl The profile photo; used by the photo style.
+   * @param faceUrl The profile photo for About Me and the photo style.
    * @param monoFont CSS font-family for the boot log.
    * @param flipY False for meshes with glTF-style UVs (origin at the top left).
    */
@@ -74,12 +78,10 @@ export class FaceScreen {
     s.fillStyle = "rgba(0, 0, 0, 0.16)";
     for (let y = 0; y < H; y += 3) s.fillRect(0, y, W, 1);
 
-    if (style === "photo") {
-      const img = new Image();
-      img.decoding = "async";
-      img.onload = () => (this.face = img);
-      img.src = faceUrl;
-    }
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => (this.face = img);
+    img.src = faceUrl;
 
     this.draw(0);
   }
@@ -92,6 +94,14 @@ export class FaceScreen {
     this.sinceDraw = 1;
   }
 
+  setAboutPortrait(visible: boolean, animate: boolean) {
+    const show = this.style === "simple" && visible && this.face !== null && this.mode === "face";
+    if (show === this.aboutPortrait) return;
+    this.aboutPortrait = show;
+    this.channelTime = show && animate ? 0 : CHANNEL_SECONDS;
+    this.sinceDraw = 1;
+  }
+
   /** Short glitch burst, e.g. when the robot lands or does a trick. */
   kick(amount = 0.6) {
     this.glitch = Math.max(this.glitch, amount);
@@ -99,6 +109,7 @@ export class FaceScreen {
 
   update(dt: number, time: number) {
     this.modeTime += dt;
+    this.channelTime = Math.min(this.channelTime + dt, CHANNEL_SECONDS);
     this.glitch = Math.max(0, this.glitch - dt * 2.2);
 
     if (this.mode === "boot" && this.modeTime >= BOOT_SECONDS) {
@@ -143,10 +154,11 @@ export class FaceScreen {
 
     if (this.mode === "off") this.drawOff();
     else if (this.mode === "boot") this.drawBoot();
-    else if (this.style === "simple") this.drawSimple(time);
-    else this.drawFace(time);
+    else if (this.style === "photo" || this.aboutPortrait) this.drawFace(time);
+    else this.drawSimple(time);
 
     if (this.glitch > 0.02) this.drawGlitch();
+    if (this.aboutPortrait && this.channelTime < CHANNEL_SECONDS) this.drawChannelChange();
 
     // Glass reflection over everything.
     const g = c.createLinearGradient(0, 0, W * 0.6, H);
@@ -295,19 +307,17 @@ export class FaceScreen {
     // Reveal: a scan line wipes the face in from the top.
     const reveal = Math.min(1, t / 0.4);
     const wipeY = reveal * (H + 20);
-    if (this.face) {
+    const photo = this.face;
+    if (photo) {
       c.save();
       c.beginPath();
       c.rect(0, 0, W, wipeY);
       c.clip();
-      const s = 452;
-      c.drawImage(this.face, (W - s) / 2, -22, s, s);
-      // Fade the shirt collar out at the bottom.
-      const fade = c.createLinearGradient(0, H * 0.78, 0, H);
-      fade.addColorStop(0, "rgba(2, 18, 48, 0)");
-      fade.addColorStop(1, "rgba(2, 18, 48, 0.95)");
-      c.fillStyle = fade;
-      c.fillRect(0, H * 0.7, W, H * 0.3);
+      const padding = 12;
+      const scale = Math.min((W - padding * 2) / photo.naturalWidth, (H - padding * 2) / photo.naturalHeight);
+      const width = photo.naturalWidth * scale;
+      const height = photo.naturalHeight * scale;
+      c.drawImage(photo, (W - width) / 2, (H - height) / 2, width, height);
       c.restore();
     }
     if (reveal < 1) {
@@ -321,6 +331,43 @@ export class FaceScreen {
     c.drawImage(this.scanlines, 0, 0);
     this.drawBand(time);
     this.drawVignette();
+  }
+
+  /** The old channel drops out, then the new picture locks in through rolling static. */
+  private drawChannelChange() {
+    if (!this.snow) {
+      const snow = document.createElement("canvas");
+      snow.width = 160;
+      snow.height = 120;
+      const context = snow.getContext("2d")!;
+      const noise = context.createImageData(snow.width, snow.height);
+      for (let i = 0; i < noise.data.length; i += 4) {
+        const gray = Math.random() * 220;
+        noise.data[i] = noise.data[i + 1] = noise.data[i + 2] = gray;
+        noise.data[i + 3] = 255;
+      }
+      context.putImageData(noise, 0, 0);
+      this.snow = snow;
+    }
+
+    const c = this.ctx;
+    const progress = this.channelTime / CHANNEL_SECONDS;
+    const strength = 1 - progress;
+    const bandHeight = 28;
+    const bandY = (H - bandHeight) * progress;
+    c.save();
+    c.drawImage(this.canvas, 0, bandY, W, bandHeight, 34 * strength, bandY, W, bandHeight);
+    c.fillStyle = `rgba(4, 9, 16, ${Math.max(0, 1 - progress * 2.4)})`;
+    c.fillRect(0, 0, W, H);
+    c.imageSmoothingEnabled = false;
+    c.globalAlpha = 0.7 * strength ** 2;
+    c.drawImage(this.snow, Math.floor(Math.random() * 33), Math.floor(Math.random() * 25), 128, 96, 0, 0, W, H);
+    c.globalAlpha = 1;
+    c.fillStyle = `rgba(190, 217, 228, ${0.32 * strength})`;
+    c.fillRect(0, bandY, W, 3);
+    c.globalAlpha = strength;
+    c.drawImage(this.scanlines, 0, 0);
+    c.restore();
   }
 
   private drawBand(time: number) {

@@ -261,6 +261,7 @@ export class Tour {
     carOut: 7,
     contact: 8,
   };
+  private aboutEnd = 1;
   private anchorBoxes: Record<"hero" | "about" | "contact", AnchorBox> = {
     hero: { x: 0, y: 0, height: 1 },
     about: { x: 0, y: 0, height: 1 },
@@ -671,9 +672,11 @@ export class Tour {
     };
 
     const maxScroll = ScrollTrigger.maxScroll(window);
+    const about = this.dom.about.getBoundingClientRect();
+    this.aboutEnd = about.bottom + scroll;
     this.stations = {
       hero: 0,
-      about: docTop(this.dom.about),
+      about: about.top + scroll,
       ringIn: this.stackTrigger.start,
       ringOut: this.stackTrigger.end,
       railIn: this.projectsTrigger.start,
@@ -784,6 +787,8 @@ export class Tour {
       STATIONS.map((id) => s[id]),
       scroll,
     );
+    const center = scroll + vh / 2;
+    this.robot.screen.setAboutPortrait(center >= s.about && center < this.aboutEnd, !this.reducedMotion);
     this.updateRobot(dt, time, segment.index, segment.t);
 
     this.stage.scene.updateMatrixWorld();
