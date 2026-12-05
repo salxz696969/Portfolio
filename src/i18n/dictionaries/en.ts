@@ -275,6 +275,24 @@ export const en: Dictionary = {
           },
         ],
       },
+      applyjob: {
+        name: "Apply Job CLI",
+        kind: "Command-line tool",
+        role: "Personal project",
+        summary:
+          "A command-line tool that prepares job applications. It writes the message, stages a CV and cover letter as PDFs, and opens a draft in your own Gmail or Telegram account for you to review and send.",
+        features: [
+          "Drafts in Gmail or Telegram, with the PDFs attached on Windows",
+          "A saved profile for your name and the PDFs you reuse",
+          "Non-interactive JSON output for AI agents and scripts",
+        ],
+        shots: [
+          {
+            title: "From the terminal or an agent",
+            text: "Answer a few prompts and the draft opens in Telegram with the PDFs attached. Agents call the same command with --json and get one JSON object back.",
+          },
+        ],
+      },
       anki: {
         name: "Anki Clone",
         kind: "Study app",

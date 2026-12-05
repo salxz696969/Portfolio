@@ -3,7 +3,16 @@
 // Screenshots (public/projects/, 1600×1000) are composed from real screens of
 // each app: the cover first, then the gallery slides in public/projects/<id>/.
 
-export type ProjectId = "duke" | "nakatani" | "tui" | "komplex" | "food" | "epl" | "daklouk" | "anki";
+export type ProjectId =
+  | "duke"
+  | "nakatani"
+  | "tui"
+  | "komplex"
+  | "food"
+  | "epl"
+  | "daklouk"
+  | "applyjob"
+  | "anki";
 
 export interface Project {
   id: ProjectId;
@@ -70,6 +79,14 @@ export const projects: Project[] = [
     tags: ["Flutter", "Dart", "SQLite"],
     images: shots("daklouk", 2),
     code: "https://github.com/salxz696969/dak_louk",
+  },
+  {
+    id: "applyjob",
+    year: "2026",
+    tags: ["Python", "uv", "UI Automation", "JSON"],
+    // Only the cover, drawn with made-up applicant and company details.
+    images: shots("applyjob", 0),
+    code: "https://github.com/salxz696969/applying-job-cli",
   },
   {
     id: "anki",
