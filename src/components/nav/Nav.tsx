@@ -4,8 +4,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
-import { ChatIcon, FileIcon, LayersIcon, RouteIcon } from "@/components/overlays/glyphs";
+import type { Locale } from "@/i18n/config";
+import { ChatIcon, DocFillIcon, LayersIcon, RouteIcon, UserIcon } from "@/components/overlays/glyphs";
 import styles from "./Nav.module.css";
+
+/** Each language's name, written in that language. */
+const LANGUAGES: readonly { id: Locale; label: string }[] = [
+  { id: "en", label: "EN" },
+  { id: "km", label: "ខ្មែរ" },
+];
 
 /** Typed terminal glyph, in place of a drawn icon. */
 function Typed({ text }: { text: string }) {
@@ -16,8 +23,9 @@ function Typed({ text }: { text: string }) {
   );
 }
 
-const SECTIONS: readonly { id: "about" | "stack" | "projects" | "experience" | "contact"; icon: ReactNode }[] = [
-  { id: "about", icon: <Typed text="~/" /> },
+const SECTIONS: readonly { id: "home" | "about" | "stack" | "projects" | "experience" | "contact"; icon: ReactNode }[] = [
+  { id: "home", icon: <Typed text="~/" /> },
+  { id: "about", icon: <UserIcon size={18} /> },
   { id: "stack", icon: <LayersIcon size={18} /> },
   { id: "projects", icon: <Typed text="</>" /> },
   { id: "experience", icon: <RouteIcon size={18} /> },
@@ -50,8 +58,6 @@ export function Nav({ dict }: { dict: Dictionary }) {
       const section = document.getElementById(id);
       if (section) observer.observe(section);
     }
-    const hero = document.getElementById("home");
-    if (hero) observer.observe(hero);
 
     return () => {
       window.removeEventListener("scroll", onScroll);
@@ -81,8 +87,6 @@ export function Nav({ dict }: { dict: Dictionary }) {
     };
   }, []);
 
-  const other = locale === "en" ? "km" : "en";
-
   return (
     <>
       <header className={styles.bar} data-scrolled={scrolled || undefined} data-tour-nav>
@@ -90,23 +94,29 @@ export function Nav({ dict }: { dict: Dictionary }) {
           <span className={styles.prompt}>~/</span>sao-visal<span className={styles.cursor}>_</span>
         </a>
         <div className={styles.actions}>
+          {/* An iOS segmented control: the thumb slides under the current language. */}
+          <div className={styles.segmented} role="group" aria-label={dict.nav.language} data-current={locale}>
+            {LANGUAGES.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                lang={id}
+                aria-pressed={locale === id}
+                onClick={() => setLocale(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
-            className={styles.lang}
-            lang={other}
-            aria-label={dict.nav.switchAria}
-            onClick={() => setLocale(other)}
-          >
-            {dict.nav.switchLabel}
-          </button>
-          <button
-            type="button"
-            className="btn btn-small btn-ghost"
+            className={`btn btn-small btn-primary ${styles.cv}`}
             aria-haspopup="dialog"
+            aria-label={dict.nav.cv}
             onClick={() => openOverlay("cv")}
           >
-            <FileIcon />
-            {dict.nav.cv}
+            <DocFillIcon />
+            <span className={styles.cvLabel}>{dict.nav.cv}</span>
           </button>
         </div>
       </header>

@@ -8,8 +8,11 @@ import styles from "./SocialLinks.module.css";
 
 interface SocialLinksProps {
   dict: Dictionary;
-  /** "chips" shows the handle next to each icon; "icons" shows icons only. */
-  variant: "chips" | "icons";
+  /**
+   * "chips" shows the name next to each icon; "buttons" does too, as gray
+   * iOS-style buttons; "icons" shows icons only.
+   */
+  variant: "chips" | "buttons" | "icons";
   /** Show only these links (all by default). */
   only?: readonly SocialId[];
   className?: string;
@@ -37,14 +40,15 @@ export function SocialLinks({ dict, variant, only, className }: SocialLinksProps
         return (
           <li key={link.id}>
             <a
+              className={variant === "buttons" ? "btn btn-ghost" : undefined}
               href={link.href}
               aria-label={`${dict.social[link.id]}: ${link.handle}`}
               title={dict.social[link.id]}
               {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               {...(panel ? { onClick: panelClick(panel), "aria-haspopup": "dialog" as const } : {})}
             >
-              <Icon name={link.icon} size={variant === "icons" ? 20 : 17} />
-              {variant === "chips" && <span>{dict.social[link.id]}</span>}
+              <Icon name={link.icon} size={variant === "icons" ? 20 : variant === "buttons" ? 18 : 17} />
+              {variant !== "icons" && <span>{dict.social[link.id]}</span>}
             </a>
           </li>
         );

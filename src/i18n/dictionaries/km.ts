@@ -19,9 +19,9 @@ export const km: Dictionary = {
     projects: "គម្រោង",
     experience: "អាជីព",
     contact: "ទំនាក់ទំនង",
+    home: "ទំព័រដើម",
     cv: "មើល CV",
-    switchLabel: "EN",
-    switchAria: "Switch to English",
+    language: "ភាសា",
   },
   social: {
     listLabel: "បណ្តាញសង្គម និងទំនាក់ទំនង",
@@ -41,16 +41,14 @@ export const km: Dictionary = {
   },
   cv: {
     title: "ប្រវត្តិរូបសង្ខេប (CV)",
-    download: "ទាញយក CV",
-    open: "បើកក្នុងផ្ទាំងថ្មី",
+    download: "ទាញយក",
+    downloaded: "បានទាញយក",
+    open: "បើក",
     unsupported: "កម្មវិធីរុករករបស់អ្នកមិនអាចបង្ហាញ PDF នៅទីនេះបានទេ។ សូមបើក ឬទាញយកវាជំនួសវិញ។",
   },
   quickContact: {
     title: "ផ្ញើសារមកខ្ញុំ",
-    text: "សរសេរពីរបីបន្ទាត់ ហើយវានឹងទៅដល់ប្រអប់សំបុត្ររបស់ខ្ញុំភ្លាមៗ។ ជាធម្មតាខ្ញុំឆ្លើយតបក្នុងរយៈពេលមួយថ្ងៃ។",
-    direct: "ឬទាក់ទងខ្ញុំដោយផ្ទាល់",
-    copy: "ចម្លង",
-    copied: "បានចម្លង",
+    call: "ហៅទូរស័ព្ទ",
   },
   about: {
     title: "ខ្ញុំជានរណា",

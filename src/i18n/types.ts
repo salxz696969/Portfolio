@@ -46,11 +46,12 @@ export interface Dictionary {
     projects: string;
     experience: string;
     contact: string;
+    /** The first screen (the hero), first on the section rail. */
+    home: string;
     /** The header button that opens the CV viewer. */
     cv: string;
-    /** Name of the other language, written in that language. */
-    switchLabel: string;
-    switchAria: string;
+    /** Names the EN | ខ្មែរ switch for screen readers. */
+    language: string;
   };
   social: Record<SocialId, string> & { listLabel: string };
   hero: {
@@ -67,17 +68,16 @@ export interface Dictionary {
   cv: {
     title: string;
     download: string;
+    /** The download button once the file has been handed to the browser. */
+    downloaded: string;
     open: string;
     /** Shown instead of the PDF where the browser can't show one inline (most phones). */
     unsupported: string;
   };
   quickContact: {
     title: string;
-    text: string;
-    /** Above the direct email / phone links. */
-    direct: string;
-    copy: string;
-    copied: string;
+    /** The button that rings the phone number (the email one uses social.email). */
+    call: string;
   };
   about: {
     title: string;

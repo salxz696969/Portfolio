@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { profile } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
+import { SendFillIcon } from "@/components/overlays/glyphs";
 import styles from "./ContactForm.module.css";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -21,7 +22,15 @@ type Status = "idle" | "invalid" | "sending" | "sent" | "failed";
  * to Visal (replies go to the visitor's address). If that fails, the visitor
  * gets a plain link to email him instead.
  */
-export function ContactForm({ dict }: { dict: Dictionary }) {
+export function ContactForm({
+  dict,
+  variant = "section",
+}: {
+  dict: Dictionary;
+  /** "section": labelled fields side by side; "panel": the pop-up's stacked fields with a full-width Send. */
+  variant?: "section" | "panel";
+}) {
+  const panel = variant === "panel";
   const t = dict.contact;
   const id = useId();
   const [fields, setFields] = useState<Fields>({ name: "", email: "", message: "" });
@@ -83,11 +92,13 @@ export function ContactForm({ dict }: { dict: Dictionary }) {
       required: true,
       disabled: status === "sending",
       "aria-invalid": attempted && invalid[key] ? true : undefined,
+      // The pop-up shows the label inside the empty field instead.
+      placeholder: panel ? label.charAt(0).toUpperCase() + label.slice(1) : undefined,
       onChange: (event: { target: { value: string } }) => update(key)(event.target.value),
     };
     return (
       <label className={styles.field} htmlFor={props.id}>
-        <span>{label}</span>
+        <span className={panel ? "sr-only" : undefined}>{label}</span>
         {multiline ? (
           <textarea rows={4} maxLength={5000} {...props} />
         ) : (
@@ -103,7 +114,7 @@ export function ContactForm({ dict }: { dict: Dictionary }) {
   };
 
   return (
-    <form className={styles.form} onSubmit={onSubmit} noValidate>
+    <form className={`${styles.form} ${panel ? styles.panel : ""}`} onSubmit={onSubmit} noValidate>
       <div className={styles.row}>
         {field("name", t.nameLabel)}
         {field("email", t.emailLabel)}
@@ -121,6 +132,7 @@ export function ContactForm({ dict }: { dict: Dictionary }) {
       />
       <div className={styles.actions}>
         <button className="btn btn-primary" type="submit" disabled={status === "sending"}>
+          {panel && <SendFillIcon size={17} />}
           {status === "sending" ? t.sending : t.send}
         </button>
         <p className={styles.status} role="status" data-status={status}>

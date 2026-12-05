@@ -93,6 +93,68 @@
   pointer-events: none;
 }
 
+/* ── The pop-up's form: iOS filled fields, stacked, and a full-width Send ── */
+
+.panel {
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.panel .row {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.panel .field input,
+.panel .field textarea {
+  border: 0;
+  border-radius: 10px;
+  background: var(--fill);
+  font-size: 1rem;
+  transition: box-shadow 0.2s ease;
+}
+
+.panel .field input {
+  height: 46px;
+  padding: 0 14px;
+}
+
+.panel .field textarea {
+  height: 116px;
+  padding: 12px 14px;
+  line-height: 1.45;
+  resize: none;
+}
+
+.panel .field ::placeholder {
+  color: var(--muted-2);
+  opacity: 1;
+}
+
+.panel .field input:focus,
+.panel .field textarea:focus {
+  box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.55);
+}
+
+.panel .field [aria-invalid="true"] {
+  box-shadow: 0 0 0 2px rgb(255 107 138 / 0.7);
+}
+
+.panel .actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.panel .status {
+  text-align: center;
+}
+
+.panel .status:empty {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .row {
     grid-template-columns: 1fr;

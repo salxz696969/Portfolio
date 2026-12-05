@@ -19,9 +19,9 @@ export const en: Dictionary = {
     projects: "Projects",
     experience: "Career",
     contact: "Contact",
+    home: "Home",
     cv: "View CV",
-    switchLabel: "ខ្មែរ",
-    switchAria: "Switch to Khmer",
+    language: "Language",
   },
   social: {
     listLabel: "Social and contact links",
@@ -41,16 +41,14 @@ export const en: Dictionary = {
   },
   cv: {
     title: "Curriculum vitae",
-    download: "Download CV",
-    open: "Open in a new tab",
+    download: "Download",
+    downloaded: "Downloaded",
+    open: "Open",
     unsupported: "Your browser can't show the PDF here. Open it or download it instead.",
   },
   quickContact: {
     title: "Send me a message",
-    text: "Write a few lines and it lands straight in my inbox. I usually reply within a day.",
-    direct: "Or reach me directly",
-    copy: "Copy",
-    copied: "Copied",
+    call: "Call",
   },
   about: {
     title: "Who I am",

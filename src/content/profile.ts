@@ -11,6 +11,8 @@ export const profile = {
   linkedin: "https://www.linkedin.com/in/sao-visal-7145b7339/",
   linkedinHandle: "sao-visal",
   cvPath: "/Sao_Visal_CV.pdf",
+  /** The name the CV is shown and saved under (the served path stays, as deploy.sh checks it). */
+  cvFileName: "Sao_Visal-CV.pdf",
   /**
    * Web3Forms access key: the contact form posts here and Web3Forms emails the
    * message to the address the key was made for. It is a public key, meant to

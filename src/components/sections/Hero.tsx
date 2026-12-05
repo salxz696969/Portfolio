@@ -3,6 +3,7 @@
 import { profile, type SocialId } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
+import { MessageFillIcon } from "@/components/overlays/glyphs";
 import { SocialLinks } from "@/components/social/SocialLinks";
 import { reveal } from "@/components/ui/reveal";
 import styles from "./Hero.module.css";
@@ -31,9 +32,10 @@ export function Hero({ dict }: { dict: Dictionary }) {
               aria-haspopup="dialog"
               onClick={() => openOverlay("contact")}
             >
+              <MessageFillIcon size={19} />
               {dict.hero.contact}
             </button>
-            <SocialLinks dict={dict} variant="chips" only={HERO_LINKS} />
+            <SocialLinks dict={dict} variant="buttons" only={HERO_LINKS} />
           </div>
         </div>
 

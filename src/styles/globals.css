@@ -19,6 +19,13 @@
   --muted: #a6b2c8;
   --muted-2: #6f7f9d;
   --danger: #ff6b8a;
+  /* Plain iOS-style controls (everything except the robot's own screens):
+     filled buttons in a deeper azure that white text reads on, gray fills for
+     secondary buttons, fields and the language switch. */
+  --button: #0a74d1;
+  --button-ink: #fff;
+  --fill: #1a2335;
+  --fill-strong: #3d4a60;
   --radius: 16px;
   --font: var(--font-sans), var(--font-khmer), Inter, system-ui, sans-serif;
   --mono: var(--font-mono), var(--font-khmer), ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -206,52 +213,55 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 
 /* ── Buttons ────────────────────────────────────────────── */
 
+/* iOS buttons from before the glass redesign: flat fills, 50px tall (small:
+   34px), plain 12px corners, dimmed while pressed. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5em;
-  padding: 0.85em 1.45em;
-  border: 1px solid transparent;
+  gap: 9px;
+  height: 50px;
+  padding: 0 22px;
+  border: 0;
   border-radius: 12px;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 1.0625rem;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease,
+    filter 0.2s ease,
+    opacity 0.15s ease,
     background-color 0.2s ease,
     color 0.2s ease;
 }
 .btn:hover {
-  transform: translateY(-2px);
+  filter: brightness(1.12);
+}
+.btn:active {
+  opacity: 0.7;
+}
+.btn svg {
+  flex: none;
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 8px 28px -10px rgb(var(--accent-rgb) / calc(0.7 * var(--glow)));
-}
-.btn-primary:hover {
-  box-shadow: 0 12px 34px -8px rgb(var(--accent-rgb) / calc(0.85 * var(--glow)));
+  background: var(--button);
+  color: var(--button-ink);
 }
 
 .btn-ghost {
-  border-color: var(--line-strong);
-  background: rgba(0, 15, 46, 0.4);
+  background: var(--fill);
   color: var(--text);
-}
-.btn-ghost:hover {
-  border-color: var(--accent);
-  color: var(--accent);
 }
 
 .btn-small {
-  padding: 0.6em 1.1em;
-  font-size: 0.85rem;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  font-size: 0.9375rem;
 }
 
 /* ── Entrance animation (CSS only, works without JS) ────── */
