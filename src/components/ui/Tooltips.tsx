@@ -15,7 +15,6 @@ export function Tooltips() {
     const tooltip = document.createElement("div");
     tooltip.className = styles.tooltip ?? "";
     tooltip.setAttribute("aria-hidden", "true");
-    tooltip.hidden = true;
 
     const listeners = new AbortController();
     const { signal } = listeners;
@@ -24,7 +23,7 @@ export function Tooltips() {
 
     const hide = () => {
       window.clearTimeout(hideTimer);
-      tooltip.hidden = true;
+      tooltip.removeAttribute("data-visible");
       active = null;
     };
 
@@ -39,21 +38,25 @@ export function Tooltips() {
       if (tooltip.parentElement !== host) host.append(tooltip);
       active = trigger;
       tooltip.textContent = label;
-      tooltip.hidden = false;
 
       const rect = trigger.getBoundingClientRect();
       const { offsetWidth: width, offsetHeight: height } = tooltip;
       const { clientWidth, clientHeight } = document.documentElement;
       let left = rect.left + (rect.width - width) / 2;
       let top = rect.top - height - GAP;
+      let origin = "center bottom";
       if (trigger.dataset.tooltipSide === "left" && rect.left >= width + GAP * 2) {
         left = rect.left - width - GAP;
         top = rect.top + (rect.height - height) / 2;
+        origin = "right center";
       } else if (trigger.dataset.tooltipSide === "below" || top < GAP) {
         top = rect.bottom + GAP;
+        origin = "center top";
       }
       tooltip.style.left = `${Math.max(GAP, Math.min(left, clientWidth - width - GAP))}px`;
       tooltip.style.top = `${Math.max(GAP, Math.min(top, clientHeight - height - GAP))}px`;
+      tooltip.style.transformOrigin = origin;
+      tooltip.setAttribute("data-visible", "");
     };
 
     document.addEventListener("pointerover", (event) => {
