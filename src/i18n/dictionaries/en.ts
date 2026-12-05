@@ -21,6 +21,7 @@ export const en: Dictionary = {
     contact: "Contact",
     home: "Home",
     cv: "View CV",
+    brand: "sao-visal",
     language: "Language",
   },
   social: {

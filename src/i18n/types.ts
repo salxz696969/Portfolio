@@ -50,6 +50,8 @@ export interface Dictionary {
     home: string;
     /** The header button that opens the CV viewer. */
     cv: string;
+    /** The wordmark at the top left, between "~/" and "_". */
+    brand: string;
     /** Names the EN | ខ្មែរ switch for screen readers. */
     language: string;
   };

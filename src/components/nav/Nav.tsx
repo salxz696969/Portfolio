@@ -92,7 +92,9 @@ export function Nav({ dict }: { dict: Dictionary }) {
     <>
       <header className={styles.bar} data-scrolled={scrolled || undefined} data-tour-nav>
         <a className={styles.brand} href="#home" aria-label={dict.person.name}>
-          <span className={styles.prompt}>~/</span>sao-visal<span className={styles.cursor}>_</span>
+          <span className={styles.prompt}>~/</span>
+          {dict.nav.brand}
+          <span className={styles.cursor}>_</span>
         </a>
         <div className={styles.actions}>
           {/* An iOS segmented control: the thumb slides under the current language. */}
