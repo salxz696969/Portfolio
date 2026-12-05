@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { profile, socialLinks } from "@/content/profile";
+import { profile } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
-import { LinkLogo } from "@/components/contact/LinkLogo";
-import { ArrowSquareOut, FileText } from "@/components/ui/icons";
+import { ArrowSquareOut, FilePdf, FileText } from "@/components/ui/icons";
 import type { CvDesign } from "./designs";
 import styles from "./Overlays.module.css";
 
@@ -144,35 +143,22 @@ export function CvViewer({ dict, design = "current" }: { dict: Dictionary; desig
         </div>
       );
 
-    // A column of facts and actions beside the PDF (on phones, the column alone).
+    // A column beside the PDF: the file on top, its actions at the bottom (on phones, the column alone).
     case "side":
       return (
         <div className={styles.side}>
           <aside className={styles.sideInfo}>
-            <span className={styles.fileTile} aria-hidden="true">
-              <FileText size={30} />
-            </span>
-            <h2 className={styles.title}>{t.title}</h2>
-            <p className={styles.sideMeta}>
-              {dict.person.name} · {dict.person.role}
-            </p>
-            <p className={styles.sideFile}>{profile.cvFileName}</p>
+            <header className={styles.sideHead}>
+              <FilePdf className={styles.pdfIcon} size={48} />
+              <div>
+                <h2 className={styles.sideTitle}>{t.title}</h2>
+                <p className={styles.sideFile}>{profile.cvFileName}</p>
+              </div>
+            </header>
             <div className={styles.sideActions}>
               <DownloadButton dict={dict} look="label" />
               <OpenButton dict={dict} />
             </div>
-            <ul className={styles.sideLinks} aria-label={dict.social.listLabel}>
-              {socialLinks
-                .filter((link) => link.external)
-                .map((link) => (
-                  <li key={link.id}>
-                    <a className="btn btn-ghost" href={link.href} target="_blank" rel="noopener noreferrer">
-                      <LinkLogo id={link.id} />
-                      {dict.social[link.id]}
-                    </a>
-                  </li>
-                ))}
-            </ul>
           </aside>
           {inline && (
             <div className={styles.sideDoc}>

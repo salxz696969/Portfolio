@@ -20,6 +20,7 @@ export const Code = set(P.Code);
 export const Path = set(P.Path);
 export const ChatCircle = set(P.ChatCircle);
 export const FileText = set(P.FileText);
+export const FilePdf = set(P.FilePdf);
 export const PaperPlaneTilt = set(P.PaperPlaneTilt);
 export const EnvelopeSimple = set(P.EnvelopeSimple);
 export const Phone = set(P.Phone);
