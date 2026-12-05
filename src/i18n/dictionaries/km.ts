@@ -44,6 +44,7 @@ export const km: Dictionary = {
   },
   cv: {
     title: "ប្រវត្តិរូបសង្ខេប (CV)",
+    download: "ទាញយក",
     loading: "កំពុងផ្ទុក CV…",
     open: "បើក CV",
     zoomIn: "ពង្រីក",

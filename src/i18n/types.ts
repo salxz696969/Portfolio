@@ -74,6 +74,7 @@ export interface Dictionary {
   };
   cv: {
     title: string;
+    download: string;
     loading: string;
     open: string;
     zoomIn: string;

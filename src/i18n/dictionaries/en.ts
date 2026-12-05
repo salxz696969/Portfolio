@@ -44,6 +44,7 @@ export const en: Dictionary = {
   },
   cv: {
     title: "Curriculum vitae",
+    download: "Download",
     loading: "Loading CV…",
     open: "Open CV",
     zoomIn: "Zoom in",

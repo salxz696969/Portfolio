@@ -115,6 +115,8 @@
 .cvHeader {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   min-height: 52px;
   padding: 8px 16px 8px 60px;
 }
