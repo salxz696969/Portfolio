@@ -155,11 +155,19 @@ export const en: Dictionary = {
           },
           {
             title: "About",
-            text: "Move between the sections with the keyboard or the mouse.",
+            text: "Move between the sections with the arrow keys, the number keys or the mouse.",
+          },
+          {
+            title: "Experience",
+            text: "Work, education and programmes, each with its dates.",
           },
           {
             title: "Projects",
             text: "Each project with its stack and links, drawn in the terminal.",
+          },
+          {
+            title: "Skills with logos",
+            text: "In terminals that can show inline images, each skill gets its logo.",
           },
         ],
       },
@@ -180,8 +188,28 @@ export const en: Dictionary = {
             text: "A free learning site for Cambodian high-school students, following the national curriculum.",
           },
           {
-            title: "Home page",
-            text: "Lessons, forums, videos and an AI tutor, all reachable from the home page.",
+            title: "Lessons by grade and subject",
+            text: "Pick a grade, a subject and a topic. Each lesson is in Khmer with the English terms, with worked examples and tips.",
+          },
+          {
+            title: "3D models",
+            text: "Molecules and other objects are Three.js models you can turn and zoom inside the lesson.",
+          },
+          {
+            title: "Interactive graphs",
+            text: "Move the sliders and the graph redraws, so students see how each value changes the curve.",
+          },
+          {
+            title: "Video lessons",
+            text: "Short video lessons for each subject, which you can search by topic.",
+          },
+          {
+            title: "Forum",
+            text: "Students ask questions about a lesson, and others reply and like the posts.",
+          },
+          {
+            title: "AI tutor",
+            text: "Ask in Khmer or English and get a step-by-step answer, with the formulas written out.",
           },
           {
             title: "On a phone",
@@ -206,16 +234,28 @@ export const en: Dictionary = {
             text: "A web app on top of a model trained on 45,584 food delivery orders.",
           },
           {
-            title: "Pick an order",
-            text: "Choose a restaurant, drop a pin and set the order time. The map draws the road route and the app returns the estimate.",
+            title: "Pick a drop-off",
+            text: "Choose a restaurant and search for an address or drop a pin. The map draws the road route and gives its distance.",
+          },
+          {
+            title: "The estimate",
+            text: "XGBoost gives the delivery time, and the other four models' answers for the same order sit beside it.",
+          },
+          {
+            title: "Route explorer",
+            text: "Change the distance, traffic and weather of a sample route to see how each one moves the time.",
+          },
+          {
+            title: "The dataset",
+            text: "Browse, sort and filter the orders, raw or cleaned, and download them as CSV.",
+          },
+          {
+            title: "What drives delivery time",
+            text: "The analysis looks at each column, and keeps only what is known when the customer orders as a model input.",
           },
           {
             title: "How the models compare",
             text: "Five models scored on the newest orders. XGBoost has the lowest error, about 6 minutes.",
-          },
-          {
-            title: "The dataset",
-            text: "Browse, filter and download every order, either raw or cleaned.",
           },
         ],
       },
@@ -308,6 +348,10 @@ export const en: Dictionary = {
           {
             title: "Japanese vocabulary trainer",
             text: "Spaced repetition for kanji: each rating sets when the card comes back.",
+          },
+          {
+            title: "Sign in",
+            text: "Sign in with email or Google through Firebase Auth, so your reviews follow you.",
           },
           {
             title: "Type the reading",
