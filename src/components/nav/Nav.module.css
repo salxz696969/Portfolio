@@ -89,12 +89,12 @@
 
 /* --reach is how far a hovered tick stretches, the same for all items: just
    the width of the longest label ("Projects"). The current section's reaches
-   a step further. The rail at its widest (32 + 76 + 10 + 18 = 136px) stays
+   a step further. The rail at its widest (32 + 81 + 10 + 18 = 141px) stays
    clear of the content, which starts at --gutter (globals.css); change them
    together. */
 .rail {
   --reach: 56px;
-  --reach-current: calc(var(--reach) + 20px);
+  --reach-current: calc(var(--reach) + 25px);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Centred by flex, not translate(-50%), which can land on half a pixel and
      blur the 1px ticks. */
