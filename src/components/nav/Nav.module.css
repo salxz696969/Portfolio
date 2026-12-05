@@ -126,11 +126,23 @@
   opacity: 0.6;
 }
 
-/* Phones: the CV button keeps only its icon. */
+/* The page glyph fills 20 of its 24 units, so at 0.84em it is exactly as tall
+   as the label's capitals (Be Vietnam Pro: 0.7em) and, centred, its bottom
+   sits on the text's baseline. */
+.cv svg {
+  width: 0.84em;
+  height: 0.84em;
+}
+
+/* Phones: the CV button keeps only its icon, at its full size. */
 @media (max-width: 520px) {
   .cv {
     width: 32px;
     padding: 0;
+  }
+  .cv svg {
+    width: 14px;
+    height: 14px;
   }
   .cvLabel {
     display: none;
