@@ -106,9 +106,9 @@
 .rail ol {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
   margin: 0;
-  padding: 8px 0;
+  padding: 3px 0;
   list-style: none;
 }
 
@@ -116,7 +116,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 0;
+  /* Tall enough to meet the next item, so the space between them is hoverable. */
+  padding: 12px 0;
   color: var(--muted-2);
   transition: color 0.35s var(--ease);
 }
@@ -167,14 +168,14 @@
     transform 0.45s var(--ease);
 }
 
-/* Hovered items take the accent; the current section a brighter tint of it. */
+/* The current section is in the accent; hovered items in the same colour, dimmed. */
 .rail a:hover,
 .rail a:focus-visible {
-  color: var(--accent);
+  color: rgb(var(--accent-rgb) / 0.8);
 }
 
 .rail a[aria-current] {
-  color: color-mix(in srgb, var(--accent) 70%, #fff);
+  color: var(--accent);
 }
 
 .rail a[aria-current] .tick {
