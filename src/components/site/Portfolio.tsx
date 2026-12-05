@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import dynamic from "next/dynamic";
+import { useMemo, useState } from "react";
 import { profile } from "@/content/profile";
 import { stack } from "@/content/stack";
 import { useLocale } from "@/i18n/LocaleProvider";
@@ -16,10 +17,21 @@ import { Projects } from "@/components/sections/Projects";
 import { Stack } from "@/components/sections/Stack";
 import { SocialDock } from "@/components/social/SocialDock";
 import { Tour } from "@/components/tour/Tour";
+import type { Palette } from "@/scene/palette";
+
+/** The colour tuning panel, only under `pnpm dev`: production builds leave it out. */
+const ColorTuner =
+  process.env.NODE_ENV === "development"
+    ? dynamic(() => import("@/components/dev/ColorTuner").then((m) => m.ColorTuner), {
+        ssr: false,
+      })
+    : null;
 
 /** The one-page portfolio in the current language. */
 export function Portfolio() {
   const { dict } = useLocale();
+  // Only the dev colour tuner changes it; undefined means the default palette.
+  const [palette, setPalette] = useState<Palette>();
   const tourCopy = useMemo<TourCopy>(
     () => ({
       robot: dict.robot,
@@ -39,7 +51,9 @@ export function Portfolio() {
         modelUrl={profile.robotModelPath}
         carModelUrl={profile.carModelPath}
         faceStyle={profile.robotFace}
+        palette={palette}
       />
+      {ColorTuner && <ColorTuner onScenePalette={setPalette} />}
       <Nav dict={dict} />
       <SocialDock dict={dict} />
       <main>

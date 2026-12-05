@@ -1,6 +1,6 @@
 /* Design tokens: deep navy + azure, Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
    The colours match the default palette ("azure") in src/scene/palette.ts, which the
-   dev-only design picker can override. */
+   dev-only colour tuner (components/dev/ColorTuner.tsx) can override. */
 :root {
   --bg: #040e21;
   --bg-deep: #030b1b;
