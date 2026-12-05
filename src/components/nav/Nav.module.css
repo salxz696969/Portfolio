@@ -89,18 +89,22 @@
 
 /* --reach is how far a hovered tick stretches, the same for all items: just
    the width of the longest label ("Projects"). The current section's reaches
-   a step further. The rail at its widest (32 + 66 + 10 + 18 = 126px) stays
+   a step further. The rail at its widest (32 + 76 + 10 + 18 = 136px) stays
    clear of the content, which starts at --gutter (globals.css); change them
    together. */
 .rail {
   --reach: 56px;
-  --reach-current: calc(var(--reach) + 10px);
+  --reach-current: calc(var(--reach) + 20px);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Centred by flex, not translate(-50%), which can land on half a pixel and
+     blur the 1px ticks. */
   position: fixed;
+  inset-block: 0;
   left: 32px;
-  top: 50%;
   z-index: var(--z-nav);
-  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
 }
 
 .rail ol {
@@ -110,6 +114,7 @@
   margin: 0;
   padding: 3px 0;
   list-style: none;
+  pointer-events: auto;
 }
 
 .rail a {
@@ -134,9 +139,9 @@
   width: 18px;
   height: 18px;
   font-family: var(--font-mono), monospace;
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   font-weight: 500;
-  letter-spacing: -0.08em;
+  letter-spacing: -0.12em;
   white-space: nowrap;
 }
 
@@ -147,7 +152,7 @@
   flex: none;
   align-items: flex-end;
   width: 12px;
-  height: 1px;
+  height: var(--hair, 1px);
   background: currentColor;
   transition: width 0.45s var(--ease);
 }
@@ -216,6 +221,21 @@
   .label {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* On 125% and 150% display scaling a 1px line covers a fraction of a screen
+   pixel more than one, so ticks drew 1 or 2 pixels thick depending on where
+   they landed. Exactly one screen pixel keeps them all alike. */
+@media (resolution: 1.25dppx) {
+  .rail {
+    --hair: 0.8px;
+  }
+}
+
+@media (resolution: 1.5dppx) {
+  .rail {
+    --hair: calc(2px / 3);
   }
 }
 
