@@ -15,6 +15,24 @@ export interface GridBox {
   height: number;
 }
 
+const stackImages = new Map<string, HTMLImageElement>();
+
+/** Load the published artwork before the panels paint their first frame. */
+export async function preloadStackLogos(items: readonly StackItem[]) {
+  const sources = new Set(items.map((item) => getIcon(item.icon).stackAsset));
+  await Promise.all([...sources].map(async (source) => {
+    if (!source) return;
+    let image = stackImages.get(source);
+    if (!image) {
+      image = new Image();
+      image.src = source;
+      stackImages.set(source, image);
+    }
+    // The vector mark is available if the image cannot load.
+    await image.decode().catch(() => stackImages.delete(source));
+  }));
+}
+
 /** Brand icons with their names underneath, in a grid with the last row centred. */
 export function drawIconGrid(
   c: CanvasRenderingContext2D,
@@ -37,14 +55,19 @@ export function drawIconGrid(
     const cx = box.left + (cols - inRow) * (cellW / 2) + col * cellW + cellW / 2;
     const iconTop = box.top + row * cellH + (cellH - (iconSize + labelSize * 1.7)) / 2;
     const icon = getIcon(item.icon);
+    const image = icon.stackAsset ? stackImages.get(icon.stackAsset) : undefined;
 
     c.save();
-    c.translate(cx - iconSize / 2, iconTop);
-    c.scale(iconSize / 24, iconSize / 24);
     c.shadowColor = icon.color;
     c.shadowBlur = 18 * glow;
-    c.fillStyle = icon.color;
-    c.fill(new Path2D(icon.path));
+    if (image?.naturalWidth) {
+      c.drawImage(image, cx - iconSize / 2, iconTop, iconSize, iconSize);
+    } else {
+      c.translate(cx - iconSize / 2, iconTop);
+      c.scale(iconSize / 24, iconSize / 24);
+      c.fillStyle = icon.color;
+      c.fill(new Path2D(icon.path), icon.evenOdd ? "evenodd" : "nonzero");
+    }
     c.restore();
 
     c.save();

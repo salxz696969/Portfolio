@@ -31,6 +31,10 @@
   gap: 12px;
 }
 
+.buttons .githubLogo {
+  height: 1em;
+}
+
 .icons {
   flex-direction: column;
   align-items: center;

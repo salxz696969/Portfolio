@@ -26,11 +26,20 @@ export function Icon({ name, size = 20, brand = false, inline = false, className
   }
 
   const icon = getIcon(name);
+  if (brand && icon.stackAsset) {
+    return (
+      <svg viewBox="0 0 24 24" width={size} height={size} className={className} aria-hidden="true" focusable="false">
+        <image href={icon.stackAsset} width="24" height="24" />
+      </svg>
+    );
+  }
+
+  const linkedInBlue = brand && name === "linkedin";
   // A logo shown among Phosphor icons (it has an ink box) is cut to its own
   // drawing: beside a label at cap height (CSS), elsewhere as tall as a
   // Phosphor drawing at this size. Among other brand logos (the tech stack,
   // `brand`) it keeps the full box like they do.
-  const ink = brand ? undefined : icon.ink;
+  const ink = !brand || linkedInBlue ? icon.ink : undefined;
   const tall = size * DRAWN;
   return (
     <svg
@@ -41,6 +50,7 @@ export function Icon({ name, size = 20, brand = false, inline = false, className
       focusable="false"
       className={[ink && inline && "btn-logo", className].filter(Boolean).join(" ") || undefined}
     >
+      {linkedInBlue && <rect x="2" y="2" width="20" height="20" fill="#ffffff" />}
       <path fill={brand ? icon.color : "currentColor"} fillRule={icon.evenOdd ? "evenodd" : undefined} d={icon.path} />
     </svg>
   );

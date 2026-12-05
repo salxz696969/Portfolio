@@ -17,7 +17,6 @@ export function Stack({ dict }: { dict: Dictionary }) {
           <SectionTitle number={2} id="stack-title">
             {dict.stack.title}
           </SectionTitle>
-          <p className={styles.hint}>{dict.stack.hint}</p>
         </div>
 
         <div className={styles.ringAnchor} data-tour-anchor="ring" aria-hidden="true" />

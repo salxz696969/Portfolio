@@ -104,7 +104,6 @@ export interface Dictionary {
   };
   stack: {
     title: string;
-    hint: string;
     groups: Record<StackGroupId, string>;
   };
   projects: {

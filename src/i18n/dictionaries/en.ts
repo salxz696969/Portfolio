@@ -73,7 +73,6 @@ export const en: Dictionary = {
   },
   stack: {
     title: "Tech stack",
-    hint: "keep scrolling to slide through",
     groups: {
       languages: "Languages",
       frontend: "Frontend & Mobile",

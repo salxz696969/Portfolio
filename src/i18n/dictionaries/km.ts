@@ -77,7 +77,6 @@ export const km: Dictionary = {
   },
   stack: {
     title: "បច្ចេកវិទ្យា",
-    hint: "បន្តរំកិល ដើម្បីមើលបន្ត",
     groups: {
       languages: "ភាសាសរសេរកម្មវិធី",
       frontend: "Frontend និង Mobile",

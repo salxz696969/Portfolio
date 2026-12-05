@@ -9,13 +9,6 @@
   position: relative;
 }
 
-.hint {
-  margin-top: 8px;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.82rem;
-}
-
 .ringAnchor {
   display: none;
 }

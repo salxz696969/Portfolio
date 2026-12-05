@@ -76,11 +76,11 @@
   line-height: 1.4;
 }
 
-/* The four viewBoxes use the drawing's height. Each icon shares the label's cap height. */
+/* Each viewBox fits the drawing's height, so all four icons draw at the same size. */
 .label svg {
   flex: none;
-  width: 0.99em;
-  height: 0.74em;
+  width: 1.34em;
+  height: 1em;
 }
 
 .now .label,

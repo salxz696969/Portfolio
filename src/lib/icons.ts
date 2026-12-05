@@ -41,8 +41,10 @@ export type Ink = readonly [number, number, number, number];
 
 export interface Icon {
   path: string;
-  /** Brand color, already lightened when the original is too dark for a navy background. */
+  /** Brand color or a published light mark for dark backgrounds. */
   color: string;
+  /** Published brand artwork for the tech stack. */
+  stackAsset?: string;
   /** Only the icons used beside a button label need one. */
   ink?: Ink;
   /** The path's cut-outs need fill-rule evenodd. */
@@ -102,25 +104,27 @@ const custom: Record<string, Icon> = {
   },
 };
 
-/** Lighten very dark brand colors so they read on the navy background. */
-function readable(hex: string): string {
-  const n = parseInt(hex, 16);
-  const r = (n >> 16) & 255,
-    g = (n >> 8) & 255,
-    b = n & 255;
-  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  if (lum > 0.28) return `#${hex}`;
-  if (lum < 0.12) return "#e6f1ff";
-  // Mix halfway towards white.
-  const mix = (c: number) => Math.round(c + (255 - c) * 0.55);
-  return `#${[mix(r), mix(g), mix(b)].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
-}
+// Published white variants for the dark panels.
+const LIGHT_MARKS = new Set(["angular", "express", "github", "modelcontextprotocol", "nextdotjs", "opencode"]);
+
+// See public/stack-logos/SOURCES.md for the original artwork.
+const STACK_ASSETS = new Set([
+  "angular", "claude", "cloudflare", "codex", "dart", "docker", "express", "fastapi", "flutter",
+  "git", "github", "googlegemini", "javascript", "modelcontextprotocol", "mongodb", "nestjs",
+  "nextdotjs", "nodedotjs", "opencode", "postgresql", "python", "react", "sqlite", "svelte",
+  "tailwindcss", "typescript",
+]);
 
 const table = new Map<string, Icon>();
 for (const icon of brand) {
-  table.set(icon.slug, { path: icon.path, color: readable(icon.hex), ink: BRAND_INK[icon.slug] });
+  table.set(icon.slug, {
+    path: icon.path,
+    color: LIGHT_MARKS.has(icon.slug) ? "#ffffff" : `#${icon.hex}`,
+    ink: BRAND_INK[icon.slug],
+  });
 }
 for (const [key, icon] of Object.entries(custom)) table.set(key, icon);
+for (const key of STACK_ASSETS) getIcon(key).stackAsset = `/stack-logos/${key}.png`;
 
 export function getIcon(key: string): Icon {
   const icon = table.get(key);

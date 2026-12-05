@@ -3,6 +3,7 @@ import { loadCarModel } from "./Car";
 import { loadRobotModel } from "./ModelRobot";
 import { DEFAULT_PALETTE, paletteById, setScenePalette, type Palette } from "./palette";
 import type { DeckDesign } from "./deckLayouts";
+import { preloadStackLogos } from "./holoDraw";
 import { Tour, type TourCopy, type TourOptions } from "./Tour";
 
 export type { RobotLines, TourCopy, TourOptions } from "./Tour";
@@ -50,6 +51,7 @@ export async function createTour(
   const [robotModel, carModel] = await Promise.all([
     tryLoad(modelUrl, loadRobotModel, "Robot"),
     tryLoad(carModelUrl, loadCarModel, "Car"),
+    preloadStackLogos(rest.copy.stack.flatMap((group) => group.items)),
   ]);
   setScenePalette(palette ?? paletteById(DEFAULT_PALETTE));
   return new Tour({ ...rest, robotModel, carModel });

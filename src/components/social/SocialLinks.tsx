@@ -52,7 +52,13 @@ export function SocialLinks({ dict, variant, only, className }: SocialLinksProps
                 // It opens the message form, so it shows that form's bubble, not an envelope.
                 <ChatCircle size={variant === "icons" ? 20 : 17} className={variant === "buttons" ? "btn-glyph" : undefined} />
               ) : (
-                <Icon name={link.icon} size={variant === "icons" ? 20 : 17} inline={variant === "buttons"} />
+                <Icon
+                  name={link.icon}
+                  size={variant === "icons" ? 20 : 17}
+                  brand={link.id === "linkedin"}
+                  inline={variant === "buttons"}
+                  className={variant === "buttons" && link.id === "github" ? styles.githubLogo : undefined}
+                />
               )}
               {variant !== "icons" && <span>{dict.social[link.id]}</span>}
             </a>
