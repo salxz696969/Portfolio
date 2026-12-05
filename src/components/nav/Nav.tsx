@@ -4,10 +4,23 @@ import { useEffect, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
-import { FileIcon } from "@/components/overlays/glyphs";
+import {
+  BriefcaseIcon,
+  ChatIcon,
+  FileIcon,
+  FolderIcon,
+  LayersIcon,
+  UserIcon,
+} from "@/components/overlays/glyphs";
 import styles from "./Nav.module.css";
 
-const SECTIONS = ["about", "stack", "projects", "experience", "contact"] as const;
+const SECTIONS = [
+  { id: "about", Glyph: UserIcon },
+  { id: "stack", Glyph: LayersIcon },
+  { id: "projects", Glyph: FolderIcon },
+  { id: "experience", Glyph: BriefcaseIcon },
+  { id: "contact", Glyph: ChatIcon },
+] as const;
 
 /**
  * The top bar (name on the left; language and CV on the right) and the
@@ -31,7 +44,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
       },
       { rootMargin: "-50% 0px -50% 0px" },
     );
-    for (const id of SECTIONS) {
+    for (const { id } of SECTIONS) {
       const section = document.getElementById(id);
       if (section) observer.observe(section);
     }
@@ -76,10 +89,10 @@ export function Nav({ dict }: { dict: Dictionary }) {
 
       <nav className={styles.rail} aria-label={dict.nav.sections}>
         <ol>
-          {SECTIONS.map((id, i) => (
+          {SECTIONS.map(({ id, Glyph }) => (
             <li key={id}>
               <a href={`#${id}`} aria-current={active === id ? "true" : undefined}>
-                <span className={styles.num}>{String(i + 1).padStart(2, "0")}</span>
+                <Glyph size={18} />
                 <span className={styles.label}>{dict.nav[id]}</span>
               </a>
             </li>

@@ -10,17 +10,28 @@
   gap: 24px;
   height: var(--nav-h);
   padding-inline: var(--gutter);
-  border-bottom: 1px solid transparent;
-  transition:
-    background-color 0.3s ease,
-    border-color 0.3s ease;
 }
 
-.bar[data-scrolled] {
-  background: rgba(0, 10, 31, 0.74);
-  border-bottom-color: var(--line);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+/* Once scrolled, the page background fades in behind the bar and fades out
+   below it, so there is no edge: the content just dims as it passes under. */
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -28px;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg) 94%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 80%, transparent) 60%,
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.bar[data-scrolled]::before {
+  opacity: 1;
 }
 
 .brand {
@@ -120,9 +131,8 @@
     background-color 0.2s ease;
 }
 
-.num {
-  font-family: var(--mono);
-  font-size: 0.74rem;
+.rail a svg {
+  flex: none;
 }
 
 .label {
