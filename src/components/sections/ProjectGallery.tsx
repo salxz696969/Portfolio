@@ -19,8 +19,9 @@ const TAP_SLOP = 8;
 const SWIPE = 40;
 /**
  * Fired (bubbling, from the inline gallery) each time the gallery moves on,
- * with `detail.step` 1 (next) or -1 (previous): the 3D tour has the robot
- * swipe its tablet the same way.
+ * with `detail.step` 1 (next) or -1 (previous) and `detail.index`, the
+ * screenshot now showing: the 3D tour has the robot swipe its tablet the same
+ * way, and shows the screenshots on it (from the `data-tour-gallery` strip).
  */
 export const GALLERY_STEP = "tour:gallery-step";
 
@@ -144,7 +145,9 @@ export function ProjectGallery({
   useEffect(() => {
     if (index === lastIndex.current) return;
     lastIndex.current = index;
-    rootRef.current?.dispatchEvent(new CustomEvent(GALLERY_STEP, { bubbles: true, detail: { step: lastStep.current } }));
+    rootRef.current?.dispatchEvent(
+      new CustomEvent(GALLERY_STEP, { bubbles: true, detail: { step: lastStep.current, index } }),
+    );
   }, [index]);
 
   // Only run the slideshow while it is on screen.
@@ -233,7 +236,7 @@ export function ProjectGallery({
             if (moved.current <= TAP_SLOP) setOpen(true);
           }}
         >
-          <div className={stripClass} style={stripStyle} onTransitionEnd={settle}>
+          <div className={stripClass} style={stripStyle} onTransitionEnd={settle} data-tour-gallery>
             {slides("(max-width: 900px) 92vw, 45vw", true)}
           </div>
         </div>

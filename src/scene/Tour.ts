@@ -23,7 +23,7 @@ import {
   type Spring,
 } from "./math";
 import { deckPosition, type DeckDesign } from "./deckLayouts";
-import { listPosition, railSide } from "./projectRail";
+import { listPosition, loopOffset, railSide } from "./projectRail";
 import { SWIPE_TIME, swipeStroke, type SwipeFrame } from "./swipe";
 import { HoloDeck, type DeckGroup, type HandTablet, type SceneFonts } from "./HoloDeck";
 import { Road, SIGN_SPACING } from "./Road";
@@ -146,6 +146,8 @@ const RAIL_YAW = 0.55;
 const RAIL_RESPONSE = 8;
 /** ProjectGallery's event when a gallery moves on (the scene doesn't import React code). */
 const GALLERY_STEP = "tour:gallery-step";
+/** How quickly the screenshots on the robot's tablet slide to the gallery's (per second). */
+const TABLET_SLIDE = 7;
 /**
  * The robot over the open full-size viewer: its height as a share of the
  * screenshot's, where its middle is (in from the top right corner, as shares
@@ -294,6 +296,14 @@ export class Tour {
   private readonly railStroke: SwipeFrame = { x: 0, touch: 0 };
   private railFinger = 0.75;
   private railTouch = 0;
+  /**
+   * The gallery on the tablet's screen: its project, its screenshots, and
+   * which one is in the middle (continuous, wrapping; it slides to `target`).
+   */
+  private galleryItem: Element | null = null;
+  private galleryShots: HTMLImageElement[] = [];
+  private tabletAt = 0;
+  private tabletTarget = 0;
   /** The open full-size viewer's screenshot, which the robot hovers over (null while it is closed). */
   private viewer: HTMLElement | null = null;
   private readonly viewerWatch: MutationObserver;
@@ -872,6 +882,24 @@ export class Tour {
     const stroke = swipeStroke(this.railSwipePhase, this.railSwipeDirection, this.railStroke);
     this.railFinger = damp(this.railFinger, stroke.x, 14, dt);
     this.railTouch = damp(this.railTouch, stroke.touch, 20, dt);
+
+    // The tablet shows the gallery of the project in front (or of the open viewer).
+    const item = this.viewer?.closest("[data-tour-project]") ?? items[front] ?? null;
+    if (item !== this.galleryItem) {
+      this.galleryItem = item;
+      const strip = [...(item?.querySelectorAll<HTMLImageElement>("[data-tour-gallery] img") ?? [])];
+      // The strip has a copy of the last screenshot first and of the first last.
+      this.galleryShots = strip.length > 1 ? strip.slice(1, -1) : strip;
+      const showing = this.galleryShots.findIndex((shot) => shot.getAttribute("aria-hidden") === "false");
+      this.tabletTarget = Math.max(0, showing);
+      this.tabletAt = this.tabletTarget;
+    }
+    const count = this.galleryShots.length;
+    if (count > 0) {
+      const slide = loopOffset(this.tabletTarget - this.tabletAt, count) * (1 - Math.exp(-TABLET_SLIDE * dt));
+      this.tabletAt = (((this.tabletAt + slide) % count) + count) % count;
+    }
+    this.tablet.show(this.galleryShots, this.tabletAt);
   }
 
   /**
@@ -879,11 +907,11 @@ export class Tour {
    * viewer's), the robot swipes its tablet the same way, as if it did it.
    */
   private readonly onGalleryStep = (event: Event) => {
-    if (this.reducedMotion) return;
     const item = event.target instanceof Element ? event.target.closest("[data-tour-project]") : null;
-    const front = Math.round(this.projectPos);
-    if (!this.viewer && (!item || this.dom.projectItems.indexOf(item as HTMLElement) !== front)) return;
-    const step = (event as CustomEvent<{ step?: number }>).detail?.step ?? 1;
+    if (!item || item !== this.galleryItem) return;
+    const { step = 1, index } = (event as CustomEvent<{ step?: number; index?: number }>).detail ?? {};
+    if (typeof index === "number") this.tabletTarget = index;
+    if (this.reducedMotion) return;
     // Direction 1 drags right to left, bringing the next screenshot in from the right.
     this.railSwipeDirection = step < 0 ? -1 : 1;
     this.railSwipePhase = 0;

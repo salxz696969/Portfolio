@@ -29,6 +29,7 @@ import { disposeTree } from "./dispose";
 import { drawIconGrid, softDisc } from "./holoDraw";
 import { DRUM_HEIGHT, DRUM_RADIUS, HoloDrum } from "./HoloDrum";
 import { clamp } from "./math";
+import { loopOffset } from "./projectRail";
 import { rgba, scenePalette } from "./palette";
 
 export interface DeckGroup {
@@ -99,9 +100,13 @@ const UP = new Vector3(0, 1, 0);
 /** A touch screen the robot carries (see `HoloDeck.makeTablet`). */
 export interface HandTablet {
   readonly group: Group;
+  /** Puts a gallery's screenshots on the screen, `at` (continuous, wrapping) in the middle. */
+  show(shots: readonly HTMLImageElement[], at: number): void;
   update(fingerX: number, touch: number, shown: number): void;
   dispose(): void;
 }
+/** Middle of the tablet's swipe strip, from the middle of the screen as a share of its height (towards the bottom). */
+const TABLET_SWIPE_Y = 262 / 316 - 0.5;
 
 /**
  * The tech stack as floating hologram panels, one per group, that slide right
@@ -413,10 +418,11 @@ export class HoloDeck {
   }
 
   /**
-   * A copy of the touch screen for the robot to carry: add `group` to the
-   * robot's root and it sits where the robot's hands reach in its console
-   * pose (as at the circle and the drums). `update` moves the fingertip's
-   * glow (`fingerX` -1 … 1, `touch` 0..1) and fades the glass in (`shown`).
+   * A tablet for the robot to carry: add `group` to the robot's root and it
+   * sits where the robot's hands reach in its console pose (as at the circle
+   * and the drums), turned up towards its face. `show` puts a gallery on its
+   * screen; `update` moves the fingertip's glow (`fingerX` -1 … 1, `touch`
+   * 0..1) and fades the tablet in (`shown`).
    */
   makeTablet(): HandTablet {
     // At the circle the robot (scale CIRCLE.robotScale) has the pad at
@@ -424,11 +430,27 @@ export class HoloDeck {
     const unit = 1 / CIRCLE.robotScale;
     const group = new Group();
     group.position.copy(PAD_FROM_ROBOT).multiplyScalar(unit);
-    group.rotation.set(CIRCLE.padTilt, 0, 0);
+    // Facing the robot, which looks down at it, not the viewer.
+    group.rotation.set(-Math.PI - CIRCLE.padTilt, 0, 0);
     group.scale.setScalar(CIRCLE.padScale * unit);
-    const glassMaterial = this.pad.material.clone();
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 316;
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    // The page sees it from behind, through the glass: unflipped, the picture reads upright from there.
+    texture.flipY = false;
+    const glassMaterial = new MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+      side: DoubleSide,
+      toneMapped: false,
+    });
     const glass = new Mesh(this.pad.geometry, glassMaterial);
     const contact = this.contact.clone();
+    // On the swipe strip, on the page's side of the glass.
+    contact.position.set(0, TABLET_SWIPE_Y * PAD_H, -0.002);
     const contactMaterials: MeshBasicMaterial[] = [];
     contact.traverse((node) => {
       if (node instanceof Mesh) {
@@ -439,8 +461,22 @@ export class HoloDeck {
     glass.add(contact);
     group.add(glass);
     group.visible = false;
+
+    let drawnShots: readonly HTMLImageElement[] | null = null;
+    let drawnAt = 0;
+    let drawnReady = -1;
     return {
       group,
+      show(shots, at) {
+        // Redraw when the gallery or its place changes, or another picture has loaded.
+        const ready = shots.filter(isLoaded).length;
+        if (shots === drawnShots && Math.abs(at - drawnAt) < 0.002 && ready === drawnReady) return;
+        drawnShots = shots;
+        drawnAt = at;
+        drawnReady = ready;
+        drawTablet(canvas, shots, at);
+        texture.needsUpdate = true;
+      },
       update(fingerX, touch, shown) {
         group.visible = shown > 0.01;
         glassMaterial.opacity = (0.82 + 0.18 * touch) * shown;
@@ -450,6 +486,7 @@ export class HoloDeck {
         for (const material of contactMaterials) material.opacity = 0.9 * touch * shown;
       },
       dispose() {
+        texture.dispose();
         glassMaterial.dispose();
         for (const material of contactMaterials) material.dispose();
       },
@@ -573,3 +610,94 @@ function drawPad(canvas: HTMLCanvasElement) {
   c.strokeStyle = rgba(accent, 0.55);
   c.stroke();
 }
+
+/**
+ * The robot's tablet by the projects: the gallery's screenshot in the
+ * middle with its neighbours peeking in at the sides (sliding as `at`
+ * changes), a dot per screenshot, and below them a strip left clear for the
+ * swipe, marked only by a faint track. A picture still loading is a
+ * placeholder.
+ */
+function drawTablet(canvas: HTMLCanvasElement, shots: readonly HTMLImageElement[], at: number) {
+  const { accent } = scenePalette();
+  const c = canvas.getContext("2d")!;
+  const w = canvas.width;
+  const h = canvas.height;
+  drawPad(canvas);
+  c.save();
+  c.beginPath();
+  c.roundRect(6, 6, w - 12, h - 12, 26);
+  c.clip();
+
+  // The screenshots: 16:10 cards, the middle one full size and lit.
+  const cardW = 232;
+  const cardH = cardW / 1.6;
+  const cy = 26 + cardH / 2;
+  const gap = 250;
+  const n = shots.length;
+  const card = (x: number, scale: number) => {
+    const cw = cardW * scale;
+    const ch = cardH * scale;
+    c.beginPath();
+    c.roundRect(x - cw / 2, cy - ch / 2, cw, ch, 12 * scale);
+    return { left: x - cw / 2, top: cy - ch / 2, cw, ch };
+  };
+  for (let i = 0; i < n; i++) {
+    const d = loopOffset(i - at, n);
+    if (Math.abs(d) > 1.6) continue;
+    const near = Math.min(1, Math.abs(d));
+    const box = card(w / 2 + d * gap, 1 - 0.2 * near);
+    c.save();
+    c.globalAlpha = 1 - 0.6 * near;
+    c.clip();
+    const shot = shots[i]!;
+    if (isLoaded(shot)) {
+      c.drawImage(shot, box.left, box.top, box.cw, box.ch);
+    } else {
+      c.fillStyle = rgba(accent, 0.18);
+      c.fillRect(box.left, box.top, box.cw, box.ch);
+    }
+    c.restore();
+    c.lineWidth = 2;
+    c.strokeStyle = near < 0.5 ? rgba(accent, 0.9) : "rgba(255, 255, 255, 0.25)";
+    c.stroke();
+  }
+  if (n === 0) {
+    card(w / 2, 1);
+    c.fillStyle = rgba(accent, 0.14);
+    c.fill();
+  }
+
+  // A dot per screenshot.
+  const current = n > 0 ? (((Math.round(at) % n) + n) % n) : 0;
+  for (let i = 0; i < n; i++) {
+    c.beginPath();
+    c.arc(w / 2 + (i - (n - 1) / 2) * 16, cy + cardH / 2 + 18, i === current ? 4.5 : 3, 0, Math.PI * 2);
+    c.fillStyle = i === current ? rgba(accent, 1) : "rgba(255, 255, 255, 0.3)";
+    c.fill();
+  }
+
+  // The swipe strip: a faint track with an arrow at each end, clear in the middle for the finger.
+  const ty = h * (0.5 + TABLET_SWIPE_Y);
+  c.beginPath();
+  c.roundRect(44, ty - 28, w - 88, 56, 28);
+  c.fillStyle = "rgba(255, 255, 255, 0.04)";
+  c.fill();
+  c.lineWidth = 2;
+  c.strokeStyle = rgba(accent, 0.3);
+  c.stroke();
+  c.lineWidth = 3;
+  c.lineCap = "round";
+  c.strokeStyle = rgba(accent, 0.55);
+  c.beginPath();
+  c.moveTo(78, ty - 10);
+  c.lineTo(68, ty);
+  c.lineTo(78, ty + 10);
+  c.moveTo(w - 78, ty - 10);
+  c.lineTo(w - 68, ty);
+  c.lineTo(w - 78, ty + 10);
+  c.stroke();
+  c.restore();
+}
+
+const isLoaded = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;

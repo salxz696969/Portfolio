@@ -18,6 +18,16 @@ export function listPosition(centres: readonly number[], y: number): number {
 }
 
 /**
+ * `offset` between two places on a loop of `count` (a gallery that wraps
+ * round), taken the short way: in [-count/2, count/2).
+ */
+export function loopOffset(offset: number, count: number): number {
+  if (count < 1) return 0;
+  const half = count / 2;
+  return ((((offset + half) % count) + count) % count) - half;
+}
+
+/**
  * Which side of the line the robot stands on at a list position. Even
  * projects have their screenshot on the left (side -1), odd ones on the
  * right (+1); halfway between two projects it crosses the line.

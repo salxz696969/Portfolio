@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { listPosition, railSide } from "./projectRail";
+import { listPosition, loopOffset, railSide } from "./projectRail";
+
+describe("loopOffset", () => {
+  it("is the plain difference when that is the short way", () => {
+    expect(loopOffset(1, 5)).toBe(1);
+    expect(loopOffset(-2, 5)).toBe(-2);
+  });
+
+  it("goes round the end when that is shorter", () => {
+    expect(loopOffset(4, 5)).toBe(-1);
+    expect(loopOffset(-4, 5)).toBe(1);
+    expect(loopOffset(-3.5, 4)).toBeCloseTo(0.5);
+  });
+
+  it("copes with one picture or none", () => {
+    expect(loopOffset(0, 1)).toBe(0);
+    expect(loopOffset(3, 0)).toBe(0);
+  });
+});
 
 describe("listPosition", () => {
   const centres = [100, 300, 700];
