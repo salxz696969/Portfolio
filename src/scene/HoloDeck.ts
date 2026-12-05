@@ -11,7 +11,6 @@ import {
   NormalBlending,
   type Object3D,
   PlaneGeometry,
-  RingGeometry,
   SRGBColorSpace,
   Vector3,
 } from "three";
@@ -101,12 +100,11 @@ const UP = new Vector3(0, 1, 0);
 export interface HandTablet {
   readonly group: Group;
   /** Puts a gallery's screenshots on the screen, `at` (continuous, wrapping) in the middle. */
-  show(shots: readonly HTMLImageElement[], at: number): void;
-  update(fingerX: number, touch: number, shown: number): void;
+  show(shots: readonly HTMLImageElement[], at: number, rise?: number): void;
+  /** `touch` (0..1) brightens the glass while the finger is on it; `shown` fades the tablet in. */
+  update(touch: number, shown: number): void;
   dispose(): void;
 }
-/** Middle of the tablet's swipe strip, from the middle of the screen as a share of its height (towards the bottom). */
-const TABLET_SWIPE_Y = 262 / 316 - 0.5;
 
 /**
  * The tech stack as floating hologram panels, one per group, that slide right
@@ -124,8 +122,6 @@ export class HoloDeck {
   private readonly padCanvas = document.createElement("canvas");
   private readonly padTexture: CanvasTexture;
   private readonly pad: Mesh<PlaneGeometry, MeshBasicMaterial>;
-  private readonly contact: Group;
-  private readonly contactMaterials: MeshBasicMaterial[];
   private readonly beam: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly placement = newPlacement();
   private readonly glow: number;
@@ -213,36 +209,6 @@ export class HoloDeck {
     );
     this.pad.rotation.order = "YXZ";
     this.group.add(this.pad);
-
-    // A soft glow under the fingertip while it is on the glass, with a ring
-    // round it, following the swipe.
-    this.contact = new Group();
-    const contactGlow = new Mesh(
-      new CircleGeometry(0.11, 32),
-      new MeshBasicMaterial({
-        map: softDisc(accent),
-        transparent: true,
-        depthWrite: false,
-        blending: AdditiveBlending,
-        toneMapped: false,
-      }),
-    );
-    const contactRing = new Mesh(
-      new RingGeometry(0.045, 0.06, 40),
-      new MeshBasicMaterial({
-        color: accent,
-        transparent: true,
-        depthWrite: false,
-        side: DoubleSide,
-        blending: glow > 0.5 ? AdditiveBlending : NormalBlending,
-        toneMapped: false,
-      }),
-    );
-    this.contactMaterials = [contactGlow.material, contactRing.material];
-    this.contact.add(contactGlow, contactRing);
-    // On the swipe strip, below the mini slider.
-    this.contact.position.set(0, -TABLET_SWIPE_Y * PAD_H, 0.002);
-    this.pad.add(this.contact);
 
     // A faint beam from the pad to the front panel's right edge (placed in setCompact).
     const beamGeometry = new BufferGeometry();
@@ -387,12 +353,10 @@ export class HoloDeck {
   /**
    * Lays the panels out for `position` (0 … count - 1, continuous). `speed`
    * is how fast they are sliding, in panels per second: the beam brightens
-   * while the robot is swiping. `fingerX` (-1 viewer's left … 1 right) and
-   * `touch` (0..1) are the robot's finger on the touch screen: a glow
-   * follows the fingertip on the glass.
+   * while the robot is swiping. `touch` (0..1) is the robot's finger on the
+   * touch screen: the glass brightens while it is down.
    */
-  update(position: number, speed: number, time: number, fingerX = 0, touch = 0) {
-    const atConsole = this.robotStance().console;
+  update(position: number, speed: number, time: number, touch = 0) {
     // The touch screen's mini slider follows the panels (round the drum, it wraps).
     if (!(Math.abs(position - this.padAt) < 0.002)) {
       this.padAt = position;
@@ -401,10 +365,6 @@ export class HoloDeck {
     }
     this.pad.material.opacity = 0.82 + 0.18 * touch;
     this.pad.scale.setScalar(this.padBase);
-    this.contact.visible = atConsole && touch > 0.02;
-    this.contact.position.x = clamp(fingerX, -1, 1) * PAD_W * 0.36;
-    this.contact.scale.setScalar(0.7 + 0.3 * touch);
-    for (const material of this.contactMaterials) material.opacity = 0.9 * touch;
     const design = this.design;
     if (isDrumDesign(design)) this.drum.update(position);
     const p = this.placement;
@@ -458,47 +418,39 @@ export class HoloDeck {
       toneMapped: false,
     });
     const glass = new Mesh(this.pad.geometry, glassMaterial);
-    const contact = this.contact.clone();
-    // On the swipe strip, on the page's side of the glass.
-    contact.position.set(0, TABLET_SWIPE_Y * PAD_H, -0.002);
-    const contactMaterials: MeshBasicMaterial[] = [];
-    contact.traverse((node) => {
-      if (node instanceof Mesh) {
-        node.material = (node.material as MeshBasicMaterial).clone();
-        contactMaterials.push(node.material as MeshBasicMaterial);
-      }
-    });
-    glass.add(contact);
     group.add(glass);
     group.visible = false;
 
     let drawnShots: readonly HTMLImageElement[] | null = null;
     let drawnAt = 0;
+    let drawnRise = 0;
     let drawnReady = -1;
     return {
       group,
-      show(shots, at) {
+      show(shots, at, rise = 0) {
         // Redraw when the gallery or its place changes, or another picture has loaded.
         const ready = shots.filter(isLoaded).length;
-        if (shots === drawnShots && Math.abs(at - drawnAt) < 0.002 && ready === drawnReady) return;
+        if (
+          shots === drawnShots &&
+          Math.abs(at - drawnAt) < 0.002 &&
+          Math.abs(rise - drawnRise) < 0.002 &&
+          ready === drawnReady
+        )
+          return;
         drawnShots = shots;
         drawnAt = at;
+        drawnRise = rise;
         drawnReady = ready;
-        drawTablet(canvas, shots, at);
+        drawTablet(canvas, shots, at, true, rise);
         texture.needsUpdate = true;
       },
-      update(fingerX, touch, shown) {
+      update(touch, shown) {
         group.visible = shown > 0.01;
         glassMaterial.opacity = (0.82 + 0.18 * touch) * shown;
-        contact.visible = touch > 0.02;
-        contact.position.x = clamp(fingerX, -1, 1) * PAD_W * 0.36;
-        contact.scale.setScalar(0.7 + 0.3 * touch);
-        for (const material of contactMaterials) material.opacity = 0.9 * touch * shown;
       },
       dispose() {
         texture.dispose();
         glassMaterial.dispose();
-        for (const material of contactMaterials) material.dispose();
       },
     };
   }
@@ -621,11 +573,12 @@ function drawPad(canvas: HTMLCanvasElement) {
 /**
  * A tablet screen (the projects tablet, and the tech stack's touch screen):
  * the current slide in the middle with its neighbours peeking in at the
- * sides (sliding as `at` changes; `loop` wraps the ends round), a dot per
- * slide, and below them a strip left clear for the swipe, marked only by a
- * faint track. A picture still loading is a placeholder.
+ * sides (sliding as `at` changes; `loop` wraps the ends round) and a dot
+ * per slide; `rise` slides the lot up or down the screen. The robot swipes
+ * across the picture itself. A picture still
+ * loading is a placeholder.
  */
-function drawTablet(canvas: HTMLCanvasElement, shots: readonly Slide[], at: number, loop = true) {
+function drawTablet(canvas: HTMLCanvasElement, shots: readonly Slide[], at: number, loop = true, rise = 0) {
   const { accent } = scenePalette();
   const c = canvas.getContext("2d")!;
   const w = canvas.width;
@@ -639,10 +592,11 @@ function drawTablet(canvas: HTMLCanvasElement, shots: readonly Slide[], at: numb
   // The slides as cards (shaped like the first one), the middle one full size and lit.
   const first = shots[0];
   const aspect = first && isLoaded(first) ? slideWidth(first) / slideHeight(first) : 1.6;
-  const cardW = 232;
+  const cardW = Math.min(300, 200 * aspect);
   const cardH = cardW / aspect;
-  const cy = 26 + cardH / 2;
-  const gap = 250;
+  // `rise` slides it all in from below (> 0) or above (< 0), for a new gallery.
+  const cy = h / 2 - 14 + rise * h;
+  const gap = cardW + 20;
   const n = shots.length;
   const card = (x: number, scale: number) => {
     const cw = cardW * scale;
@@ -681,31 +635,10 @@ function drawTablet(canvas: HTMLCanvasElement, shots: readonly Slide[], at: numb
   const current = n > 0 ? (((Math.round(at) % n) + n) % n) : 0;
   for (let i = 0; i < n; i++) {
     c.beginPath();
-    c.arc(w / 2 + (i - (n - 1) / 2) * 16, cy + cardH / 2 + 18, i === current ? 4.5 : 3, 0, Math.PI * 2);
+    c.arc(w / 2 + (i - (n - 1) / 2) * 16, cy + cardH / 2 + 22, i === current ? 4.5 : 3, 0, Math.PI * 2);
     c.fillStyle = i === current ? rgba(accent, 1) : "rgba(255, 255, 255, 0.3)";
     c.fill();
   }
-
-  // The swipe strip: a faint track with an arrow at each end, clear in the middle for the finger.
-  const ty = h * (0.5 + TABLET_SWIPE_Y);
-  c.beginPath();
-  c.roundRect(44, ty - 28, w - 88, 56, 28);
-  c.fillStyle = "rgba(255, 255, 255, 0.04)";
-  c.fill();
-  c.lineWidth = 2;
-  c.strokeStyle = rgba(accent, 0.3);
-  c.stroke();
-  c.lineWidth = 3;
-  c.lineCap = "round";
-  c.strokeStyle = rgba(accent, 0.55);
-  c.beginPath();
-  c.moveTo(78, ty - 10);
-  c.lineTo(68, ty);
-  c.lineTo(78, ty + 10);
-  c.moveTo(w - 78, ty - 10);
-  c.lineTo(w - 68, ty);
-  c.lineTo(w - 78, ty + 10);
-  c.stroke();
   c.restore();
 }
 

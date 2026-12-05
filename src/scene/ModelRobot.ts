@@ -67,6 +67,9 @@ const CONSOLE_REACH = {
   elbow: -0.35,
   touchForward: -0.14,
   touchElbow: 0.12,
+  /** Raised further (and the elbow straighter) with the finger at the screen's far edge, for swiping up. */
+  upForward: 0.3,
+  upElbow: 0.25,
   restForward: 0.45,
   restInward: 0.2,
   restElbow: -0.5,
@@ -120,6 +123,7 @@ export class ModelRobot implements TourRobot {
   wheelDrop = 0;
   console = 0;
   swipe = 1;
+  swipeUp = 0;
   touch = 0;
   headPitch = 0;
 
@@ -342,12 +346,13 @@ export class ModelRobot implements TourRobot {
       const r = CONSOLE_REACH;
       const across = (1 - clamp(this.swipe, -1, 1)) / 2;
       const touch = clamp(this.touch);
+      const up = clamp(this.swipeUp, -1, 1);
       this.rig.getWorldQuaternion(this.rigWorld);
       for (const { side, upper, fore } of this.arms) {
         const swiping = side > 0;
-        const forward = swiping ? r.forward + r.touchForward * touch : r.restForward;
+        const forward = swiping ? r.forward + r.touchForward * touch + r.upForward * up : r.restForward;
         const inward = swiping ? -r.out : r.restInward;
-        const elbow = swiping ? r.elbow + r.touchElbow * touch : r.restElbow;
+        const elbow = swiping ? r.elbow + r.touchElbow * touch + r.upElbow * up : r.restElbow;
         upper.quaternion.multiply(
           this.q.setFromEuler(this.e.set(forward * wConsole, 0, -inward * side * wConsole)),
         );

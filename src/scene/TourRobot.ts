@@ -34,6 +34,8 @@ export interface TourRobot {
    * `console`), -1 (viewer's left edge) … 1 (viewer's right edge).
    */
   swipe: number;
+  /** Where the finger is up the screen, -1 (near edge) … 1 (far edge), 0 in the middle: for swiping up and down. */
+  swipeUp: number;
   /** How far the swiping finger is down on the screen, 0 (lifted) … 1 (touching). */
   touch: number;
   /** Head tilt in radians; positive looks down (at the touch screen). */

@@ -29,7 +29,7 @@ import type { TourRobot } from "./TourRobot";
  * body); the fingertip glow carries the swipe across the rest of the screen.
  * `touch` lowers it onto the glass.
  */
-const SWEEP = { forward: -1.3, out: 0.5, right: 0.3, left: -0.3, touch: 0.12 };
+const SWEEP = { forward: -1.3, out: 0.5, right: 0.3, left: -0.3, touch: 0.12, up: -0.3 };
 const SHOULDER_OFFSET = 0.47;
 
 /**
@@ -57,6 +57,7 @@ export class Robot implements TourRobot {
   wheelDrop = 0;
   console = 0;
   swipe = 1;
+  swipeUp = 0;
   touch = 0;
   headPitch = 0;
 
@@ -255,7 +256,7 @@ export class Robot implements TourRobot {
     const s = SWEEP;
     rightZ = lerp(rightZ, s.out, onConsole);
     leftZ = lerp(leftZ, -0.18, onConsole);
-    rightX = lerp(rightX, s.forward + s.touch * clamp(this.touch), onConsole);
+    rightX = lerp(rightX, s.forward + s.touch * clamp(this.touch) + s.up * clamp(this.swipeUp, -1, 1), onConsole);
     leftX = lerp(leftX, -0.6, onConsole);
     const sweepY = lerp(s.right, s.left, across) * onConsole;
     // Pull the shoulders in when seated so both arms stay inside the door.

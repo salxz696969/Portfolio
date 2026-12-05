@@ -296,6 +296,12 @@ export class Tour {
   private readonly railStroke: SwipeFrame = { x: 0, touch: 0 };
   private railFinger = 0.75;
   private railTouch = 0;
+  /** The stroke goes up or down the tablet (moving to another project) instead of across it. */
+  private railVertical = false;
+  /** The finger up the tablet, -1 … 1. */
+  private railRise = 0;
+  /** How far the tablet's picture is still sliding in from below (> 0) or above (< 0), in screen heights. */
+  private tabletRise = 0;
   /**
    * The gallery on the tablet's screen: its project, its screenshots, and
    * which one is in the middle (continuous, wrapping; it slides to `target`).
@@ -822,7 +828,7 @@ export class Tour {
     this.fingerX = damp(this.fingerX, stroke.x, 14, dt);
     this.fingerTouch = damp(this.fingerTouch, stroke.touch, 20, dt);
 
-    this.deck.update(this.deckPos, this.deckSpeed, time, this.fingerX, this.fingerTouch);
+    this.deck.update(this.deckPos, this.deckSpeed, time, this.fingerTouch);
 
     // Glue the deck to its placeholder in the stack section.
     const rect = this.dom.anchors.ring.getBoundingClientRect();
@@ -877,15 +883,29 @@ export class Tour {
     this.railOffset = atEdge ? 0 : side;
     this.railYaw = atEdge ? RAIL_YAW * 0.7 : side * RAIL_YAW;
 
-    // The swipe on its tablet (started by onGalleryStep), stroke after stroke.
+    // The swipe on its tablet: across it when the gallery moves on (see
+    // onGalleryStep), up or down it when the page moves to another project.
     this.railSwipePhase = Math.min(1, this.railSwipePhase + dt / SWIPE_TIME);
     const stroke = swipeStroke(this.railSwipePhase, this.railSwipeDirection, this.railStroke);
-    this.railFinger = damp(this.railFinger, stroke.x, 14, dt);
+    // Up: direction 1 strokes x from +REACH to -REACH, so the finger goes near edge to far edge as -x.
+    this.railFinger = damp(this.railFinger, this.railVertical ? 0 : stroke.x, 14, dt);
+    this.railRise = damp(this.railRise, this.railVertical ? -stroke.x : 0, 14, dt);
     this.railTouch = damp(this.railTouch, stroke.touch, 20, dt);
+    this.tabletRise = damp(this.tabletRise, 0, TABLET_SLIDE, dt);
 
     // The tablet shows the gallery of the project in front (or of the open viewer).
     const item = this.viewer?.closest("[data-tour-project]") ?? items[front] ?? null;
     if (item !== this.galleryItem) {
+      const from = this.galleryItem ? items.indexOf(this.galleryItem as HTMLElement) : -1;
+      const to = item ? items.indexOf(item as HTMLElement) : -1;
+      if (from >= 0 && to >= 0 && from !== to && !this.reducedMotion) {
+        // Next project: swipe up, the new gallery rising in from below; previous: down.
+        const up = to > from ? 1 : -1;
+        this.railVertical = true;
+        this.railSwipeDirection = up;
+        this.railSwipePhase = 0;
+        this.tabletRise = up;
+      }
       this.galleryItem = item;
       const strip = [...(item?.querySelectorAll<HTMLImageElement>("[data-tour-gallery] img") ?? [])];
       // The strip has a copy of the last screenshot first and of the first last.
@@ -899,7 +919,7 @@ export class Tour {
       const slide = loopOffset(this.tabletTarget - this.tabletAt, count) * (1 - Math.exp(-TABLET_SLIDE * dt));
       this.tabletAt = (((this.tabletAt + slide) % count) + count) % count;
     }
-    this.tablet.show(this.galleryShots, this.tabletAt);
+    this.tablet.show(this.galleryShots, this.tabletAt, this.tabletRise);
   }
 
   /**
@@ -913,6 +933,7 @@ export class Tour {
     if (typeof index === "number") this.tabletTarget = index;
     if (this.reducedMotion) return;
     // Direction 1 drags right to left, bringing the next screenshot in from the right.
+    this.railVertical = false;
     this.railSwipeDirection = step < 0 ? -1 : 1;
     this.railSwipePhase = 0;
   };
@@ -1178,9 +1199,10 @@ export class Tour {
     const railHands = onRail > onDeck;
     robot.console = Math.max(atConsole ? onDeck : 0, onRail);
     robot.swipe = railHands ? this.railFinger : this.fingerX;
+    robot.swipeUp = railHands ? this.railRise : 0;
     robot.touch = (railHands ? this.railTouch : this.fingerTouch) * robot.console;
     robot.headPitch = 0.28 * robot.console;
-    this.tablet.update(this.railFinger, this.railTouch, onRail);
+    this.tablet.update(this.railTouch, onRail);
     robot.present = Math.max(
       index === 0 ? smoothstep(0.85, 1, t) : index === 1 ? 1 - smoothstep(0, 0.15, t) : 0,
       atConsole ? 0 : (1 - 0.45 * swipe) * onDeck,
