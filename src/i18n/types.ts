@@ -100,8 +100,6 @@ export interface Dictionary {
       label: string;
       /** `bars` (1–3) is the level drawn as a meter; `level` says it for screen readers. */
       items: { name: string; level: string; bars: 1 | 2 | 3 }[];
-      /** The levels in words, under the meters. */
-      note: string;
     };
   };
   stack: {

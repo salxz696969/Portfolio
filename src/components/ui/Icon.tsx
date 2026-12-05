@@ -1,11 +1,15 @@
-import { Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
+import { DRAWN, EnvelopeSimple, MapPin, Phone } from "@/components/ui/icons";
 import { getIcon } from "@/lib/icons";
 
-/** Keys that are plain symbols, drawn with Lucide like every other UI icon. */
-const SYMBOLS: Record<string, LucideIcon> = { mail: Mail, phone: Phone, pin: MapPin };
+/** Keys that are plain symbols, drawn with Phosphor like every other UI icon. */
+const SYMBOLS: Partial<Record<string, typeof EnvelopeSimple>> = {
+  mail: EnvelopeSimple,
+  phone: Phone,
+  pin: MapPin,
+};
 
 interface IconProps {
-  /** A Lucide symbol from SYMBOLS, or a logo key from `lib/icons.ts`. */
+  /** A Phosphor symbol from SYMBOLS, or a logo key from `lib/icons.ts`. */
   name: string;
   size?: number;
   /** Use the brand color instead of the current text color. */
@@ -16,18 +20,18 @@ interface IconProps {
 }
 
 export function Icon({ name, size = 20, brand = false, inline = false, className }: IconProps) {
-  const Glyph = SYMBOLS[name];
+  const Glyph = Object.hasOwn(SYMBOLS, name) ? SYMBOLS[name] : undefined;
   if (Glyph) {
-    return <Glyph size={size} className={[inline && "btn-glyph", className].filter(Boolean).join(" ")} />;
+    return <Glyph size={size} className={[inline && "btn-glyph", className].filter(Boolean).join(" ") || undefined} />;
   }
 
   const icon = getIcon(name);
-  // A logo shown among Lucide icons (it has an ink box) is cut to its own
-  // drawing: beside a label at cap height (CSS), elsewhere as tall as a Lucide
-  // drawing at this size (22 of its 24 units, stroke included). Among other
-  // brand logos (the tech stack, `brand`) it keeps the full box like they do.
+  // A logo shown among Phosphor icons (it has an ink box) is cut to its own
+  // drawing: beside a label at cap height (CSS), elsewhere as tall as a
+  // Phosphor drawing at this size. Among other brand logos (the tech stack,
+  // `brand`) it keeps the full box like they do.
   const ink = brand ? undefined : icon.ink;
-  const tall = (size * 22) / 24;
+  const tall = size * DRAWN;
   return (
     <svg
       viewBox={ink ? ink.join(" ") : "0 0 24 24"}

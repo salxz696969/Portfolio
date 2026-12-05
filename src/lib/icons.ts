@@ -1,6 +1,6 @@
 // Brand logos (simple-icons, CC0) for the tech stack and the social links, plus
 // the few logos simple-icons doesn't ship. Every path uses a 24×24 box. Plain
-// UI symbols are Lucide icons, not paths here.
+// UI symbols use Phosphor (components/ui/icons.tsx).
 import {
   siAngular,
   siClaude,
@@ -85,7 +85,7 @@ const brand = [
   siTypescript,
 ];
 
-// Logos simple-icons doesn't ship (plain UI symbols come from Lucide, in ui/Icon.tsx).
+// Logos simple-icons doesn't ship.
 const custom: Record<string, Icon> = {
   codex: {
     // A terminal prompt: chevron and underscore.

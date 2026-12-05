@@ -69,7 +69,6 @@ export const en: Dictionary = {
         { name: "English", level: "Fluent", bars: 3 },
         { name: "Japanese", level: "JLPT N4", bars: 1 },
       ],
-      note: "Khmer & English fluent · Japanese JLPT N4",
     },
   },
   stack: {

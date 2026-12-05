@@ -4,7 +4,7 @@ import { profile } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { Icon } from "@/components/ui/Icon";
-import { MessageCircle } from "lucide-react";
+import { ChatCircle } from "@/components/ui/icons";
 import styles from "./Overlays.module.css";
 
 /** The message form in a pop-up card, so visitors can write without scrolling to the end. */
@@ -15,7 +15,7 @@ export function QuickContact({ dict }: { dict: Dictionary }) {
     <div className={styles.quick}>
       <header className={styles.quickHead}>
         <span className={styles.quickIcon} aria-hidden="true">
-          <MessageCircle size={28} />
+          <ChatCircle size={28} />
         </span>
         <h2 className={styles.title}>{t.title}</h2>
       </header>

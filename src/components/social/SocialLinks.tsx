@@ -4,7 +4,7 @@ import { socialLinks, type SocialId } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { usePanelClick, type OverlayId } from "@/components/overlays/Overlays";
 import { Icon } from "@/components/ui/Icon";
-import { MessageCircle } from "lucide-react";
+import { ChatCircle } from "@/components/ui/icons";
 import styles from "./SocialLinks.module.css";
 
 interface SocialLinksProps {
@@ -50,7 +50,7 @@ export function SocialLinks({ dict, variant, only, className }: SocialLinksProps
             >
               {panel === "contact" ? (
                 // It opens the message form, so it shows that form's bubble, not an envelope.
-                <MessageCircle size={variant === "icons" ? 20 : 17} className={variant === "buttons" ? "btn-glyph" : undefined} />
+                <ChatCircle size={variant === "icons" ? 20 : 17} className={variant === "buttons" ? "btn-glyph" : undefined} />
               ) : (
                 <Icon name={link.icon} size={variant === "icons" ? 20 : 17} inline={variant === "buttons"} />
               )}

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { AboutTile, Dictionary } from "@/i18n";
 import { SectionTitle } from "@/components/ui/SectionTitle";
-import { Briefcase, Globe, GraduationCap, MapPin } from "lucide-react";
+import { Briefcase, Globe, GraduationCap, MapPin } from "@/components/ui/icons";
 import styles from "./About.module.css";
 
 /** A tile's small label with its icon. */
@@ -55,9 +55,6 @@ export function About({ dict }: { dict: Dictionary }) {
                   </li>
                 ))}
               </ul>
-              <p className={styles.detail} aria-hidden="true">
-                {about.languages.note}
-              </p>
             </div>
           </div>
         </div>

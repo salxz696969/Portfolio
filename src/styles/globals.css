@@ -250,13 +250,13 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 }
 /* Icons beside a label. Be Vietnam Pro's capitals are 0.75em tall, and a
    centred icon sits 0.043em below their middle, hence the nudge.
-   .btn-glyph, a Lucide icon: its drawing, stroke included, spans 22 of its 24
-   units, so a 0.818em box (0.75 × 24/22) draws it as tall as the capitals.
+   .btn-glyph, a Phosphor icon (ui/icons.tsx): its drawing spans 208 of its 256
+   units, so a 0.923em box (0.75 × 256/208) draws it as tall as the capitals.
    .btn-logo, a brand logo (`inline` on Icon): cut to its own drawing, at 0.75em. */
 .btn-glyph {
   flex: none;
-  width: 0.818em;
-  height: 0.818em;
+  width: 0.923em;
+  height: 0.923em;
   transform: translateY(-0.043em);
 }
 .btn-logo {

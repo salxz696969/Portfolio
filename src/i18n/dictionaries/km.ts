@@ -73,7 +73,6 @@ export const km: Dictionary = {
         { name: "អង់គ្លេស", level: "ស្ទាត់", bars: 3 },
         { name: "ជប៉ុន", level: "JLPT N4", bars: 1 },
       ],
-      note: "ខ្មែរ និងអង់គ្លេស ស្ទាត់ · ជប៉ុន JLPT N4",
     },
   },
   stack: {
