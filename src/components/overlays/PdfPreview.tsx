@@ -102,10 +102,10 @@ export function PdfPreview({ copy }: { copy: Dictionary["cv"] }) {
       {status === "failed" && <p className={styles.pdfStatus} role="status">{copy.previewFailed}</p>}
       {status === "ready" && (
         <div className={styles.pdfZoom}>
-          <button className="btn btn-ghost btn-small" type="button" aria-label={copy.zoomOut} data-tooltip="" onClick={() => zoom(1 / ZOOM_STEP)}>
+          <button className="btn btn-primary" type="button" aria-label={copy.zoomOut} data-tooltip="" onClick={() => zoom(1 / ZOOM_STEP)}>
             <MagnifyingGlassMinus className="btn-glyph" />
           </button>
-          <button className="btn btn-ghost btn-small" type="button" aria-label={copy.zoomIn} data-tooltip="" onClick={() => zoom(ZOOM_STEP)}>
+          <button className="btn btn-primary" type="button" aria-label={copy.zoomIn} data-tooltip="" onClick={() => zoom(ZOOM_STEP)}>
             <MagnifyingGlassPlus className="btn-glyph" />
           </button>
         </div>
