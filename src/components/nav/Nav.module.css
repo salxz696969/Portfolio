@@ -159,9 +159,10 @@
   flex: none;
   align-items: flex-end;
   width: 12px;
-  /* Two screen pixels at any display scaling (Nav.tsx sets --hair). */
+  /* Two screen pixels at any display scaling (Nav.tsx sets --hair), the lower
+     one half see-through: it reads about 1.5 pixels thick and stays sharp. */
   height: var(--hair, 2px);
-  background: currentColor;
+  background: linear-gradient(currentColor 50%, color-mix(in srgb, currentColor 50%, transparent) 50%);
   transition: width 0.45s var(--ease);
 }
 
