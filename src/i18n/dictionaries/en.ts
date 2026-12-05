@@ -17,7 +17,7 @@ export const en: Dictionary = {
     about: "About",
     stack: "Stack",
     projects: "Projects",
-    experience: "Experience",
+    experience: "Career",
     contact: "Contact",
     cv: "View CV",
     switchLabel: "ខ្មែរ",

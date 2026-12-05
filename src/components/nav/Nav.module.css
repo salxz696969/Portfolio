@@ -87,11 +87,12 @@
 
 /* ── Section rail on the left ─────────────────────────────── */
 
-/* --reach is how far every tick stretches on hover, the same for all items.
-   The rail at its widest (12 + reach + 10 + 18 = 116px) stays clear of the
-   content, which starts at --gutter (globals.css); change them together. */
+/* --reach is how far every tick stretches on hover, the same for all items:
+   just the width of the longest label ("Projects"). The rail at its widest
+   (12 + reach + 10 + 18 = 96px) stays clear of the content, which starts at
+   --gutter (globals.css); change them together. */
 .rail {
-  --reach: 76px;
+  --reach: 56px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: fixed;
   left: 12px;
@@ -103,7 +104,7 @@
 .rail ol {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 10px;
   margin: 0;
   padding: 8px 0;
   list-style: none;

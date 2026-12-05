@@ -269,10 +269,10 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 }
 
 /* Room on the left for the section rail (Nav.module.css), shown above 900px:
-   its hover names reach 116px, so content starts 20px past that. */
+   its hover names reach 96px, so content starts well past that. */
 @media (min-width: 901px) {
   :root {
-    --gutter: 136px;
+    --gutter: 122px;
   }
 }
 
