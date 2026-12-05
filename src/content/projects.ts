@@ -84,8 +84,7 @@ export const projects: Project[] = [
     id: "applyjob",
     year: "2026",
     tags: ["Python", "uv", "UI Automation", "JSON"],
-    // Only the cover, drawn with made-up applicant and company details.
-    images: shots("applyjob", 0),
+    images: [...shots("applyjob", 1), "/projects/applyjob/4.webp"],
     code: "https://github.com/salxz696969/applying-job-cli",
   },
   {

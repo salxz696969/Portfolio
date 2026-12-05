@@ -331,6 +331,14 @@ export const en: Dictionary = {
             title: "From the terminal or an agent",
             text: "Answer a few prompts and the draft opens in Telegram with the PDFs attached. Agents call the same command with --json and get one JSON object back.",
           },
+          {
+            title: "A few prompts",
+            text: "Your name, the role, the company and who to send it to. It stages the PDFs in a folder for this application and opens the draft.",
+          },
+          {
+            title: "For AI agents",
+            text: "--prepare-only --json returns the subject, message, folder and attachments as JSON, without opening anything. A second call opens the draft.",
+          },
         ],
       },
       anki: {
