@@ -76,11 +76,11 @@ export const en: Dictionary = {
         kind: "AI assistant",
         role: "AI Developer Intern · CamCyber",
         summary:
-          "An AI assistant built into NexTask, a project management platform. You ask in plain words and it reads, plans and updates the project work for you.",
+          "A chat assistant inside NexTask, a project management web app. It reads chat messages and calls the platform's API to read and change projects and tasks.",
         features: [
-          "Lists, creates and updates tasks with the project's context",
-          "Answers with charts, forms and follow-up questions in the chat",
-          "MCP tools so outside AI apps can work with the platform too",
+          "Tool calls to list, create and update tasks",
+          "Replies can include charts and forms",
+          "An MCP server exposes the same tools to other AI clients",
         ],
       },
       nakatani: {
@@ -88,7 +88,7 @@ export const en: Dictionary = {
         kind: "Business web app",
         role: "Full-Stack Developer Intern · NEXT MAKE",
         summary:
-          "A management system for a Japanese client's car business: customers and their cars, loaner cars, staff, and the jobs that tie them together.",
+          "An admin web app for a car service business in Japan. It stores customers, their cars, loaner cars, staff and jobs.",
         features: [
           "Dashboard with a timeline of projects and tasks",
           "Customer, car and loaner-car records with history",
@@ -100,11 +100,11 @@ export const en: Dictionary = {
         kind: "Terminal app",
         role: "Solo project",
         summary:
-          "My portfolio as a terminal app: a keyboard-driven CV that runs in any terminal and streams to the browser.",
+          "My portfolio as a terminal app built with React and Ink. It runs in a terminal, and ttyd serves it in the browser.",
         features: [
-          "Keyboard and mouse navigation, like a real TUI",
-          "Logo images in terminals that support them",
-          "Runs in Docker and is served on the web with ttyd",
+          "Keyboard and mouse navigation",
+          "Logo images in terminals that support inline images",
+          "Packaged as a Docker image",
         ],
       },
       komplex: {
@@ -112,11 +112,11 @@ export const en: Dictionary = {
         kind: "Learning platform",
         role: "Team project · 2nd place, NGEP",
         summary:
-          "An open-source STEM learning platform for Cambodian high-school students, following the national curriculum, in Khmer.",
+          "An open-source STEM learning site for Cambodian high-school students. Lessons are in Khmer and follow the national curriculum.",
         features: [
-          "Lessons with 3D models and interactive graphs",
-          "Forums, videos and an AI tutor for STEM questions",
-          "Fast search across lessons with MeiliSearch",
+          "Lessons with Three.js 3D models and interactive graphs",
+          "Forums, videos and an AI tutor",
+          "Lesson search with MeiliSearch",
         ],
       },
       food: {
@@ -124,11 +124,11 @@ export const en: Dictionary = {
         kind: "Machine learning app",
         role: "Team project · university",
         summary:
-          "Predicts how long a food delivery will take: pick a restaurant, drop a pin, choose when you order, and compare five models.",
+          "Predicts food delivery time. You pick a restaurant, a drop-off point and an order time, and it returns the estimate from five models.",
         features: [
-          "Distances from real road routes, never straight lines",
-          "Five models side by side, from a median baseline to XGBoost",
-          "What-if scenarios for weather, traffic and the driver",
+          "Distances from road routes, not straight lines",
+          "Five models compared, from a median baseline to XGBoost",
+          "Inputs for weather, traffic and the driver",
         ],
       },
       epl: {
@@ -136,11 +136,11 @@ export const en: Dictionary = {
         kind: "Machine learning app",
         role: "Team project · university",
         summary:
-          "Predicts win, draw or loss for 2019/20 Premier League matches from team form, expected goals and fixture congestion, using only what was known before kick-off.",
+          "Predicts win, draw or loss for 2019/20 Premier League matches. The features are team form, expected goals and fixture congestion, computed only from data before kick-off.",
         features: [
-          "Six models compared on a held-out test set, XGBoost on top",
-          "Leakage-safe features rebuilt for every split",
-          "A small web app to pick a match day and get a prediction",
+          "Six models compared on a held-out test set; XGBoost scored best",
+          "Features rebuilt for each split to avoid leakage",
+          "Gradio app: pick a match day, get predictions",
         ],
       },
       daklouk: {
@@ -148,23 +148,23 @@ export const en: Dictionary = {
         kind: "Mobile marketplace",
         role: "Team project · mobile",
         summary:
-          "A Flutter marketplace for users and merchants on one app: merchants sell through posts and live streams, users browse, order and chat.",
+          "A Flutter marketplace app with user and merchant modes. Merchants post products and run live streams; users browse, order and chat. Data is stored in SQLite.",
         features: [
           "Posts, products, cart, checkout and order tracking",
-          "Live streams with featured products",
-          "Private chat between users and merchants",
+          "Live streams with linked products",
+          "Chat between users and merchants",
         ],
       },
-      flashcard: {
-        name: "Japanese Flashcards",
+      anki: {
+        name: "Anki Clone",
         kind: "Study app",
         role: "Personal project",
         summary:
-          "Vocabulary flashcards I built to study Japanese: read the English, type the Japanese, lesson by lesson.",
+          "A Japanese vocabulary trainer with spaced repetition. It shows a kanji, you type the kana reading, then rate the card easy, medium or hard to set its next review date.",
         features: [
-          "Typed answers instead of flip-and-guess",
-          "Shuffle, a study mode and a list of words to review",
-          "Picks up where you left off",
+          "Next.js API routes with MongoDB; word data cached in Redis",
+          "Each session mixes due reviews with new random words",
+          "Firebase Auth sign-in; ratings queue in localStorage and sync",
         ],
       },
     },

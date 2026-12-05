@@ -2,7 +2,7 @@
 // kind, role, summary, features) is translated in the dictionaries.
 // Covers (public/projects/, 1600×1000) are composed from real screenshots.
 
-export type ProjectId = "duke" | "nakatani" | "tui" | "komplex" | "food" | "epl" | "daklouk" | "flashcard";
+export type ProjectId = "duke" | "nakatani" | "tui" | "komplex" | "food" | "epl" | "daklouk" | "anki";
 
 export interface Project {
   id: ProjectId;
@@ -73,12 +73,12 @@ export const projects: Project[] = [
     code: "https://github.com/salxz696969/dak_louk",
   },
   {
-    id: "flashcard",
+    id: "anki",
     year: "2025",
-    tags: ["React", "Vite", "Bootstrap"],
+    tags: ["Next.js", "TypeScript", "MongoDB", "Redis", "Firebase Auth"],
     screen: "web",
-    image: "/projects/flashcard.webp",
-    live: "https://japanese-flash-card-five.vercel.app",
-    code: "https://github.com/salxz696969/japanese_flashCard",
+    image: "/projects/anki.webp",
+    live: "https://anki-clone-fe393.web.app",
+    code: "https://github.com/salxz696969/anki-clone",
   },
 ];
