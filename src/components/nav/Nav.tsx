@@ -5,7 +5,7 @@ import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
 import type { Locale } from "@/i18n/config";
-import { ChatCircle, Code, FileText, House, Path, Stack, User } from "@/components/ui/icons";
+import { ChatCircle, Code, FileText, Path, Stack, User } from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
 import styles from "./Nav.module.css";
 
@@ -16,7 +16,7 @@ const LANGUAGES: readonly { id: Locale; label: string }[] = [
 ];
 
 const SECTIONS: readonly { id: "home" | "about" | "stack" | "projects" | "experience" | "contact"; icon: ReactNode }[] = [
-  { id: "home", icon: <House size={18} weight="regular" /> },
+  { id: "home", icon: <Code size={18} weight="regular" /> },
   { id: "about", icon: <User size={18} weight="regular" /> },
   { id: "stack", icon: <Stack size={18} weight="regular" /> },
   { id: "projects", icon: <Code size={18} weight="regular" /> },

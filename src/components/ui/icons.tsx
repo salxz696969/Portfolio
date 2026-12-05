@@ -14,7 +14,6 @@ const set = (Glyph: ComponentType<IconProps>) =>
     return <Glyph weight={WEIGHT} aria-hidden="true" focusable="false" {...props} />;
   };
 
-export const House = set(P.House);
 export const User = set(P.User);
 export const Stack = set(P.Stack);
 export const Code = set(P.Code);

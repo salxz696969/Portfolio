@@ -13,6 +13,7 @@ import {
   clamp,
   damp,
   easeInOutCubic,
+  easeInOutSine,
   easeOutBack,
   easeOutCubic,
   lerp,
@@ -95,6 +96,7 @@ const STATIONS = [
 type Station = (typeof STATIONS)[number];
 
 const ROBOT_DISTANCE = 10;
+const ABOUT_EXIT_SPIN_SECONDS = 0.6;
 const RING_DISTANCE = 13;
 const ROAD_Y = -2;
 const CAR_SCALE = 1.25;
@@ -262,6 +264,9 @@ export class Tour {
     contact: 8,
   };
   private aboutEnd = 1;
+  private wasInAbout = false;
+  /** A full turn on the way back to the hero, even if scrolling pauses mid-flight. */
+  private aboutExitSpin = 1;
   private anchorBoxes: Record<"hero" | "about" | "contact", AnchorBox> = {
     hero: { x: 0, y: 0, height: 1 },
     about: { x: 0, y: 0, height: 1 },
@@ -788,7 +793,15 @@ export class Tour {
       scroll,
     );
     const center = scroll + vh / 2;
-    this.robot.screen.setAboutPortrait(center >= s.about && center < this.aboutEnd, !this.reducedMotion);
+    const inAbout = center >= s.about && center < this.aboutEnd;
+    if (!this.reducedMotion && this.wasInAbout && center < s.about && this.aboutExitSpin === 1) {
+      this.aboutExitSpin = 0;
+    } else {
+      this.aboutExitSpin = Math.min(1, this.aboutExitSpin + dt / ABOUT_EXIT_SPIN_SECONDS);
+    }
+    this.wasInAbout = inAbout;
+    // The monitor points away halfway through the turn, hiding the change back to the eyes.
+    this.robot.screen.setAboutPortrait(inAbout || this.aboutExitSpin < 0.5, !this.reducedMotion);
     this.updateRobot(dt, time, segment.index, segment.t);
 
     this.stage.scene.updateMatrixWorld();
@@ -1166,6 +1179,11 @@ export class Tour {
     const root = this.robot.root;
     root.position.copy(smooth.position);
     root.quaternion.copy(smooth.quaternion).multiply(lean);
+    if (this.aboutExitSpin < 1) {
+      // Apply the timed turn after scroll smoothing, so the face swap and rotation stay in sync.
+      const spin = 2 * Math.PI * easeInOutSine(this.aboutExitSpin);
+      root.quaternion.premultiply(this.q2.setFromEuler(this.e1.set(0, spin, 0)));
+    }
     root.scale.setScalar(smooth.scale);
 
     // Body language.
