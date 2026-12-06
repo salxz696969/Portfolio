@@ -15,13 +15,39 @@ export type LightStyle = (typeof LIGHT_STYLES)[number];
 export const ACCENTS = ["azure", "violet", "emerald", "amber", "rose", "teal"] as const;
 export type Accent = (typeof ACCENTS)[number];
 
+/** The robot's speech bubble (tour/Tour.module.css, html[data-bubble]). */
+export const BUBBLES = ["classic", "comic", "terminal", "pill", "glass"] as const;
+export type Bubble = (typeof BUBBLES)[number];
+
 export const DEFAULT_LIGHT_STYLE: LightStyle = "white";
 export const DEFAULT_ACCENT: Accent = "azure";
+export const DEFAULT_BUBBLE: Bubble = "classic";
 
 /** localStorage keys that remember the visitor's choices. */
 export const THEME_STORAGE_KEY = "theme";
 export const LIGHT_STYLE_STORAGE_KEY = "light-style";
 export const ACCENT_STORAGE_KEY = "accent";
+export const BUBBLE_STORAGE_KEY = "bubble";
+
+export const isBubble = (value: unknown): value is Bubble => (BUBBLES as readonly unknown[]).includes(value);
+
+/** The speech bubble style on the page now. */
+export function currentBubble(): Bubble {
+  if (typeof document === "undefined") return DEFAULT_BUBBLE;
+  const bubble = document.documentElement.dataset.bubble;
+  return isBubble(bubble) ? bubble : DEFAULT_BUBBLE;
+}
+
+/** Picks the speech bubble style and remembers it. */
+export function setBubble(bubble: Bubble) {
+  try {
+    localStorage.setItem(BUBBLE_STORAGE_KEY, bubble);
+  } catch {
+    // Storage disabled: the choice just won't be remembered.
+  }
+  document.documentElement.dataset.bubble = bubble;
+  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: currentTheme() }));
+}
 
 /** Fired on window whenever the theme, light style or accent changes. */
 export const THEME_EVENT = "site:theme";

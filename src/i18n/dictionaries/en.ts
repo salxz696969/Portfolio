@@ -40,6 +40,8 @@ export const en: Dictionary = {
         rose: "Rose",
         teal: "Teal",
       },
+      bubble: "Robot's speech",
+      bubbles: { classic: "Classic", comic: "Comic", terminal: "Terminal", pill: "Pill", glass: "Glass" },
     },
   },
   social: {

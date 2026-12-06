@@ -5,7 +5,11 @@ import type { Dictionary } from "@/i18n";
 import { Check, Moon, Palette } from "@/components/ui/icons";
 import {
   ACCENTS,
+  BUBBLES,
   currentAccent,
+  currentBubble,
+  DEFAULT_BUBBLE,
+  setBubble,
   currentLightStyle,
   currentTheme,
   DEFAULT_ACCENT,
@@ -52,6 +56,7 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "dark" as const);
   const light = useSyncExternalStore(subscribeTheme, currentLightStyle, () => DEFAULT_LIGHT_STYLE);
   const accent = useSyncExternalStore(subscribeTheme, currentAccent, () => DEFAULT_ACCENT);
+  const bubble = useSyncExternalStore(subscribeTheme, currentBubble, () => DEFAULT_BUBBLE);
 
   // Closes on a click outside or Escape.
   useEffect(() => {
@@ -133,6 +138,23 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
                   {accent === id && <Check className={styles.tickOnColour} />}
                 </span>
                 <span className={styles.name}>{copy.accents[id]}</span>
+              </button>
+            ))}
+          </div>
+          <p className={styles.heading}>{copy.bubble}</p>
+          <div className={styles.grid}>
+            {BUBBLES.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={styles.choice}
+                aria-pressed={bubble === id}
+                onClick={() => setBubble(id)}
+              >
+                <span className={`${styles.chip} ${styles.bubbleChip}`} data-sample={id} aria-hidden="true">
+                  Hi
+                </span>
+                <span className={styles.name}>{copy.bubbles[id]}</span>
               </button>
             ))}
           </div>

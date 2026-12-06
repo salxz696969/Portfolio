@@ -41,6 +41,8 @@ export const ja: Dictionary = {
         rose: "ローズ",
         teal: "ティール",
       },
+      bubble: "ロボットの吹き出し",
+      bubbles: { classic: "クラシック", comic: "コミック", terminal: "ターミナル", pill: "ピル", glass: "ガラス" },
     },
   },
   social: {

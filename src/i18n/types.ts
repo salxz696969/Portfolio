@@ -2,7 +2,7 @@ import type { ExperienceId } from "@/content/experience";
 import type { SocialId } from "@/content/profile";
 import type { ProjectId } from "@/content/projects";
 import type { StackGroupId } from "@/content/stack";
-import type { Accent, LightStyle } from "@/lib/theme";
+import type { Accent, Bubble, LightStyle } from "@/lib/theme";
 
 export interface ProjectCopy {
   name: string;
@@ -72,6 +72,8 @@ export interface Dictionary {
       accent: string;
       styles: Record<LightStyle, string>;
       accents: Record<Accent, string>;
+      bubble: string;
+      bubbles: Record<Bubble, string>;
     };
   };
   social: Record<SocialId, string> & { listLabel: string };

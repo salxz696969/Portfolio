@@ -40,6 +40,8 @@ export const km: Dictionary = {
         rose: "ផ្កាឈូក",
         teal: "បៃតងខៀវ",
       },
+      bubble: "សម្ដីរ៉ូបូត",
+      bubbles: { classic: "បុរាណ", comic: "កំប្លែង", terminal: "Terminal", pill: "គ្រាប់", glass: "កញ្ចក់" },
     },
   },
   social: {
