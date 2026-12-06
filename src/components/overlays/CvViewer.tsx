@@ -12,7 +12,6 @@ export function CvViewer({ dict }: { dict: Dictionary }) {
   return (
     <>
       <header className={styles.cvHeader}>
-        <h2>{dict.cv.title}</h2>
         <a className="btn btn-small btn-ghost" href={profile.cvPath} download="Sao_Visal-CV.pdf">
           <Download className="btn-glyph" aria-hidden="true" />
           {dict.cv.download}
