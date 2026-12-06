@@ -29,79 +29,72 @@ export function radialGlow(color: string, strength = 0.6) {
 }
 
 /**
- * Asphalt strip with edge lines and a dashed centre line. One tile is 8 world
- * units long. The edges glow in neon palettes and are plain painted lines otherwise.
+ * A building's walls: `wall` coloured, with a grid of dark windows, and the
+ * matching glow map (white where a window is lit at night, about `lit` of them).
  */
-export function roadTexture(repeat: number) {
-  const { accent, bgRaise, glow } = scenePalette();
-  const texture = canvasTexture(256, 512, (c) => {
-    c.fillStyle = glow > 0.5 ? "#061733" : bgRaise;
-    c.fillRect(0, 0, 256, 512);
-    c.fillStyle = rgba(accent, 0.45 + 0.45 * glow);
-    c.fillRect(10, 0, 4 + 3 * glow, 512);
-    c.fillRect(242 - 3 * glow, 0, 4 + 3 * glow, 512);
-    c.fillStyle = rgba(accent, 0.18 * glow);
-    c.fillRect(24, 0, 2, 512);
-    c.fillRect(230, 0, 2, 512);
-    c.fillStyle = "rgba(220, 240, 255, 0.6)";
-    c.fillRect(124, 40, 8, 210);
-  });
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.repeat.set(1, repeat);
-  return texture;
-}
-
-/** Ground grid: one cell per texture repeat. */
-export function gridTexture(repeatX: number, repeatY: number) {
-  const { accent, bgDeep, glow } = scenePalette();
-  const texture = canvasTexture(128, 128, (c) => {
-    c.fillStyle = bgDeep;
-    c.fillRect(0, 0, 128, 128);
-    c.fillStyle = rgba(accent, 0.06 + 0.14 * glow);
-    c.fillRect(0, 0, 128, 2);
-    c.fillRect(0, 0, 2, 128);
-  });
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.repeat.set(repeatX, repeatY);
-  return texture;
-}
-
-/** Dark facade with a few lit windows. */
-export function windowsTexture() {
-  const { tint, accent, bgRaise, glow } = scenePalette();
-  return canvasTexture(64, 128, (c) => {
-    c.fillStyle = glow > 0.5 ? "#04163a" : bgRaise;
-    c.fillRect(0, 0, 64, 128);
-    for (let y = 8; y < 124; y += 12) {
-      for (let x = 6; x < 60; x += 12) {
-        const lit = Math.random();
-        c.fillStyle =
-          lit > 0.82
-            ? rgba(tint, 0.5 + 0.35 * glow)
-            : lit > 0.6
-              ? rgba(accent, 0.2 + 0.15 * glow)
-              : "rgba(0, 30, 70, 0.6)";
-        c.fillRect(x, y, 6, 6);
+export function facadeTextures(
+  wall: string,
+  columns: number,
+  rows: number,
+  random: () => number,
+  lit = 0.55,
+) {
+  const width = 32 * columns;
+  const height = 48 * rows;
+  const lights: boolean[] = [];
+  const cell = (c: CanvasRenderingContext2D, x: number, y: number) =>
+    c.fillRect(x * 32 + 7, y * 48 + 10, 18, 26);
+  const map = canvasTexture(width, height, (c) => {
+    c.fillStyle = wall;
+    c.fillRect(0, 0, width, height);
+    c.fillStyle = "rgba(0, 0, 0, 0.12)";
+    for (let y = 0; y < rows; y++) c.fillRect(0, y * 48 + 44, width, 3);
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < columns; x++) {
+        lights.push(random() < lit);
+        c.fillStyle = "#2f3d52";
+        cell(c, x, y);
+        c.fillStyle = "rgba(190, 225, 255, 0.35)";
+        c.fillRect(x * 32 + 7, y * 48 + 10, 7, 26);
       }
     }
   });
+  const glow = canvasTexture(width, height, (c) => {
+    c.fillStyle = "#000";
+    c.fillRect(0, 0, width, height);
+    c.fillStyle = "#fff";
+    lights.forEach((on, i) => {
+      if (on) cell(c, i % columns, Math.floor(i / columns));
+    });
+  });
+  return { map, glow };
 }
 
-/** Number plate for a roadside stop sign. */
-export function plateTexture(label: string, monoFont: string) {
-  const { accent, bgDeep } = scenePalette();
-  return canvasTexture(256, 140, (c) => {
-    c.fillStyle = bgDeep;
-    c.fillRect(0, 0, 256, 140);
-    c.strokeStyle = rgba(accent, 0.9);
-    c.lineWidth = 6;
-    c.strokeRect(6, 6, 244, 128);
+/** The route's dashed centre line: one dash per 4 units of road. */
+export function routeTexture() {
+  const { accent } = scenePalette();
+  const texture = canvasTexture(16, 64, (c) => {
+    c.clearRect(0, 0, 16, 64);
     c.fillStyle = accent;
-    c.font = `500 84px ${monoFont}`;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillText(label, 128, 76);
+    c.fillRect(0, 8, 16, 40);
+  });
+  texture.wrapT = RepeatWrapping;
+  return texture;
+}
+
+/** The presentation screen: a title slide with a few bars. */
+export function slideTexture(monoFont: string) {
+  const { accent, bgDeep } = scenePalette();
+  return canvasTexture(320, 180, (c) => {
+    c.fillStyle = bgDeep;
+    c.fillRect(0, 0, 320, 180);
+    c.fillStyle = accent;
+    c.font = `600 30px ${monoFont}`;
+    c.textBaseline = "top";
+    c.fillText("~/talk", 24, 22);
+    c.fillStyle = rgba(accent, 0.5);
+    [180, 230, 140].forEach((w, i) => c.fillRect(24, 76 + i * 26, w, 12));
+    c.fillStyle = rgba(accent, 0.85);
+    c.fillRect(250, 80, 46, 70);
   });
 }

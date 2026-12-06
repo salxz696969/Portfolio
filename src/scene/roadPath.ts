@@ -1,4 +1,4 @@
-import { clamp, lerp, smoothstep } from "./math";
+import { clamp, lerp } from "./math";
 
 /**
  * A road centreline on the ground plane, sampled every `step` units of arc
@@ -19,82 +19,102 @@ export interface RoadPoint {
   heading: number;
 }
 
-export interface JoggedRoadOptions {
-  /** Road distance between stops. Stop i is at distance (i + 1) * spacing. */
-  spacing: number;
-  /** Number of stops. */
-  count: number;
-  /** How far back (towards -z) the back straights sit. */
-  depth: number;
-  /** Straight road before distance 0, so the car can drive in from the left. */
-  leadIn: number;
-  /** Straight road after the last stop. */
-  tail: number;
-  /** Angle of the diagonals, in radians (default 45°). */
-  turn?: number;
-  /** Length of road over which each corner is rounded off. */
-  bend?: number;
+export interface CornerRoadOptions {
+  /** Corners of the route on the ground plane, in driving order. */
+  points: readonly { x: number; z: number }[];
+  /** Radius each corner is rounded off with. */
+  radius: number;
+  /** Road distance at the first point (negative to put distance 0 further along). */
+  startDistance?: number;
   step?: number;
 }
 
 export const newRoadPoint = (): RoadPoint => ({ x: 0, z: 0, heading: 0 });
 
-/**
- * Builds the experience road, seen from the side: it runs left to right and,
- * before each stop, cuts diagonally to the back, then (before the next stop)
- * diagonally to the front again, with a straight stretch at every stop.
- *
- *        ____        ____
- *       /    \      /
- *  ----/      \----/
- *
- * Distance 0 is at the origin, on the front straight.
- */
-export function joggedRoad(options: JoggedRoadOptions): RoadPath {
-  const { spacing, count, depth, leadIn, tail } = options;
-  const turn = options.turn ?? Math.PI / 4;
-  const bend = options.bend ?? 2.5;
-  const step = options.step ?? 0.25;
-  const diagonal = depth / Math.sin(turn);
-  const end = count * spacing + tail;
+/** Heading of the direction (dx, dz). */
+export const headingOf = (dx: number, dz: number) => Math.atan2(dx, -dz);
 
-  // Diagonal i sits halfway to stop i: to the back (-turn) for even i, so the
-  // first stop is at the back, and to the front (+turn) for odd i.
-  const headingAt = (s: number) => {
-    let heading = Math.PI / 2;
-    for (let i = 0; i < count; i++) {
-      const centre = (i + 0.5) * spacing;
-      const from = centre - diagonal / 2;
-      const to = centre + diagonal / 2;
-      const pulse =
-        smoothstep(from - bend / 2, from + bend / 2, s) -
-        smoothstep(to - bend / 2, to + bend / 2, s);
-      heading += (i % 2 === 0 ? -turn : turn) * pulse;
+/** `angle` wrapped into -π … π. */
+const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+/**
+ * Builds a road through a list of corners: straight lines between them, each
+ * corner rounded off with an arc of `radius`. The heading never wraps, so it
+ * can be used for rotations directly.
+ */
+export function cornerRoad(options: CornerRoadOptions): RoadPath {
+  const { points, radius } = options;
+  const step = options.step ?? 0.25;
+  if (points.length < 2) throw new Error("cornerRoad: needs at least two points");
+
+  // Headings of the straights, unwrapped so each corner turns the short way.
+  const headings: number[] = [];
+  const lengths: number[] = [];
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    const raw = headingOf(b.x - a.x, b.z - a.z);
+    const previous = headings.at(-1);
+    headings.push(previous === undefined ? raw : previous + wrap(raw - previous));
+    lengths.push(Math.hypot(b.x - a.x, b.z - a.z));
+  }
+
+  // Pieces of heading along the road: a straight keeps it, an arc turns it evenly.
+  const pieces: { length: number; from: number; to: number }[] = [];
+  let cut = 0;
+  for (let i = 0; i < headings.length; i++) {
+    const turn = i + 1 < headings.length ? headings[i + 1]! - headings[i]! : 0;
+    const tangent = radius * Math.tan(Math.abs(turn) / 2);
+    pieces.push({ length: lengths[i]! - cut - tangent, from: headings[i]!, to: headings[i]! });
+    if (turn !== 0) pieces.push({ length: radius * Math.abs(turn), from: headings[i]!, to: headings[i + 1]! });
+    cut = tangent;
+  }
+  const total = pieces.reduce((sum, piece) => sum + piece.length, 0);
+
+  const headingAt = (d: number) => {
+    let left = d;
+    for (const piece of pieces) {
+      if (left <= piece.length) return lerp(piece.from, piece.to, piece.length > 0 ? left / piece.length : 1);
+      left -= piece.length;
     }
-    return heading;
+    return pieces.at(-1)!.to;
   };
 
-  const n = Math.ceil((end + leadIn) / step) + 1;
+  const n = Math.ceil(total / step) + 1;
   const path: RoadPath = {
-    start: -leadIn,
+    start: options.startDistance ?? 0,
     step,
     x: new Float64Array(n),
     z: new Float64Array(n),
     heading: new Float64Array(n),
   };
-  let x = -leadIn;
-  let z = 0;
+  let x = points[0]!.x;
+  let z = points[0]!.z;
   for (let i = 0; i < n; i++) {
-    const s = path.start + i * step;
+    const d = i * step;
     path.x[i] = x;
     path.z[i] = z;
-    path.heading[i] = headingAt(s);
+    path.heading[i] = headingAt(d);
     // Midpoint rule keeps the samples one `step` of arc length apart.
-    const mid = headingAt(s + step / 2);
+    const mid = headingAt(d + step / 2);
     x += Math.sin(mid) * step;
     z -= Math.cos(mid) * step;
   }
   return path;
+}
+
+/** Road distance of the point on the centreline closest to (x, z). */
+export function nearestDistance(path: RoadPath, x: number, z: number): number {
+  let best = Infinity;
+  let at = 0;
+  for (let i = 0; i < path.x.length; i++) {
+    const d = Math.hypot(path.x[i]! - x, path.z[i]! - z);
+    if (d < best) {
+      best = d;
+      at = i;
+    }
+  }
+  return path.start + at * path.step;
 }
 
 export const pathEnd = (path: RoadPath) => path.start + (path.x.length - 1) * path.step;

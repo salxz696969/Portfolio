@@ -1,5 +1,6 @@
 import {
   ACESFilmicToneMapping,
+  Color,
   DirectionalLight,
   Fog,
   HemisphereLight,
@@ -12,6 +13,7 @@ import {
   type Texture,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import type { Daylight } from "./daylight";
 import { scenePalette } from "./palette";
 
 export interface ScreenPoint {
@@ -27,6 +29,9 @@ export const TOP_LAYER = 1;
 const FOV = 35;
 /** tan(half the vertical field of view) at zoom 1. */
 export const TAN_HALF_FOV = Math.tan(((FOV / 2) * Math.PI) / 180);
+/** Strength of the page's sky light and key light. */
+const BASE_SKY = 1.1;
+const BASE_KEY = 2.2;
 const FOG_NEAR = 32;
 const FOG_FAR = 96;
 
@@ -51,6 +56,11 @@ export class Stage {
 
   private readonly environment: Texture;
   private readonly fog = new Fog(0x00102a, FOG_NEAR, FOG_FAR);
+  private readonly hemisphere: HemisphereLight;
+  private readonly key: DirectionalLight;
+  /** The page's own lighting, which `setDaylight` blends away from. */
+  private readonly base: { sky: Color; ground: Color; fog: Color; key: Color; keyAt: Vector3 };
+  private readonly color = new Color();
   private tanHalfFov = TAN_HALF_FOV;
   private zoom = 1;
   private readonly scratch = new Vector3();
@@ -82,10 +92,19 @@ export class Stage {
 
     const palette = scenePalette();
     this.fog.color.set(palette.bgRaise);
-    const hemisphere = new HemisphereLight(0xcfeaff, palette.bg, 1.1);
+    const hemisphere = new HemisphereLight(0xcfeaff, palette.bg, BASE_SKY);
     this.scene.add(hemisphere);
-    const key = new DirectionalLight(0xffffff, 2.2);
+    const key = new DirectionalLight(0xffffff, BASE_KEY);
     key.position.set(4, 6, 8);
+    this.hemisphere = hemisphere;
+    this.key = key;
+    this.base = {
+      sky: hemisphere.color.clone(),
+      ground: hemisphere.groundColor.clone(),
+      fog: this.fog.color.clone(),
+      key: key.color.clone(),
+      keyAt: key.position.clone(),
+    };
     const rim = new DirectionalLight(palette.accent, 1.2 + 1.2 * palette.glow);
     rim.position.set(-6, 3, -4);
     this.scene.add(key, rim);
@@ -124,6 +143,23 @@ export class Stage {
     const reach = zoom ** 0.7;
     this.fog.near = FOG_NEAR * reach;
     this.fog.far = FOG_FAR * reach;
+  }
+
+  /**
+   * Blends the lights from the page's own (0) to a time of day on the
+   * experience map (1). The reflections on the robot and the car dim with it.
+   */
+  setDaylight(light: Daylight, amount: number) {
+    const k = Math.min(1, Math.max(0, amount));
+    const { base, color } = this;
+    this.hemisphere.color.copy(base.sky).lerp(color.setHex(light.sky), k);
+    this.hemisphere.groundColor.copy(base.ground).lerp(color.setHex(light.ground), k);
+    this.hemisphere.intensity = BASE_SKY + (light.skyIntensity - BASE_SKY) * k;
+    this.key.color.copy(base.key).lerp(color.setHex(light.sunColor), k);
+    this.key.intensity = BASE_KEY + (light.sunIntensity - BASE_KEY) * k;
+    this.key.position.set(...light.sun).lerp(base.keyAt, 1 - k);
+    this.fog.color.copy(base.fog).lerp(color.setHex(light.fog), k);
+    this.scene.environmentIntensity = 1 + (light.environment - 1) * k;
   }
 
   /** Half the visible height, in world units, at `distance` in front of the camera. */

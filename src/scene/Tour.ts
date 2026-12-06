@@ -5,8 +5,11 @@ import { Euler, Group, Quaternion, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { Car } from "./Car";
 import type { FaceStyle } from "./FaceScreen";
+import { AFTERNOON, EVENING, MORNING, NIGHT, daylightAt, type Daylight, type DaylightKey } from "./daylight";
 import { distanceAt, planDrive, type DrivePlan } from "./drivePath";
-import { joggedRoad, newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
+import { CORNER_RADIUS, ROUTE, ROUTE_START } from "./mazeLayout";
+import { MazeMap } from "./MazeMap";
+import { cornerRoad, newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
 import {
   approach,
   arc,
@@ -27,7 +30,6 @@ import { deckPosition, type DeckDesign } from "./deckLayouts";
 import { listPosition, loopOffset, railSide, spotAt, type Point } from "./projectRail";
 import { SWIPE_TIME, swipeStroke, type SwipeFrame } from "./swipe";
 import { HoloDeck, type DeckGroup, type HandTablet, type SceneFonts } from "./HoloDeck";
-import { Road, SIGN_SPACING } from "./Road";
 import { ModelRobot } from "./ModelRobot";
 import { Robot } from "./Robot";
 import { Stage, TAN_HALF_FOV, TOP_LAYER, type ScreenPoint } from "./Stage";
@@ -98,19 +100,22 @@ type Station = (typeof STATIONS)[number];
 const ROBOT_DISTANCE = 10;
 const ABOUT_TURN_SECONDS = 0.6;
 const RING_DISTANCE = 13;
-const ROAD_Y = -2;
 const CAR_SCALE = 1.25;
 const SEATED_SCALE = 0.56 * CAR_SCALE;
-/** The car parks this far short of each sign, so the sign stands just ahead of it. */
-const LOOK_AHEAD = 2.5;
-/** How far back the road's back straights are from its front ones. */
-const ROAD_DEPTH = 6;
-/** Camera distance from the front straights on a wide screen (further on narrow ones). */
-const VIEW_DISTANCE = 13;
-/** The car sits this far left of centre (at VIEW_DISTANCE), leaving room for the sign ahead. */
-const CAR_LEFT = 1.5;
+/** The car parks this far short of each landmark, so it stands just ahead of it. */
+const LOOK_AHEAD = 1;
+/** How far past the last landmark the drive ends. */
+const DRIVE_TAIL = 40;
+/** The camera looks down on the map at 45°… */
+const DRIVE_TILT = Math.PI / 4;
+/** …turned 45° to its streets, from the south-west. */
+const MAP_YAW = Math.PI / 4;
+/** Camera distance from the car on a wide screen (further on narrow ones). */
+const VIEW_DISTANCE = 36;
 /** Where the car sits below the centre of the frame, as a share of half the frame height. */
-const CAR_LOW = 0.3;
+const CAR_LOW = 0.4;
+/** The car keeps to the right of the route's centre line by this much. */
+const LANE = 1.1;
 /** Camera height while the road is on screen. */
 const CAMERA_LIFT = 2;
 /** How quickly the car (and the camera) catch up with the scroll; lower is lazier. */
@@ -131,8 +136,8 @@ const HEAD_TURN_LIMIT = 2.5;
  * overlap (SIGN_SPACING apart), so phones, where every card shares one spot,
  * show one at a time.
  */
-const CARD_BEFORE = 10;
-const CARD_AFTER = 6;
+const CARD_BEFORE = 12;
+const CARD_AFTER = 8;
 /** Seconds a card takes to pop up, and to go. */
 const CARD_POP_IN = 0.45;
 const CARD_POP_OUT = 0.22;
@@ -213,12 +218,15 @@ export class Tour {
   private readonly stage: Stage;
   private readonly robot: TourRobot;
   private readonly deck: HoloDeck;
-  private readonly road: Road;
+  private readonly map: MazeMap;
   private readonly car: Car;
-  /** Holds the road and the car; slid sideways so the camera keeps up with the car. */
+  /** Holds the map and the car; moved and turned so the camera keeps up with the car. */
   private readonly world = new Group();
   private readonly path: RoadPath;
   private readonly plan: DrivePlan;
+  /** Time of day along the drive: morning at home, night at the last stop. */
+  private readonly daylightKeys: DaylightKey[];
+  private readonly light: Daylight = { ...MORNING };
   private readonly fonts: SceneFonts;
   private readonly reducedMotion: boolean;
   private copy: TourCopy;
@@ -421,22 +429,17 @@ export class Tour {
     this.stage = new Stage(options.container);
     this.robot = createRobot(options);
     this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "drum");
-    const stops = this.dom.cards.length;
     this.cardPop = this.dom.cards.map(() => 0);
-    this.path = joggedRoad({
-      spacing: SIGN_SPACING,
-      count: stops,
-      depth: ROAD_DEPTH,
-      leadIn: 60,
-      tail: 100,
-    });
-    this.plan = planDrive({
-      count: stops,
-      spacing: SIGN_SPACING,
-      carZ: 0,
-      lookAhead: LOOK_AHEAD,
-    });
-    this.road = new Road(this.path, stops, fonts.mono);
+    this.path = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
+    this.map = new MazeMap(this.path, fonts.mono);
+    const signs = Array.from({ length: Math.min(this.map.stops, this.dom.cards.length) }, (_, i) =>
+      this.map.signDistance(i),
+    );
+    this.plan = planDrive({ signs, lookAhead: LOOK_AHEAD, tail: DRIVE_TAIL });
+    // Home and the school in the morning, the tutoring and the office in the
+    // afternoon, the mentoring in the evening and the last internship at night.
+    const times = [MORNING, AFTERNOON, AFTERNOON, EVENING, NIGHT];
+    this.daylightKeys = signs.map((at, i) => ({ at, light: times[Math.min(i, times.length - 1)]! }));
     this.car = new Car(options.carModel);
     this.car.group.scale.setScalar(CAR_SCALE);
     if (this.robot instanceof Robot) {
@@ -454,8 +457,8 @@ export class Tour {
       attributes: true,
       attributeFilter: ["data-gallery-open", "data-modal-open"],
     });
-    this.world.position.y = ROAD_Y;
-    this.world.add(this.road.group, this.car.group);
+    this.world.rotation.y = MAP_YAW;
+    this.world.add(this.map.group, this.car.group);
     this.stage.scene.add(this.world);
     // With a top canvas, the robot (with its tablet and touch screen) and the
     // car are always drawn on it: over the page, and in front of the
@@ -465,7 +468,7 @@ export class Tour {
         part.traverse((node) => node.layers.set(TOP_LAYER));
       }
     }
-    this.road.setPresence(0);
+    this.map.setPresence(0);
     this.car.group.visible = false;
 
     // Smooth scrolling. Skipped for reduced motion, where native scrolling is kinder.
@@ -569,7 +572,7 @@ export class Tour {
     this.tablet.dispose();
     this.robot.dispose();
     this.deck.dispose();
-    this.road.dispose();
+    this.map.dispose();
     this.car.dispose();
     this.stage.dispose();
   }
@@ -720,7 +723,7 @@ export class Tour {
       height: card.offsetHeight,
     }));
     this.navHeight = this.dom.nav.offsetHeight;
-    this.viewDistance = VIEW_DISTANCE * clamp(1.2 / this.stage.aspect, 1, 2.2);
+    this.viewDistance = VIEW_DISTANCE * clamp(1.1 / this.stage.aspect, 1, 1.7);
   };
 
   /** Fly in, land, shut down, power back on (the face appears), then wave hello. */
@@ -804,7 +807,7 @@ export class Tour {
     // Flying over the page, except near the road, where it rides in the car.
     this.setRobotOnTop(this.stage.hasTop && (presence < 0.02 || this.viewer !== null));
     this.updateDrag(dt);
-    this.updateDrive(dt, time, presence, enter, leaving);
+    this.updateDrive(dt, time, presence, leaving);
     this.updateCamera(presence);
     this.updateDeck(dt, time);
     this.updateProjects(dt);
@@ -1071,12 +1074,11 @@ export class Tour {
    * pulls away and brakes smoothly (a critically damped spring), and the
    * camera follows it the same way, a little behind when it speeds up.
    */
-  private updateDrive(dt: number, time: number, presence: number, enter: number, leaving: boolean) {
+  private updateDrive(dt: number, time: number, presence: number, leaving: boolean) {
     const distance = distanceAt(this.plan, this.driveTrigger.progress);
-    // It drives in from the left and, once you scroll past, off to the right.
-    const arriving = (1 - easeOutCubic(enter)) * 18;
+    // It waits at home for the robot and, once you scroll past, drives off out of town.
     const departing = leaving ? (1 - presence) ** 2 * 48 : 0;
-    const carTarget = distance - arriving + departing;
+    const carTarget = distance + departing;
     if (this.first) {
       this.carRoad.x = carTarget;
       this.eyeRoad.x = distance;
@@ -1085,39 +1087,56 @@ export class Tour {
     springTo(this.eyeRoad, distance, DRIVE_RESPONSE, dt);
     this.carSpeed = this.carRoad.v;
 
-    this.road.setPresence(presence);
+    this.map.setPresence(presence);
 
     // At speed the car pulls a little ahead of the camera, then it catches up.
     this.carLead = damp(this.carLead, clamp(this.eyeRoad.v * 0.12, 0, 3), 3, dt);
     this.carS = this.carRoad.x + this.carLead;
     const car = sampleRoad(this.path, this.carS, this.carPoint);
-    this.car.group.position.set(car.x, 0, car.z);
+    this.car.group.position.set(
+      car.x + Math.cos(car.heading) * LANE,
+      0,
+      car.z + Math.sin(car.heading) * LANE,
+    );
     this.car.group.rotation.y = -car.heading;
     const turn = dt > 0 ? (car.heading - this.carHeading) / dt : 0;
     this.carHeading = car.heading;
     this.car.group.visible = presence > 0.001;
     this.car.update(dt, this.carSpeed, time, turn);
     this.followCar(this.eyeRoad.x);
+
+    // The day goes by along the drive; the page's own light comes back as it leaves.
+    daylightAt(this.daylightKeys, this.carS, this.light);
+    this.stage.setDaylight(this.light, presence);
+    this.map.setNight(this.light.night);
   }
 
   /**
-   * Slides the world so the camera, standing at the side of the road, keeps
-   * pace with the car; when the road cuts to the back the camera zooms in so
-   * the car keeps its size. The camera itself never moves sideways: the robot
-   * and the ring are placed in camera space.
+   * Moves the map under the camera, which looks down on it at 45°, so the
+   * car stays a little below the middle of the frame wherever it drives. The
+   * map stays turned the same way (streets diagonal on screen); the camera
+   * itself never moves sideways: the robot and the ring are placed in camera
+   * space.
    */
   private followCar(distance: number) {
-    const road = sampleRoad(this.path, distance, this.eyePoint);
-    const near = this.viewDistance;
-    const eyeX = road.x + (CAR_LEFT * near) / VIEW_DISTANCE;
-    // Front straights are at z = 0, so the camera stands at z = near.
-    const reach = near - road.z;
-    const zoom = reach / near;
-    // Tilt down so the car sits CAR_LOW below the centre of the frame.
-    const drop = CAMERA_LIFT - ROAD_Y;
-    this.view.zoom = zoom;
-    this.view.pitch = Math.atan((CAR_LOW * TAN_HALF_FOV) / zoom) - Math.atan(drop / reach);
-    this.world.position.set(-eyeX, ROAD_Y, this.stage.camera.position.z - near);
+    const eye = sampleRoad(this.path, distance, this.eyePoint);
+    const x = eye.x + Math.cos(eye.heading) * LANE;
+    const z = eye.z + Math.sin(eye.heading) * LANE;
+    const far = this.viewDistance;
+    const low = CAR_LOW * far * TAN_HALF_FOV;
+    const sin = Math.sin(DRIVE_TILT);
+    const cos = Math.cos(DRIVE_TILT);
+    // The point `far` along the view axis, then `low` down the screen (camera up is (0, cos, -sin)).
+    const camera = this.stage.camera.position;
+    const tx = 0;
+    const ty = CAMERA_LIFT - far * sin - low * cos;
+    const tz = camera.z - far * cos + low * sin;
+    // Turned by MAP_YAW about y, the car's spot (x, z) lands at (x cos + z sin, -x sin + z cos).
+    const yc = Math.cos(MAP_YAW);
+    const ys = Math.sin(MAP_YAW);
+    this.view.zoom = 1;
+    this.view.pitch = -DRIVE_TILT;
+    this.world.position.set(tx - (x * yc + z * ys), ty, tz - (-x * ys + z * yc));
   }
 
   private updateRobot(dt: number, time: number, index: number, t: number) {
@@ -1408,7 +1427,7 @@ export class Tour {
     this.dom.cards.forEach((card, i) => {
       const size = this.cardSizes[i] ?? { width: 440, height: 480 };
       // rel < 0: the sign is ahead of the car (in road distance).
-      const rel = this.carS - this.road.signDistance(i);
+      const rel = this.carS - this.map.signDistance(i);
       const wanted = presence > 0.6 && rel > -CARD_BEFORE && rel < CARD_AFTER;
       const pop = this.reducedMotion
         ? Number(wanted)
@@ -1435,14 +1454,20 @@ export class Tour {
         x = width / 2;
         y = this.navHeight + 90 + size.height;
       } else {
-        this.road.signAnchor(i, this.v2);
+        // Docked at the bottom of the screen on the side away from the
+        // landmark, so the landmark and the car stay in view.
+        this.map.signAnchor(i, this.v2);
         this.stage.worldToScreen(this.v2, this.point);
-        const distance = this.stage.camera.position.distanceTo(this.v2);
-        scale = clamp(13 / distance, 0.6, 1.05);
+        const margin = Math.max(24, width * 0.04);
+        // Small enough to stay clear of the car in the middle.
+        scale = clamp(
+          Math.min((height - this.navHeight - 150) / size.height, (width / 2 - margin - 80) / size.width),
+          0.6,
+          1,
+        );
         const halfW = (size.width * scale) / 2;
-        x = clamp(this.point.x, halfW + 16, width - halfW - 16);
-        // Keep clear of the section heading at the top and the screen's bottom edge.
-        y = clamp(this.point.y, this.navHeight + 110 + size.height * scale, height - 40);
+        x = this.point.x < width / 2 ? width - margin - halfW : margin + halfW;
+        y = height - 32;
       }
       card.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + rise - sectionTop).toFixed(1)}px, 0) translate(-50%, -100%) scale(${(scale * grow).toFixed(3)})`;
     });

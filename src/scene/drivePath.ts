@@ -4,28 +4,29 @@ import { clamp, lerp } from "./math";
  * The experience drive: how far the car has driven along the road for a given
  * scroll progress.
  *
- * Signs stand every `spacing` units of road, and stop i is where sign i is
- * `lookAhead` units in front of the car. Scroll progress is split into equal
- * segments between stops and the car drives through them at a steady pace,
- * without stopping: each stop's card pops up as the car passes its sign.
+ * Each stop is `lookAhead` units short of its landmark's road distance.
+ * Scroll progress is split into equal segments between stops and the car
+ * drives through them at a steady pace, without stopping: each stop's card
+ * pops up as the car passes its landmark.
  */
 export interface DrivePlan {
-  /** Road distance at each stop, one per sign. */
+  /** Road distance at each stop, one per landmark. */
   stops: number[];
-  /** 0, every stop, then a final stretch past the last sign. */
+  /** 0, every stop, then a final stretch past the last landmark. */
   waypoints: number[];
 }
 
 export interface DrivePlanOptions {
-  count: number;
-  spacing: number;
-  carZ: number;
+  /** Road distance of each landmark, in driving order, all past 0. */
+  signs: readonly number[];
   lookAhead: number;
+  /** How far past the last landmark the drive ends. */
+  tail: number;
 }
 
-export function planDrive({ count, spacing, carZ, lookAhead }: DrivePlanOptions): DrivePlan {
-  const stops = Array.from({ length: count }, (_, i) => (i + 1) * spacing + carZ - lookAhead);
-  const end = (stops.at(-1) ?? 0) + spacing;
+export function planDrive({ signs, lookAhead, tail }: DrivePlanOptions): DrivePlan {
+  const stops = signs.map((sign) => sign - lookAhead);
+  const end = (signs.at(-1) ?? 0) + tail;
   return { stops, waypoints: [0, ...stops, end] };
 }
 

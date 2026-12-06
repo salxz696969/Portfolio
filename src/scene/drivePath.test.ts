@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { distanceAt, planDrive, progressAtStop } from "./drivePath";
 
-const plan = planDrive({ count: 5, spacing: 16, carZ: 0, lookAhead: 4 });
+const plan = planDrive({ signs: [16, 32, 48, 64, 80], lookAhead: 4, tail: 12 });
 
 describe("planDrive", () => {
-  it("parks each sign lookAhead units in front of the car", () => {
+  it("parks each landmark lookAhead units in front of the car", () => {
     expect(plan.stops).toEqual([12, 28, 44, 60, 76]);
   });
 
-  it("starts at 0 and ends one spacing past the last sign", () => {
+  it("starts at 0 and ends tail units past the last landmark", () => {
     expect(plan.waypoints[0]).toBe(0);
     expect(plan.waypoints.at(-1)).toBe(92);
   });

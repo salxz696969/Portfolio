@@ -1,58 +1,77 @@
 import { describe, expect, it } from "vitest";
-import { distanceToRoad, joggedRoad, newRoadPoint, pathEnd, sampleRoad } from "./roadPath";
+import { cornerRoad, distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad } from "./roadPath";
 
-const options = { spacing: 18, count: 5, depth: 6, leadIn: 40, tail: 60 };
-const road = joggedRoad(options);
+// East 40, north 40, west 40: two right-angle corners, turning left then left.
+const points = [
+  { x: 0, z: 0 },
+  { x: 40, z: 0 },
+  { x: 40, z: -40 },
+  { x: 0, z: -40 },
+];
+const radius = 5;
+const road = cornerRoad({ points, radius, startDistance: -10 });
 const at = (s: number) => sampleRoad(road, s, newRoadPoint());
-const stop = (i: number) => (i + 1) * options.spacing;
+/** Each corner makes the road this much shorter than the straight lines. */
+const saving = radius * (2 - Math.PI / 2);
 
-describe("joggedRoad", () => {
-  it("starts at the origin running left to right", () => {
-    const start = at(0);
+describe("cornerRoad", () => {
+  it("starts at the first point, at startDistance", () => {
+    const start = at(-10);
     expect(start.x).toBeCloseTo(0, 6);
     expect(start.z).toBeCloseTo(0, 6);
     expect(start.heading).toBeCloseTo(Math.PI / 2, 6);
-    expect(at(-20).x).toBeCloseTo(-20, 6);
   });
 
-  it("puts the stops on straights, alternating back and front", () => {
-    for (let i = 0; i < options.count; i++) {
-      const p = at(stop(i));
-      expect(p.heading).toBeCloseTo(Math.PI / 2, 6);
-      expect(p.z).toBeCloseTo(i % 2 === 0 ? -options.depth : 0, 0);
+  it("runs straight between the corners", () => {
+    const p = at(-10 + 20);
+    expect(p.x).toBeCloseTo(20, 4);
+    expect(p.z).toBeCloseTo(0, 4);
+    const q = at(-10 + 40 + 20 - saving);
+    expect(q.x).toBeCloseTo(40, 1);
+    expect(q.z).toBeCloseTo(-20, 1);
+    expect(q.heading).toBeCloseTo(0, 6);
+  });
+
+  it("turns the short way and never wraps the heading", () => {
+    expect(at(pathEnd(road)).heading).toBeCloseTo(-Math.PI / 2, 6);
+    for (let i = 1; i < road.heading.length; i++) {
+      expect(Math.abs(road.heading[i]! - road.heading[i - 1]!)).toBeLessThan(0.1);
     }
   });
 
-  it("cuts across diagonally, back and to the right", () => {
-    const p = at(options.spacing / 2);
-    expect(p.heading).toBeCloseTo(Math.PI / 4, 6);
-    expect(p.z).toBeLessThan(0);
-    expect(p.z).toBeGreaterThan(-options.depth);
+  it("ends near the last point, shortened by the rounded corners", () => {
+    const end = at(pathEnd(road));
+    expect(pathEnd(road) + 10).toBeCloseTo(120 - 2 * saving, 0);
+    expect(end.x).toBeCloseTo(0, 0);
+    expect(end.z).toBeCloseTo(-40, 0);
   });
 
   it("keeps samples one step of arc length apart", () => {
-    for (let i = 1; i < road.x.length; i += 37) {
+    for (let i = 1; i < road.x.length; i += 13) {
       const gap = Math.hypot(road.x[i]! - road.x[i - 1]!, road.z[i]! - road.z[i - 1]!);
       expect(gap).toBeCloseTo(road.step, 3);
     }
-  });
-
-  it("always moves to the right", () => {
-    for (let i = 1; i < road.x.length; i++) expect(road.x[i]!).toBeGreaterThan(road.x[i - 1]!);
   });
 
   it("continues straight past the end", () => {
     const end = pathEnd(road);
     const last = at(end);
     const past = at(end + 10);
-    expect(past.x - last.x).toBeCloseTo(10, 6);
+    expect(past.x - last.x).toBeCloseTo(-10, 6);
     expect(past.z).toBeCloseTo(last.z, 6);
+  });
+});
+
+describe("nearestDistance", () => {
+  it("finds the road distance of a point beside the road", () => {
+    expect(nearestDistance(road, 20, 3)).toBeCloseTo(10, 0);
+    expect(nearestDistance(road, 44, -20)).toBeCloseTo(50 - saving, 0);
   });
 });
 
 describe("distanceToRoad", () => {
   it("measures sideways distance from the centreline", () => {
-    expect(distanceToRoad(road, -10, 6, 1)).toBeCloseTo(6, 1);
-    expect(distanceToRoad(road, -10, 0, 1)).toBeCloseTo(0, 6);
+    expect(distanceToRoad(road, 20, 6, 1)).toBeCloseTo(6, 1);
+    expect(distanceToRoad(road, 20, 0, 1)).toBeCloseTo(0, 6);
   });
 });
