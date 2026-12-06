@@ -115,6 +115,15 @@
 
 /* ── The terminal-version button, beside the wordmark ── */
 
+/* No fill at rest, just the icon and label; the gray shows on hover. */
+.start .tui {
+  background: transparent;
+}
+
+.start .tui:hover {
+  background: var(--fill);
+}
+
 .start {
   display: flex;
   align-items: center;
