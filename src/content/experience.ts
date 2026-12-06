@@ -10,7 +10,6 @@ export interface ExperienceStop {
   current: boolean;
   /** Photos in `public/experience/<id>/`, 16:9 (960×540), shown in turn on the card. */
   images: string[];
-  link?: string;
 }
 
 /** The first `count` photos of a stop. */
@@ -19,12 +18,7 @@ const photos = (id: ExperienceId, count: number) =>
 
 export const experience: ExperienceStop[] = [
   { id: "cadt", current: true, images: photos("cadt", 1) },
-  {
-    id: "ngep2",
-    current: false,
-    images: photos("ngep2", 2),
-    link: "https://github.com/KOMPLEX-KH",
-  },
+  { id: "ngep2", current: false, images: photos("ngep2", 2) },
   { id: "nextmake", current: false, images: photos("nextmake", 2) },
   { id: "ngep3", current: false, images: photos("ngep3", 1) },
   { id: "camcyber", current: true, images: photos("camcyber", 2) },

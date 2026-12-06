@@ -457,6 +457,14 @@ export class Tour {
     this.world.position.y = ROAD_Y;
     this.world.add(this.road.group, this.car.group);
     this.stage.scene.add(this.world);
+    // With a top canvas, the robot (with its tablet and touch screen) and the
+    // car are always drawn on it: over the page, and in front of the
+    // experience cards, which sit between the road (main canvas) and the car.
+    if (this.stage.hasTop) {
+      for (const part of [this.robot.root, this.deck.touchScreen, this.car.group]) {
+        part.traverse((node) => node.layers.set(TOP_LAYER));
+      }
+    }
     this.road.setPresence(0);
     this.car.group.visible = false;
 
@@ -667,16 +675,12 @@ export class Tour {
   }
 
   /**
-   * Moves the robot onto the top canvas (over the page) or back into the road
-   * scene (in the car). Its touch screen goes with it: on separate canvases the
-   * robot would always cover the screen it stands behind.
+   * Whether the robot is flying over the page (draggable, free to visit the
+   * viewer) rather than riding in the car. Both are drawn on the top canvas
+   * when there is one, the car with it (see the constructor).
    */
   private setRobotOnTop(onTop: boolean) {
-    if (onTop === this.robotOnTop) return;
     this.robotOnTop = onTop;
-    const layer = onTop ? TOP_LAYER : 0;
-    this.robot.root.traverse((node) => node.layers.set(layer));
-    this.deck.touchScreen.traverse((node) => node.layers.set(layer));
   }
 
   /** Re-reads layout after ScrollTrigger has (re)computed the pins. */
@@ -797,7 +801,7 @@ export class Tour {
     const presence = Math.min(enter, leave);
     const leaving = scroll > s.carOut;
 
-    // Over the page, except near the road, where the car must be able to hide its legs.
+    // Flying over the page, except near the road, where it rides in the car.
     this.setRobotOnTop(this.stage.hasTop && (presence < 0.02 || this.viewer !== null));
     this.updateDrag(dt);
     this.updateDrive(dt, time, presence, enter, leaving);
@@ -1402,7 +1406,7 @@ export class Tour {
     const sectionTop = this.dom.experience.getBoundingClientRect().top;
 
     this.dom.cards.forEach((card, i) => {
-      const size = this.cardSizes[i] ?? { width: 340, height: 240 };
+      const size = this.cardSizes[i] ?? { width: 440, height: 480 };
       // rel < 0: the sign is ahead of the car (in road distance).
       const rel = this.carS - this.road.signDistance(i);
       const wanted = presence > 0.6 && rel > -CARD_BEFORE && rel < CARD_AFTER;

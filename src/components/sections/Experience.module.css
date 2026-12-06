@@ -194,10 +194,6 @@
   white-space: nowrap;
 }
 
-.link {
-  margin-top: 14px;
-}
-
 /* ── Tour layout: pinned, cards follow the roadside signs ── */
 
 /* Above the 3D canvas so the cards stay readable; the background stays clear. */
@@ -230,7 +226,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: min(340px, 84vw);
+  width: min(440px, 88vw);
   opacity: 0;
   visibility: hidden;
   transform-origin: 50% 100%;

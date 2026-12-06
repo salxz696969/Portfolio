@@ -21,7 +21,6 @@ export interface ExperienceCopy {
   roles: string[];
   period: string;
   summary: string;
-  linkLabel?: string;
 }
 
 /** Every piece of translated text on the site. Plain data only, so it can be passed to client components. */
