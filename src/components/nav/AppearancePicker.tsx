@@ -15,14 +15,18 @@ import {
 } from "@/lib/theme";
 import styles from "./AppearancePicker.module.css";
 
-/** Each accent's button fill, for its swatch (globals.css, html[data-accent]). */
+/** Each accent's swatch: a mid shade of it, between its dark- and light-mode colours (globals.css, html[data-accent]). */
 const ACCENT_SWATCH: Record<Accent, string> = {
   emerald: "#047857",
   azure: "#0a74d1",
-  violet: "#7c3aed",
+  indigo: "#4f46e5",
+  amethyst: "#9333ea",
+  fuchsia: "#c026d3",
+  sakura: "#db2777",
   rose: "#e11d48",
-  amber: "#c2410c",
-  gold: "#a16207",
+  tangerine: "#ea580c",
+  gold: "#ca8a04",
+  chartreuse: "#65a30d",
 };
 
 /**
@@ -87,7 +91,7 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
             ))}
           </div>
           <p className={styles.heading}>{copy.accent}</p>
-          <div className={styles.grid}>
+          <div className={`${styles.grid} ${styles.accents}`}>
             {ACCENTS.map((id) => (
               <button
                 key={id}

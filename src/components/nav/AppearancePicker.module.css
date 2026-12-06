@@ -12,7 +12,7 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 264px;
+  width: 312px;
   max-height: calc(100svh - var(--nav-h) - 16px);
   overflow-y: auto;
   padding: 14px 14px 10px;
@@ -20,6 +20,17 @@
   background: var(--surface);
   box-shadow: var(--shadow-panel);
   border: 1px solid var(--line);
+}
+
+/* Phones: across the screen under the bar, so it never runs off the left edge. */
+@media (max-width: 520px) {
+  .panel {
+    position: fixed;
+    top: calc(var(--nav-h) - 8px);
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
 }
 
 .heading {
@@ -67,6 +78,20 @@
   grid-template-columns: repeat(2, 1fr);
 }
 
+/* Ten accents: five a row, round the colour wheel. */
+.accents {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+}
+
+.accents .choice {
+  padding-inline: 0;
+}
+
+.accents .name {
+  font-size: 11px;
+}
+
 /* The colour sample: each mode's page in the current accent's hue, or the
    accent's fill. */
 .chip {
@@ -93,7 +118,7 @@
 /* Each mode's sample: the page with a gray moon or a yellow sun, not the accent. */
 .dark {
   background: var(--robot-bg);
-  color: #9ca3af;
+  color: #f8fafc;
 }
 
 .light {

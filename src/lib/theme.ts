@@ -9,7 +9,19 @@
 export type Theme = "light" | "dark";
 
 /** Accent colours (globals.css, html[data-accent]). Emerald, the first, is :root's. */
-export const ACCENTS = ["emerald", "azure", "violet", "rose", "amber", "gold"] as const;
+/** Round the colour wheel from the default. */
+export const ACCENTS = [
+  "emerald",
+  "azure",
+  "indigo",
+  "amethyst",
+  "fuchsia",
+  "sakura",
+  "rose",
+  "tangerine",
+  "gold",
+  "chartreuse",
+] as const;
 export type Accent = (typeof ACCENTS)[number];
 
 export const DEFAULT_ACCENT: Accent = "emerald";
