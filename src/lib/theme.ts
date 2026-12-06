@@ -8,25 +8,11 @@
  */
 export type Theme = "light" | "dark";
 
-/** Accent colours (globals.css, html[data-accent]). Emerald, the first, is :root's. */
-/** Round the colour wheel from the default. */
-export const ACCENTS = [
-  "emerald",
-  "lagoon",
-  "azure",
-  "indigo",
-  "amethyst",
-  "fuchsia",
-  "sakura",
-  "rose",
-  "ruby",
-  "tangerine",
-  "gold",
-  "chartreuse",
-] as const;
+/** Accent colours (globals.css, html[data-accent]), round the colour wheel. Azure, the first, is :root's. */
+export const ACCENTS = ["azure", "indigo", "fuchsia", "sakura", "ruby", "tangerine", "gold", "emerald"] as const;
 export type Accent = (typeof ACCENTS)[number];
 
-export const DEFAULT_ACCENT: Accent = "emerald";
+export const DEFAULT_ACCENT: Accent = "azure";
 
 /** localStorage keys that remember the visitor's choices. */
 export const THEME_STORAGE_KEY = "theme";

@@ -18,17 +18,13 @@ import styles from "./AppearancePicker.module.css";
 /** Each accent's swatch: a mid shade of it, between its dark- and light-mode colours (globals.css, html[data-accent]). */
 const ACCENT_SWATCH: Record<Accent, string> = {
   emerald: "#047857",
-  lagoon: "#0891b2",
   azure: "#0a74d1",
   indigo: "#4f46e5",
-  amethyst: "#9333ea",
   fuchsia: "#c026d3",
   sakura: "#db2777",
-  rose: "#e11d48",
   ruby: "#b91c1c",
   tangerine: "#ea580c",
   gold: "#ca8a04",
-  chartreuse: "#65a30d",
 };
 
 /**

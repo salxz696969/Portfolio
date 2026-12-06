@@ -31,7 +31,7 @@ export const ja: Dictionary = {
       dark: "ダーク",
       light: "ライト",
       accent: "アクセント",
-accents: { emerald: "エメラルド", lagoon: "ラグーン", azure: "アジュール", indigo: "インディゴ", amethyst: "アメジスト", fuchsia: "フューシャ", sakura: "サクラ", rose: "ローズ", ruby: "ルビー", tangerine: "タンジェリン", gold: "ゴールド", chartreuse: "シャルトルーズ" },
+accents: { emerald: "エメラルド", azure: "アジュール", indigo: "インディゴ", fuchsia: "フューシャ", sakura: "サクラ", ruby: "ルビー", tangerine: "タンジェリン", gold: "ゴールド" },
     },
   },
   social: {

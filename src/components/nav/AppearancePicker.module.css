@@ -78,7 +78,7 @@
   grid-template-columns: repeat(2, 1fr);
 }
 
-/* Twelve accents: three rows of four, round the colour wheel. */
+/* The accents, four a row, round the colour wheel. */
 .accents {
   grid-template-columns: repeat(4, 1fr);
   gap: 2px;

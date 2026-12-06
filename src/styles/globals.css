@@ -1,19 +1,19 @@
-/* Design tokens: near-black green + emerald, Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
+/* Design tokens: deep navy + azure (the default accent), Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
    The 3D scene reads its colours from these (--robot-*, components/tour/Tour.tsx). */
 :root {
-  --bg: #03110c;
-  --bg-deep: #020b08;
-  --bg-raise: #061a13;
-  --panel: rgb(0 40 26 / 0.8);
+  --bg: #030a17;
+  --bg-deep: #020711;
+  --bg-raise: #061022;
+  --panel: rgb(0 18 48 / 0.8);
   --line: rgb(130 150 155 / 0.2);
   --line-strong: rgb(var(--accent-rgb) / 0.38);
   /* The accent as "r g b", for translucent tints: rgb(var(--accent-rgb) / 0.2). */
-  --accent-rgb: 52 211 153;
+  --accent-rgb: 82 194 255;
   /* Neon strength: 1 glows, 0 is flat. Multiplies the glowing shadows' opacity. */
   --glow: 0;
-  --accent: #34d399;
-  --accent-dim: #10b981;
-  --accent-ink: #022c1e;
+  --accent: #52c2ff;
+  --accent-dim: #1ca8fa;
+  --accent-ink: #021220;
   /* Text and grays carry a little of the accent's hue (--robot-accent, the
      dark theme's accent of whichever colour is picked). */
   --text: color-mix(in srgb, var(--robot-accent) 6%, #e9eef0);
@@ -21,9 +21,9 @@
   --muted-2: color-mix(in srgb, var(--robot-accent) 12%, #6c787e);
   --danger: #ff6b8a;
   /* Plain iOS-style controls (everything except the robot's own screens):
-     filled buttons in a deeper emerald that white text reads on, gray fills
+     filled buttons in the accent's deep shade that white text reads on, gray fills
      for secondary buttons, fields and the language switch. */
-  --button: #047857;
+  --button: #0a74d1;
   --button-ink: #fff;
   /* One neutral gray for every accent, never tinted. */
   --fill: #1f2124;
@@ -31,20 +31,20 @@
   --fill-hover: #2a2d31;
   /* Surfaces: pop-ups and cards, the dark well behind photos, and glass
      ("r g b" so each use sets its own alpha). */
-  --surface: #0a1f18;
-  --surface-sunk: #061712;
-  --glass-rgb: 0 30 20;
-  --backdrop: rgb(1 8 5 / 0.8);
+  --surface: #0a1324;
+  --surface-sunk: #06152e;
+  --glass-rgb: 0 15 46;
+  --backdrop: rgb(1 5 13 / 0.8);
   --shadow-panel: 0 30px 90px rgb(0 0 0 / 0.6);
   --shadow-soft: 0 6px 18px rgb(0 0 0 / 0.35);
   --danger-rgb: 255 107 138;
   /* The experience banner's route bar, its dots, the PDF's backdrop, the speech bubble. */
   --track: rgb(255 255 255 / 0.14);
   --track-dot: #2c2f33;
-  --banner: rgb(8 30 22 / 0.92);
+  --banner: rgb(7 20 38 / 0.92);
   --shadow-banner: 0 18px 50px rgb(0 0 0 / 0.45);
   --pdf-bg: color-mix(in srgb, var(--robot-accent) 12%, #232b2f);
-  --bubble: rgb(0 40 26 / 0.9);
+  --bubble: rgb(0 18 48 / 0.9);
   --shadow-bubble: 0 16px 40px -18px rgb(0 0 0 / 0.8);
   --dots: rgb(178 187 207 / 0.09);
   --scrollbar: rgb(255 255 255 / 0.13);
@@ -53,13 +53,13 @@
   /* The robot's own screens keep the dark theme's accent in both themes; the
      3D scene reads these when it is built (components/tour/Tour.tsx), with
      the dark page's colours for its fog and ground. */
-  --robot-accent: #34d399;
-  --robot-accent-rgb: 52 211 153;
-  --robot-accent-dim: #10b981;
-  --robot-tint: #d1fae5;
-  --robot-bg: #03110c;
-  --robot-bg-deep: #020b08;
-  --robot-bg-raise: #061a13;
+  --robot-accent: #52c2ff;
+  --robot-accent-rgb: 82 194 255;
+  --robot-accent-dim: #1ca8fa;
+  --robot-tint: #daf3ff;
+  --robot-bg: #030a17;
+  --robot-bg-deep: #020711;
+  --robot-bg-raise: #061022;
   /* White logo marks (and their tag tint), dark in light mode. */
   --mark-light: #ffffff;
   /* NexTask's tooltips: the dark theme's light slate, the light theme's dark slate. */
@@ -99,9 +99,9 @@ html[data-theme="light"] {
   --bg-raise: #ffffff;
   --panel: rgb(255 255 255 / 0.85);
   --line: rgb(15 30 40 / 0.12);
-  --accent-rgb: 4 120 87;
-  --accent: #047857;
-  --accent-dim: #065f46;
+  --accent-rgb: 10 111 196;
+  --accent: #0a6fc4;
+  --accent-dim: #075aa3;
   --accent-ink: #ffffff;
   --text: color-mix(in srgb, var(--robot-accent) 8%, #0b1216);
   --muted: color-mix(in srgb, var(--robot-accent) 10%, #46525a);
@@ -135,39 +135,11 @@ html[data-theme="light"] {
 }
 
 /* Accent colours (html[data-accent], picked in nav/AppearancePicker.tsx).
-   Emerald is :root's; the others go round the colour wheel. Each sets the dark theme's accent, the button fill
+   Azure is :root's; the others go round the colour wheel, then Custom. Each sets the dark theme's accent, the button fill
    (white text reads on it) and the robot's colours (--robot-*, which also
    tint the page's grays: color-mix above); the dark rule gives the dark page
    the accent's hue (as emerald's is green-black, azure's navy), and the light
    rule the deeper shade the light page needs. */
-html[data-accent="azure"] {
-  --accent: #52c2ff;
-  --accent-dim: #1ca8fa;
-  --accent-ink: #021220;
-  --accent-rgb: 82 194 255;
-  --button: #0a74d1;
-  --robot-accent: #52c2ff;
-  --robot-accent-rgb: 82 194 255;
-  --robot-accent-dim: #1ca8fa;
-  --robot-tint: #daf3ff;
-  --robot-bg: #030a17;
-  --robot-bg-deep: #020711;
-  --robot-bg-raise: #061022;
-}
-html[data-accent="rose"] {
-  --accent: #fb7185;
-  --accent-dim: #f43f5e;
-  --accent-ink: #2d0610;
-  --accent-rgb: 251 113 133;
-  --button: #e11d48;
-  --robot-accent: #fb7185;
-  --robot-accent-rgb: 251 113 133;
-  --robot-accent-dim: #f43f5e;
-  --robot-tint: #ffe4e6;
-  --robot-bg: #14060b;
-  --robot-bg-deep: #0d0407;
-  --robot-bg-raise: #1c0a11;
-}
 html[data-accent="gold"] {
   --accent: #facc15;
   --accent-dim: #eab308;
@@ -182,19 +154,35 @@ html[data-accent="gold"] {
   --robot-bg-deep: #0b0a02;
   --robot-bg-raise: #191606;
 }
-html[data-accent="lagoon"] {
-  --accent: #22d3ee;
-  --accent-dim: #06b6d4;
-  --accent-ink: #04222a;
-  --accent-rgb: 34 211 238;
-  --button: #0e7490;
-  --robot-accent: #22d3ee;
-  --robot-accent-rgb: 34 211 238;
-  --robot-accent-dim: #06b6d4;
-  --robot-tint: #cffafe;
-  --robot-bg: #031216;
-  --robot-bg-deep: #020c0f;
-  --robot-bg-raise: #061a1f;
+html[data-accent="emerald"] {
+  --accent: #34d399;
+  --accent-dim: #10b981;
+  --accent-ink: #022c1e;
+  --accent-rgb: 52 211 153;
+  --button: #047857;
+  --robot-accent: #34d399;
+  --robot-accent-rgb: 52 211 153;
+  --robot-accent-dim: #10b981;
+  --robot-tint: #d1fae5;
+  --robot-bg: #03110c;
+  --robot-bg-deep: #020b08;
+  --robot-bg-raise: #061a13;
+}
+/* Custom: the visitor's own colour. lib/accent.ts works out every shade from it and the
+   boot script sets them on <html> as --custom-* before paint. */
+html[data-accent="custom"] {
+  --accent: var(--custom-accent);
+  --accent-dim: var(--custom-accent-dim);
+  --accent-ink: var(--custom-accent-ink);
+  --accent-rgb: var(--custom-accent-rgb);
+  --button: var(--custom-button);
+  --robot-accent: var(--custom-accent);
+  --robot-accent-rgb: var(--custom-accent-rgb);
+  --robot-accent-dim: var(--custom-accent-dim);
+  --robot-tint: var(--custom-tint);
+  --robot-bg: var(--custom-bg);
+  --robot-bg-deep: var(--custom-bg-deep);
+  --robot-bg-raise: var(--custom-bg-raise);
 }
 html[data-accent="ruby"] {
   --accent: #f87171;
@@ -210,20 +198,6 @@ html[data-accent="ruby"] {
   --robot-bg-deep: #0d0403;
   --robot-bg-raise: #1d0a09;
 }
-html[data-accent="chartreuse"] {
-  --accent: #a3e635;
-  --accent-dim: #84cc16;
-  --accent-ink: #1a2e05;
-  --accent-rgb: 163 230 53;
-  --button: #4d7c0f;
-  --robot-accent: #a3e635;
-  --robot-accent-rgb: 163 230 53;
-  --robot-accent-dim: #84cc16;
-  --robot-tint: #ecfccb;
-  --robot-bg: #0a1203;
-  --robot-bg-deep: #060b02;
-  --robot-bg-raise: #111a06;
-}
 html[data-accent="indigo"] {
   --accent: #818cf8;
   --accent-dim: #6366f1;
@@ -237,20 +211,6 @@ html[data-accent="indigo"] {
   --robot-bg: #07071a;
   --robot-bg-deep: #040411;
   --robot-bg-raise: #0c0c26;
-}
-html[data-accent="amethyst"] {
-  --accent: #c084fc;
-  --accent-dim: #a855f7;
-  --accent-ink: #1e0833;
-  --accent-rgb: 192 132 252;
-  --button: #9333ea;
-  --robot-accent: #c084fc;
-  --robot-accent-rgb: 192 132 252;
-  --robot-accent-dim: #a855f7;
-  --robot-tint: #f3e8ff;
-  --robot-bg: #0e0618;
-  --robot-bg-deep: #09040f;
-  --robot-bg-raise: #150a24;
 }
 html[data-accent="fuchsia"] {
   --accent: #e879f9;
@@ -294,28 +254,6 @@ html[data-accent="tangerine"] {
   --robot-bg-deep: #0c0602;
   --robot-bg-raise: #1b0f06;
 }
-html[data-theme="dark"][data-accent="azure"] {
-  --bg: #030a17;
-  --bg-deep: #020711;
-  --bg-raise: #061022;
-  --panel: rgb(0 18 48 / 0.8);
-  --surface: #0a1324;
-  --surface-sunk: #06152e;
-  --glass-rgb: 0 15 46;
-  --banner: rgb(7 20 38 / 0.92);
-  --bubble: rgb(0 18 48 / 0.9);
-}
-html[data-theme="dark"][data-accent="rose"] {
-  --bg: #14060b;
-  --bg-deep: #0d0407;
-  --bg-raise: #1c0a11;
-  --panel: rgb(52 10 26 / 0.8);
-  --surface: #220d15;
-  --surface-sunk: #19080f;
-  --glass-rgb: 46 10 22;
-  --banner: rgb(40 14 24 / 0.92);
-  --bubble: rgb(52 10 26 / 0.9);
-}
 html[data-theme="dark"][data-accent="gold"] {
   --bg: #110f03;
   --bg-deep: #0b0a02;
@@ -327,16 +265,27 @@ html[data-theme="dark"][data-accent="gold"] {
   --banner: rgb(36 32 10 / 0.92);
   --bubble: rgb(44 38 4 / 0.9);
 }
-html[data-theme="dark"][data-accent="lagoon"] {
-  --bg: #031216;
-  --bg-deep: #020c0f;
-  --bg-raise: #061a1f;
-  --panel: rgb(0 40 48 / 0.8);
-  --surface: #0a1f24;
-  --surface-sunk: #06171b;
-  --glass-rgb: 0 32 38;
-  --banner: rgb(8 30 36 / 0.92);
-  --bubble: rgb(0 40 48 / 0.9);
+html[data-theme="dark"][data-accent="emerald"] {
+  --bg: #03110c;
+  --bg-deep: #020b08;
+  --bg-raise: #061a13;
+  --panel: rgb(0 40 26 / 0.8);
+  --surface: #0a1f18;
+  --surface-sunk: #061712;
+  --glass-rgb: 0 30 20;
+  --banner: rgb(8 30 22 / 0.92);
+  --bubble: rgb(0 40 26 / 0.9);
+}
+html[data-theme="dark"][data-accent="custom"] {
+  --bg: var(--custom-bg);
+  --bg-deep: var(--custom-bg-deep);
+  --bg-raise: var(--custom-bg-raise);
+  --panel: rgb(var(--custom-panel-rgb) / 0.8);
+  --surface: var(--custom-surface);
+  --surface-sunk: var(--custom-surface-sunk);
+  --glass-rgb: var(--custom-panel-rgb);
+  --banner: rgb(var(--custom-panel-rgb) / 0.92);
+  --bubble: rgb(var(--custom-panel-rgb) / 0.9);
 }
 html[data-theme="dark"][data-accent="ruby"] {
   --bg: #140605;
@@ -349,17 +298,6 @@ html[data-theme="dark"][data-accent="ruby"] {
   --banner: rgb(42 14 12 / 0.92);
   --bubble: rgb(54 10 8 / 0.9);
 }
-html[data-theme="dark"][data-accent="chartreuse"] {
-  --bg: #0a1203;
-  --bg-deep: #060b02;
-  --bg-raise: #111a06;
-  --panel: rgb(26 42 4 / 0.8);
-  --surface: #161f0a;
-  --surface-sunk: #101705;
-  --glass-rgb: 22 34 4;
-  --banner: rgb(22 32 10 / 0.92);
-  --bubble: rgb(26 42 4 / 0.9);
-}
 html[data-theme="dark"][data-accent="indigo"] {
   --bg: #07071a;
   --bg-deep: #040411;
@@ -370,17 +308,6 @@ html[data-theme="dark"][data-accent="indigo"] {
   --glass-rgb: 12 12 48;
   --banner: rgb(14 14 44 / 0.92);
   --bubble: rgb(14 14 56 / 0.9);
-}
-html[data-theme="dark"][data-accent="amethyst"] {
-  --bg: #0e0618;
-  --bg-deep: #09040f;
-  --bg-raise: #150a24;
-  --panel: rgb(32 10 56 / 0.8);
-  --surface: #190d2a;
-  --surface-sunk: #120820;
-  --glass-rgb: 26 8 46;
-  --banner: rgb(26 12 44 / 0.92);
-  --bubble: rgb(32 10 56 / 0.9);
 }
 html[data-theme="dark"][data-accent="fuchsia"] {
   --bg: #130616;
@@ -415,29 +342,23 @@ html[data-theme="dark"][data-accent="tangerine"] {
   --banner: rgb(38 20 10 / 0.92);
   --bubble: rgb(48 22 4 / 0.9);
 }
-html[data-theme="light"][data-accent="azure"] {
-  --accent: #0a6fc4;
-  --accent-dim: #075aa3;
-  --accent-ink: #ffffff;
-  --accent-rgb: 10 111 196;
-}
-html[data-theme="light"][data-accent="rose"] {
-  --accent: #be123c;
-  --accent-dim: #9f1239;
-  --accent-ink: #ffffff;
-  --accent-rgb: 190 18 60;
-}
 html[data-theme="light"][data-accent="gold"] {
   --accent: #a16207;
   --accent-dim: #854d0e;
   --accent-ink: #ffffff;
   --accent-rgb: 161 98 7;
 }
-html[data-theme="light"][data-accent="lagoon"] {
-  --accent: #0e7490;
-  --accent-dim: #155e75;
+html[data-theme="light"][data-accent="emerald"] {
+  --accent: #047857;
+  --accent-dim: #065f46;
   --accent-ink: #ffffff;
-  --accent-rgb: 14 116 144;
+  --accent-rgb: 4 120 87;
+}
+html[data-theme="light"][data-accent="custom"] {
+  --accent: var(--custom-light-accent);
+  --accent-dim: var(--custom-light-accent-dim);
+  --accent-ink: #ffffff;
+  --accent-rgb: var(--custom-light-accent-rgb);
 }
 html[data-theme="light"][data-accent="ruby"] {
   --accent: #b91c1c;
@@ -445,23 +366,11 @@ html[data-theme="light"][data-accent="ruby"] {
   --accent-ink: #ffffff;
   --accent-rgb: 185 28 28;
 }
-html[data-theme="light"][data-accent="chartreuse"] {
-  --accent: #4d7c0f;
-  --accent-dim: #3f6212;
-  --accent-ink: #ffffff;
-  --accent-rgb: 77 124 15;
-}
 html[data-theme="light"][data-accent="indigo"] {
   --accent: #4338ca;
   --accent-dim: #3730a3;
   --accent-ink: #ffffff;
   --accent-rgb: 67 56 202;
-}
-html[data-theme="light"][data-accent="amethyst"] {
-  --accent: #7e22ce;
-  --accent-dim: #6b21a8;
-  --accent-ink: #ffffff;
-  --accent-rgb: 126 34 206;
 }
 html[data-theme="light"][data-accent="fuchsia"] {
   --accent: #a21caf;
