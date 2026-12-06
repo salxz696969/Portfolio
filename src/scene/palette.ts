@@ -127,7 +127,7 @@ export function mixHex(a: string, b: string, t: number): string {
  */
 export function sceneBackdrop(palette: Palette, theme: "light" | "dark") {
   if (theme === "dark") return { fog: palette.bgRaise, ground: palette.bg };
-  return { fog: "#ffffff", ground: mixHex("#f8fafb", palette.accent, 0.04) };
+  return { fog: "#ffffff", ground: mixHex("#f8fafb", palette.accent, 0.15) };
 }
 
 /** The site's colours (keep src/styles/globals.css in step with it). */

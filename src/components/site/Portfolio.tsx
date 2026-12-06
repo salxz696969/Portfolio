@@ -1,10 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { profile } from "@/content/profile";
 import { stack } from "@/content/stack";
 import { useLocale } from "@/i18n/LocaleProvider";
+import { refreshCustomAccent } from "@/lib/theme";
 import type { TourCopy } from "@/scene";
 import { Nav } from "@/components/nav/Nav";
 import { About } from "@/components/sections/About";
@@ -25,6 +26,8 @@ const LightGrayTool = process.env.NODE_ENV === "development"
 /** The one-page portfolio in the current language. */
 export function Portfolio() {
   const { dict } = useLocale();
+  useEffect(refreshCustomAccent, []);
+
   const tourCopy = useMemo<TourCopy>(
     () => ({
       robot: dict.robot,

@@ -115,7 +115,8 @@ export function customAccentVars(hex: string) {
     }
     return rgb;
   };
-  const mix = (base: number, tint: number) => Math.round(base * 0.96 + tint * 0.04);
+  // Match the light page's accent weight in globals.css.
+  const mix = (base: number, tint: number) => Math.round(base * 0.85 + tint * 0.15);
   const lightPage: [number, number, number] = [mix(248, accent[0]), mix(250, accent[1]), mix(251, accent[2])];
   const light = readableShade(0.36, lightPage);
   return {

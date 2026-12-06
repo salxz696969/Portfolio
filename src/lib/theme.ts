@@ -55,17 +55,29 @@ export function currentCustomAccent(): string | undefined {
   return document.documentElement.dataset.customAccent;
 }
 
+function updateCustomAccent(color: string) {
+  const root = document.documentElement;
+  const vars = customAccentVars(color);
+  const entries = Object.entries(vars);
+  if (root.dataset.customAccent === color && entries.every(([name, value]) => root.style.getPropertyValue(name) === value)) {
+    return false;
+  }
+  save(CUSTOM_ACCENT_STORAGE_KEY, JSON.stringify({ color, vars }));
+  for (const [name, value] of entries) root.style.setProperty(name, value);
+  root.dataset.customAccent = color;
+  return true;
+}
+
+/** Refreshes saved shades after the page colors change. */
+export function refreshCustomAccent() {
+  const color = currentCustomAccent();
+  if (isHexColor(color) && updateCustomAccent(color) && currentAccent() === "custom") announce();
+}
+
 export function setCustomAccent(color: string) {
   if (!isHexColor(color)) return;
-  const root = document.documentElement;
-  const changed = root.dataset.customAccent !== color;
-  if (changed) {
-    const vars = customAccentVars(color);
-    save(CUSTOM_ACCENT_STORAGE_KEY, JSON.stringify({ color, vars }));
-    for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
-    root.dataset.customAccent = color;
-  }
-  if (root.dataset.accent !== "custom") applyAccent("custom");
+  const changed = updateCustomAccent(color);
+  if (currentAccent() !== "custom") applyAccent("custom");
   else if (changed) announce();
 }
 
