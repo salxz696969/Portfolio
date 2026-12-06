@@ -93,7 +93,7 @@ export function ContactForm({ dict, variant = "section" }: { dict: Dictionary; v
       disabled: status === "sending",
       "aria-invalid": attempted && invalid[key] ? true : undefined,
       // The pop-up shows the label inside the empty field instead of above it.
-      placeholder: panel ? label.charAt(0).toUpperCase() + label.slice(1) : hints[key],
+      placeholder: panel ? label : hints[key],
       onChange: (event: { target: { value: string } }) => update(key)(event.target.value),
     };
     return (

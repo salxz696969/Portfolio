@@ -258,6 +258,29 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
   width: 1.385em;
   height: 1.385em;
 }
+
+/* Keep the fold visible through Lucide's filled envelope body. */
+.solid-mail {
+  isolation: isolate;
+}
+
+.solid-mail path {
+  stroke: var(--mail-fold, var(--bg));
+}
+
+.solid-mail rect {
+  fill: currentColor;
+  mix-blend-mode: darken;
+}
+
+.btn-primary .solid-mail {
+  --mail-fold: var(--button);
+}
+
+.btn-ghost .solid-mail {
+  --mail-fold: var(--fill);
+}
+
 .btn-logo {
   flex: none;
   width: auto;
