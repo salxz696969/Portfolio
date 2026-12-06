@@ -265,9 +265,9 @@ export const en: Dictionary = {
   },
   contact: {
     title: "Contact",
-    nameLabel: "name",
-    emailLabel: "email",
-    messageLabel: "message",
+    nameLabel: "Name",
+    emailLabel: "Email",
+    messageLabel: "Message",
     namePlaceholder: "Your name",
     emailPlaceholder: "you@example.com",
     messagePlaceholder: "Tell me about your project, an internship or just say hi…",
