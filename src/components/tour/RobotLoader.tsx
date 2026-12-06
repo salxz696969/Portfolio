@@ -21,9 +21,7 @@ export function RobotLoader({ dict }: { dict: Dictionary }) {
     <div className={styles.card} data-done={loading.ready || undefined} role="status">
       <p className={styles.head}>
         <Bot className={styles.headIcon} aria-hidden="true" />
-        <span>
-          VISAL.OS <span className={styles.sep}>·</span> {text.title}
-        </span>
+        <span>{text.title}</span>
       </p>
       <ul className={styles.steps}>
         <Step label={text.engine} done={loading.engine} status={loading.engine ? text.ok : "…"} />

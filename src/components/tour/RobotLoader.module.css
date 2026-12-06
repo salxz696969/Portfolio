@@ -48,10 +48,6 @@
   color: var(--accent);
 }
 
-.sep {
-  color: var(--muted-2);
-}
-
 .steps {
   display: grid;
   gap: 2px;

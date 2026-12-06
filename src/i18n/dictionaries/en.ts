@@ -39,7 +39,7 @@ export const en: Dictionary = {
     contact: "Contact me",
     scroll: "scroll, I'll show you around",
     loading: {
-      title: "waking the robot",
+      title: "waiting for the bot",
       engine: "3D engine",
       models: "robot model",
       landing: "landing",
