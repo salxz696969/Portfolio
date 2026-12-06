@@ -117,6 +117,8 @@ const custom: Record<string, Icon> = {
     // A terminal prompt: chevron and underscore.
     path: "M3.6 6.3 5 4.9l6.1 6.1L5 17.1l-1.4-1.4 4.7-4.7zM11.5 16.5h9v2h-9z",
     color: "#e6f1ff",
+    // Its published artwork is white too.
+    lightMark: true,
   },
   linkedin: {
     // LinkedIn's own [in] logo (brand.linkedin.com, in-logo.zip, LI-In-Bug.png),

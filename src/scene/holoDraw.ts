@@ -1,7 +1,7 @@
 // Canvas drawing shared by the tech-stack hologram panels and drum.
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { getIcon } from "@/lib/icons";
-import { rgba } from "./palette";
+import { mixHex, rgba } from "./palette";
 import { RING_FINISH, rainbowAt } from "./ringFinish";
 
 export interface StackItem {
@@ -34,6 +34,48 @@ export async function preloadStackLogos(items: readonly StackItem[]) {
   }));
 }
 
+/** Relative luminance of "#rrggbb", 0 (black) … 1 (white). */
+function luminance(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (v: number) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+}
+
+const invertedImages = new Map<HTMLImageElement, HTMLCanvasElement>();
+
+/** A white mark made for dark backgrounds, turned dark for light glass (alpha kept). */
+function invertedImage(image: HTMLImageElement) {
+  let canvas = invertedImages.get(image);
+  if (canvas) return canvas;
+  canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const c = canvas.getContext("2d")!;
+  c.drawImage(image, 0, 0);
+  // Difference with white inverts the colours; drawing the image again with
+  // destination-in keeps only its own shape.
+  c.globalCompositeOperation = "difference";
+  c.fillStyle = "#ffffff";
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.globalCompositeOperation = "destination-in";
+  c.drawImage(image, 0, 0);
+  invertedImages.set(image, canvas);
+  return canvas;
+}
+
+/**
+ * The colour a logo's vector mark is filled with on this glass: its own,
+ * except that on light glass a white mark is drawn dark, and on dark glass a
+ * near-black one is lightened, so every logo stands off the glass.
+ */
+function markColor(color: string, onLight: boolean, ink: string) {
+  if (onLight) return luminance(color) > 0.6 ? ink : color;
+  return luminance(color) < 0.06 ? mixHex(color, "#ffffff", 0.75) : color;
+}
+
 /** Brand icons with their names underneath, in a grid with the last row centred. */
 export function drawIconGrid(
   c: CanvasRenderingContext2D,
@@ -41,7 +83,7 @@ export function drawIconGrid(
   box: GridBox,
   font: string,
   glow: number,
-  { maxIcon = 96, labelSize = 27, labelColor = "#d4e4ff", labelShadow = false } = {},
+  { maxIcon = 96, labelSize = 27, labelColor = "#d4e4ff", labelShadow = false, onLight = false, ink = "#0b1216" } = {},
 ) {
   const cols = items.length <= 4 ? items.length : 3;
   const rows = Math.ceil(items.length / cols);
@@ -61,12 +103,14 @@ export function drawIconGrid(
     c.save();
     c.shadowColor = icon.color;
     c.shadowBlur = 18 * glow;
+    // On light glass a white mark (made for dark backgrounds) is drawn dark.
+    const invert = onLight && icon.lightMark;
     if (image?.naturalWidth) {
-      c.drawImage(image, cx - iconSize / 2, iconTop, iconSize, iconSize);
+      c.drawImage(invert ? invertedImage(image) : image, cx - iconSize / 2, iconTop, iconSize, iconSize);
     } else {
       c.translate(cx - iconSize / 2, iconTop);
       c.scale(iconSize / 24, iconSize / 24);
-      c.fillStyle = icon.color;
+      c.fillStyle = markColor(icon.color, onLight, ink);
       c.fill(new Path2D(icon.path), icon.evenOdd ? "evenodd" : "nonzero");
     }
     c.restore();

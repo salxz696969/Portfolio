@@ -454,6 +454,9 @@ function drawSegment(
       labelSize: 28,
       labelColor: finish.label,
       labelShadow: bare,
+      // The light finish's dark text colour is the light-glass sign.
+      onLight: finish.text !== RING_FINISH.text,
+      ink: finish.text,
     },
   );
 }
