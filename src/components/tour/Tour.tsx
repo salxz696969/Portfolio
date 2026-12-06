@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
 import { DEFAULT_PALETTE, paletteById } from "@/scene/palette";
 import type { DeckDesign } from "@/scene/deckLayouts";
+import { setTourLoading, unlockScroll } from "./loading";
 import styles from "./Tour.module.css";
 
 interface TourProps {
@@ -43,14 +44,41 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
     const bubble = bubbleRef.current;
     const space = spaceRef.current;
     if (!container || !bubble || !space) return;
-    if (document.documentElement.dataset.tour !== "on") return;
+    if (document.documentElement.dataset.tour !== "on") {
+      unlockScroll();
+      return;
+    }
+
+    // While the page is locked at the first screen, in-page links wait too.
+    const holdLinks = (event: MouseEvent) => {
+      if (!("tourLoading" in document.documentElement.dataset)) return;
+      const link = (event.target as Element | null)?.closest?.('a[href^="#"]');
+      if (link) event.preventDefault();
+    };
+    document.addEventListener("click", holdLinks, true);
+
+    // Dev only: `?loader` shows the loading screen with made-up progress.
+    if (process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).has("loader")) {
+      const timers = [
+        setTimeout(() => setTourLoading({ engine: true, models: 0 }), 900),
+        ...Array.from({ length: 20 }, (_, i) =>
+          setTimeout(() => setTourLoading({ models: (i + 1) / 20 }), 1400 + i * 350),
+        ),
+      ];
+      return () => {
+        timers.forEach(clearTimeout);
+        document.removeEventListener("click", holdLinks, true);
+      };
+    }
 
     let cancelled = false;
     import("@/scene")
       .then(async ({ createTour }) => {
         if (cancelled) return;
+        setTourLoading({ engine: true });
         const startCopy = copyRef.current;
         const handle = await createTour({
+          onModelProgress: (models) => setTourLoading({ models }),
           container,
           bubble,
           space,
@@ -68,6 +96,8 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
           return;
         }
         handleRef.current = handle;
+        setTourLoading({ models: 1, ready: true });
+        unlockScroll();
         // The language changed while the model loaded.
         if (copyRef.current !== startCopy) handle.setCopy(copyRef.current);
       })
@@ -75,10 +105,12 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
         if (cancelled) return;
         console.error("Robot tour could not start; showing the plain page.", error);
         document.documentElement.dataset.tour = "off";
+        unlockScroll();
       });
 
     return () => {
       cancelled = true;
+      document.removeEventListener("click", holdLinks, true);
       handleRef.current?.destroy();
       handleRef.current = null;
     };

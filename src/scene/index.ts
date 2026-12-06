@@ -19,15 +19,18 @@ export interface TourHandle {
   destroy(): void;
 }
 
+type Loader = (url: string, onProgress?: (event: ProgressEvent) => void) => Promise<GLTF>;
+
 /** Loads a model, or resolves undefined (with a warning) if it can't be loaded. */
 async function tryLoad(
   url: string | undefined,
-  load: (url: string) => Promise<GLTF>,
+  load: Loader,
   what: string,
+  onProgress?: (event: ProgressEvent) => void,
 ): Promise<GLTF | undefined> {
   if (!url) return undefined;
   try {
-    return await load(url);
+    return await load(url, onProgress);
   } catch (error) {
     console.warn(`${what} model could not be loaded; using the built-in one.`, error);
     return undefined;
@@ -45,12 +48,25 @@ export async function createTour(
     carModelUrl?: string;
     /** Colours the scene is built with; the default palette without it. */
     palette?: Palette;
+    /** Share of the models downloaded, 0 to 1, as they arrive; null while a size is unknown. */
+    onModelProgress?: (share: number | null) => void;
   },
 ): Promise<TourHandle> {
-  const { modelUrl, carModelUrl, palette, ...rest } = options;
+  const { modelUrl, carModelUrl, palette, onModelProgress, ...rest } = options;
+  const urls = [modelUrl, carModelUrl].filter(Boolean);
+  const bytes = new Map<string, { loaded: number; total: number }>();
+  const track = (url: string | undefined) => (event: ProgressEvent) => {
+    if (!url || !onModelProgress) return;
+    bytes.set(url, { loaded: event.loaded, total: event.lengthComputable ? event.total : 0 });
+    const sizes = [...bytes.values()];
+    const known = sizes.length === urls.length && sizes.every((size) => size.total > 0);
+    const sum = (pick: (size: { loaded: number; total: number }) => number) =>
+      sizes.reduce((total, size) => total + pick(size), 0);
+    onModelProgress(known ? Math.min(1, sum((s) => s.loaded) / sum((s) => s.total)) : null);
+  };
   const [robotModel, carModel] = await Promise.all([
-    tryLoad(modelUrl, loadRobotModel, "Robot"),
-    tryLoad(carModelUrl, loadCarModel, "Car"),
+    tryLoad(modelUrl, loadRobotModel, "Robot", track(modelUrl)),
+    tryLoad(carModelUrl, loadCarModel, "Car", track(carModelUrl)),
     preloadStackLogos(rest.copy.stack.flatMap((group) => group.items)),
   ]);
   setScenePalette(palette ?? paletteById(DEFAULT_PALETTE));

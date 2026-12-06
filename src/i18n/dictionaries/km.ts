@@ -38,6 +38,15 @@ export const km: Dictionary = {
     titleAfter: "។",
     contact: "ទាក់ទងខ្ញុំ",
     scroll: "រំកិលចុះក្រោម ខ្ញុំនឹងនាំអ្នកទស្សនា",
+    loading: {
+      title: "កំពុងដាស់មនុស្សយន្ត",
+      engine: "ម៉ាស៊ីន 3D",
+      models: "ម៉ូដែលមនុស្សយន្ត",
+      landing: "កំពុងចុះចត",
+      ok: "រួចរាល់",
+      hint: "មនុស្សយន្តកំពុងមក",
+      skip: "មិនរង់ចាំ",
+    },
   },
   overlay: {
     close: "បិទ",

@@ -74,6 +74,14 @@ html[data-modal-open] {
   overflow: hidden;
 }
 
+/* Until the robot has loaded, the page stays on its first screen (the hero's
+   buttons and the pop-ups still work). Set by the boot script in site/Document.tsx. */
+html[data-tour-loading],
+html[data-tour-loading] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 html.lenis,
 html.lenis body {
   height: auto;

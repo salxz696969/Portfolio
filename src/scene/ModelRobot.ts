@@ -99,8 +99,11 @@ function radialGlow() {
  * Loads the robot model (a rigged glTF with a pose clip and a `face_screen`
  * material), meshopt-compressed by scripts/robot-model/compress-glb.mjs.
  */
-export function loadRobotModel(url: string): Promise<GLTF> {
-  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+export function loadRobotModel(
+  url: string,
+  onProgress?: (event: ProgressEvent) => void,
+): Promise<GLTF> {
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url, onProgress);
 }
 
 /**

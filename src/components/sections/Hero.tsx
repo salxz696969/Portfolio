@@ -5,6 +5,7 @@ import { profile, type SocialId } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
 import { SocialLinks } from "@/components/social/SocialLinks";
+import { LoadingHint, RobotLoader } from "@/components/tour/RobotLoader";
 import { reveal } from "@/components/ui/reveal";
 import { StableLabel } from "@/components/ui/StableLabel";
 import styles from "./Hero.module.css";
@@ -51,8 +52,11 @@ export function Hero({ dict }: { dict: Dictionary }) {
             height={1280}
             loading="lazy"
           />
+          <RobotLoader dict={dict} />
         </div>
       </div>
+
+      <LoadingHint dict={dict} />
 
       <a className={styles.scrollHint} href="#about">
         <span className={styles.mouse} aria-hidden="true">

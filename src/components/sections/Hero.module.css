@@ -92,6 +92,11 @@
   transition: color 0.2s ease;
 }
 
+/* While the robot loads, the loading hint stands here instead. */
+:global(html[data-tour-loading]) .scrollHint {
+  visibility: hidden;
+}
+
 .scrollHint:hover {
   color: var(--accent);
 }

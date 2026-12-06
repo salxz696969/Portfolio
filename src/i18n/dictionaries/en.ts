@@ -38,6 +38,15 @@ export const en: Dictionary = {
     titleAfter: ".",
     contact: "Contact me",
     scroll: "scroll, I'll show you around",
+    loading: {
+      title: "waking the robot",
+      engine: "3D engine",
+      models: "robot model",
+      landing: "landing",
+      ok: "ok",
+      hint: "the robot is on its way",
+      skip: "Skip the wait",
+    },
   },
   overlay: {
     close: "Close",

@@ -51,8 +51,11 @@ const WHEEL_DROP = 0.65;
 const TYRE_LOCK = 0.42;
 
 /** Loads the car model (Kenney Car Kit's sports hatchback, CC0). */
-export function loadCarModel(url: string): Promise<GLTF> {
-  return new GLTFLoader().loadAsync(url);
+export function loadCarModel(
+  url: string,
+  onProgress?: (event: ProgressEvent) => void,
+): Promise<GLTF> {
+  return new GLTFLoader().loadAsync(url, onProgress);
 }
 
 /** Cuts the roof out of the body in the fragment shader, from the body's own vertex positions. */

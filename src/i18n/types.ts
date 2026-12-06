@@ -69,6 +69,18 @@ export interface Dictionary {
     /** Opens the quick message panel. */
     contact: string;
     scroll: string;
+    /** The robot's loading screen in the hero; the page can't scroll until it's done. */
+    loading: {
+      title: string;
+      engine: string;
+      models: string;
+      landing: string;
+      ok: string;
+      /** Under the first screen while scrolling is locked. */
+      hint: string;
+      /** Shown after a while: lets the visitor scroll without waiting. */
+      skip: string;
+    };
   };
   /** Shared labels of the pop-up panels (CV, quick message). */
   overlay: {
