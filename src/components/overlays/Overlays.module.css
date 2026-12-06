@@ -23,6 +23,8 @@
 }
 
 .panel {
+  --overlay-control-bg: var(--fill-strong);
+  --overlay-control-ink: var(--text);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -46,10 +48,13 @@
 }
 
 .dialog[data-size="wide"] .panel {
+  --overlay-control-bg: var(--fill-dark-strong);
+  --overlay-control-ink: var(--pdf-ink);
   width: min(900px, 100%);
   height: calc(100dvh - 32px);
   border-radius: 14px;
-  background: var(--fill);
+  background: var(--fill-dark);
+  color-scheme: dark;
 }
 
 .close {
@@ -121,15 +126,15 @@
 .cvHeader :global(.btn),
 .panel:has(.links) .close,
 .linkGrid :global(.btn) {
-  background: var(--fill-strong);
-  color: var(--text);
+  background: var(--overlay-control-bg);
+  color: var(--overlay-control-ink);
 }
 
 .dialog[data-size="wide"] .close:hover,
 .cvHeader :global(.btn):hover,
 .panel:has(.links) .close:hover,
 .linkGrid :global(.btn):hover {
-  background: color-mix(in srgb, var(--fill-strong), var(--text) 16%);
+  background: color-mix(in srgb, var(--overlay-control-bg), var(--overlay-control-ink) 16%);
   filter: none;
 }
 
@@ -140,7 +145,6 @@
   min-width: 0;
   min-height: 0;
   background: var(--pdf-bg);
-  color-scheme: dark;
 }
 
 .pdfScroll {

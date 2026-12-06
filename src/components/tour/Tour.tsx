@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
-import { DEFAULT_PALETTE, paletteById, type Palette } from "@/scene/palette";
+import { DEFAULT_PALETTE, mixHex, paletteById, type Palette } from "@/scene/palette";
 import { currentAccent, currentCustomAccent, currentTheme, subscribeTheme } from "@/lib/theme";
 import type { DeckDesign } from "@/scene/deckLayouts";
 import { setTourLoading, unlockScroll } from "./loading";
@@ -30,14 +30,17 @@ function scenePaletteFromPage(): Palette {
   const base = paletteById(DEFAULT_PALETTE);
   const css = getComputedStyle(document.documentElement);
   const pick = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+  const accent = pick("--robot-accent", base.accent);
+  // Use the same dark shades and accent weight as globals.css.
+  const tintBackground = (neutral: string) => mixHex(neutral, accent, 0.02);
   return {
     ...base,
-    accent: pick("--robot-accent", base.accent),
+    accent,
     accentDim: pick("--robot-accent-dim", base.accentDim),
     tint: pick("--robot-tint", base.tint),
-    bg: pick("--robot-bg", base.bg),
-    bgDeep: pick("--robot-bg-deep", base.bgDeep),
-    bgRaise: pick("--robot-bg-raise", base.bgRaise),
+    bg: tintBackground("#090909"),
+    bgDeep: tintBackground("#050505"),
+    bgRaise: tintBackground("#101010"),
   };
 }
 

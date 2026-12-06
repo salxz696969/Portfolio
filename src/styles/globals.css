@@ -1,9 +1,10 @@
 /* Design tokens: deep navy + azure (the default accent), Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
    The 3D scene reads its colours from these (--robot-*, components/tour/Tour.tsx). */
 :root {
-  --bg: #030a17;
-  --bg-deep: #020711;
-  --bg-raise: #061022;
+  --bg-dark: color-mix(in srgb, var(--robot-accent) 2%, #090909);
+  --bg: var(--bg-dark);
+  --bg-deep: color-mix(in srgb, var(--robot-accent) 2%, #050505);
+  --bg-raise: color-mix(in srgb, var(--robot-accent) 2%, #101010);
   --panel: rgb(0 18 48 / 0.8);
   --line: rgb(130 150 155 / 0.2);
   --line-strong: rgb(var(--accent-rgb) / 0.38);
@@ -26,8 +27,10 @@
   --button: #0a74d1;
   --button-ink: #fff;
   /* One neutral gray for every accent, never tinted. */
-  --fill: #1f2124;
-  --fill-strong: #45484d;
+  --fill-dark: #1f2124;
+  --fill-dark-strong: #45484d;
+  --fill: var(--fill-dark);
+  --fill-strong: var(--fill-dark-strong);
   --fill-hover: #2a2d31;
   /* Surfaces: pop-ups and cards, the dark well behind photos, and glass
      ("r g b" so each use sets its own alpha). */
@@ -58,9 +61,6 @@
   --robot-accent-rgb: 82 194 255;
   --robot-accent-dim: #1ca8fa;
   --robot-tint: #daf3ff;
-  --robot-bg: #030a17;
-  --robot-bg-deep: #020711;
-  --robot-bg-raise: #061022;
   /* White logo marks (and their tag tint), dark in light mode. */
   --mark-light: #ffffff;
   /* NexTask's tooltips: the dark theme's light slate, the light theme's dark slate. */
@@ -150,9 +150,6 @@ html[data-accent="gold"] {
   --robot-accent-rgb: 250 204 21;
   --robot-accent-dim: #eab308;
   --robot-tint: #fef9c3;
-  --robot-bg: #110f03;
-  --robot-bg-deep: #0b0a02;
-  --robot-bg-raise: #191606;
 }
 html[data-accent="emerald"] {
   --accent: #34d399;
@@ -164,9 +161,6 @@ html[data-accent="emerald"] {
   --robot-accent-rgb: 52 211 153;
   --robot-accent-dim: #10b981;
   --robot-tint: #d1fae5;
-  --robot-bg: #03110c;
-  --robot-bg-deep: #020b08;
-  --robot-bg-raise: #061a13;
 }
 /* Custom: the visitor's own colour. lib/accent.ts works out every shade from it and the
    boot script sets them on <html> as --custom-* before paint. */
@@ -180,9 +174,6 @@ html[data-accent="custom"] {
   --robot-accent-rgb: var(--custom-accent-rgb);
   --robot-accent-dim: var(--custom-accent-dim);
   --robot-tint: var(--custom-tint);
-  --robot-bg: var(--custom-bg);
-  --robot-bg-deep: var(--custom-bg-deep);
-  --robot-bg-raise: var(--custom-bg-raise);
 }
 html[data-accent="ruby"] {
   --accent: #f87171;
@@ -194,9 +185,6 @@ html[data-accent="ruby"] {
   --robot-accent-rgb: 248 113 113;
   --robot-accent-dim: #ef4444;
   --robot-tint: #fee2e2;
-  --robot-bg: #140605;
-  --robot-bg-deep: #0d0403;
-  --robot-bg-raise: #1d0a09;
 }
 html[data-accent="indigo"] {
   --accent: #818cf8;
@@ -208,9 +196,6 @@ html[data-accent="indigo"] {
   --robot-accent-rgb: 129 140 248;
   --robot-accent-dim: #6366f1;
   --robot-tint: #e0e7ff;
-  --robot-bg: #07071a;
-  --robot-bg-deep: #040411;
-  --robot-bg-raise: #0c0c26;
 }
 html[data-accent="fuchsia"] {
   --accent: #e879f9;
@@ -222,9 +207,6 @@ html[data-accent="fuchsia"] {
   --robot-accent-rgb: 232 121 249;
   --robot-accent-dim: #d946ef;
   --robot-tint: #fae8ff;
-  --robot-bg: #130616;
-  --robot-bg-deep: #0c040e;
-  --robot-bg-raise: #1c0a20;
 }
 html[data-accent="sakura"] {
   --accent: #f472b6;
@@ -236,9 +218,6 @@ html[data-accent="sakura"] {
   --robot-accent-rgb: 244 114 182;
   --robot-accent-dim: #ec4899;
   --robot-tint: #fce7f3;
-  --robot-bg: #14060e;
-  --robot-bg-deep: #0d0409;
-  --robot-bg-raise: #1c0a15;
 }
 html[data-accent="tangerine"] {
   --accent: #fb923c;
@@ -250,14 +229,8 @@ html[data-accent="tangerine"] {
   --robot-accent-rgb: 251 146 60;
   --robot-accent-dim: #f97316;
   --robot-tint: #ffedd5;
-  --robot-bg: #130a03;
-  --robot-bg-deep: #0c0602;
-  --robot-bg-raise: #1b0f06;
 }
 html[data-theme="dark"][data-accent="gold"] {
-  --bg: #110f03;
-  --bg-deep: #0b0a02;
-  --bg-raise: #191606;
   --panel: rgb(44 38 4 / 0.8);
   --surface: #1f1b0a;
   --surface-sunk: #171405;
@@ -266,9 +239,6 @@ html[data-theme="dark"][data-accent="gold"] {
   --bubble: rgb(44 38 4 / 0.9);
 }
 html[data-theme="dark"][data-accent="emerald"] {
-  --bg: #03110c;
-  --bg-deep: #020b08;
-  --bg-raise: #061a13;
   --panel: rgb(0 40 26 / 0.8);
   --surface: #0a1f18;
   --surface-sunk: #061712;
@@ -277,9 +247,6 @@ html[data-theme="dark"][data-accent="emerald"] {
   --bubble: rgb(0 40 26 / 0.9);
 }
 html[data-theme="dark"][data-accent="custom"] {
-  --bg: var(--custom-bg);
-  --bg-deep: var(--custom-bg-deep);
-  --bg-raise: var(--custom-bg-raise);
   --panel: rgb(var(--custom-panel-rgb) / 0.8);
   --surface: var(--custom-surface);
   --surface-sunk: var(--custom-surface-sunk);
@@ -288,9 +255,6 @@ html[data-theme="dark"][data-accent="custom"] {
   --bubble: rgb(var(--custom-panel-rgb) / 0.9);
 }
 html[data-theme="dark"][data-accent="ruby"] {
-  --bg: #140605;
-  --bg-deep: #0d0403;
-  --bg-raise: #1d0a09;
   --panel: rgb(54 10 8 / 0.8);
   --surface: #230d0c;
   --surface-sunk: #1a0807;
@@ -299,9 +263,6 @@ html[data-theme="dark"][data-accent="ruby"] {
   --bubble: rgb(54 10 8 / 0.9);
 }
 html[data-theme="dark"][data-accent="indigo"] {
-  --bg: #07071a;
-  --bg-deep: #040411;
-  --bg-raise: #0c0c26;
   --panel: rgb(14 14 56 / 0.8);
   --surface: #10102c;
   --surface-sunk: #0a0a22;
@@ -310,9 +271,6 @@ html[data-theme="dark"][data-accent="indigo"] {
   --bubble: rgb(14 14 56 / 0.9);
 }
 html[data-theme="dark"][data-accent="fuchsia"] {
-  --bg: #130616;
-  --bg-deep: #0c040e;
-  --bg-raise: #1c0a20;
   --panel: rgb(46 10 52 / 0.8);
   --surface: #210d26;
   --surface-sunk: #18081c;
@@ -321,9 +279,6 @@ html[data-theme="dark"][data-accent="fuchsia"] {
   --bubble: rgb(46 10 52 / 0.9);
 }
 html[data-theme="dark"][data-accent="sakura"] {
-  --bg: #14060e;
-  --bg-deep: #0d0409;
-  --bg-raise: #1c0a15;
   --panel: rgb(52 10 34 / 0.8);
   --surface: #220d1a;
   --surface-sunk: #190812;
@@ -332,9 +287,6 @@ html[data-theme="dark"][data-accent="sakura"] {
   --bubble: rgb(52 10 34 / 0.9);
 }
 html[data-theme="dark"][data-accent="tangerine"] {
-  --bg: #130a03;
-  --bg-deep: #0c0602;
-  --bg-raise: #1b0f06;
   --panel: rgb(48 22 4 / 0.8);
   --surface: #20130a;
   --surface-sunk: #170d05;

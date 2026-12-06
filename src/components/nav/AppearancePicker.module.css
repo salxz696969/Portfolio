@@ -116,7 +116,7 @@
 
 /* Each mode's sample: the page with a gray moon or a yellow sun, not the accent. */
 .dark {
-  background: var(--robot-bg);
+  background: var(--bg-dark);
   color: #f8fafc;
 }
 
