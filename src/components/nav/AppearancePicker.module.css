@@ -12,7 +12,7 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 312px;
+  width: 288px;
   max-height: calc(100svh - var(--nav-h) - 16px);
   overflow-y: auto;
   padding: 14px 14px 10px;
@@ -78,9 +78,9 @@
   grid-template-columns: repeat(2, 1fr);
 }
 
-/* Ten accents: five a row, round the colour wheel. */
+/* Twelve accents: three rows of four, round the colour wheel. */
 .accents {
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 2px;
 }
 

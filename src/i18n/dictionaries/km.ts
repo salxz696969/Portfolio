@@ -30,7 +30,7 @@ export const km: Dictionary = {
       dark: "ងងឹត",
       light: "ភ្លឺ",
       accent: "ពណ៌សំខាន់",
-accents: { emerald: "មរកត", azure: "ខៀវផ្ទៃមេឃ", indigo: "ខៀវចាស់", amethyst: "ត្បូងស្វាយ", fuchsia: "ផ្កាឈូករ័ត្ន", sakura: "សាគូរ៉ា", rose: "ផ្កាកុលាប", tangerine: "ក្រូចឃ្វិច", gold: "មាស", chartreuse: "បៃតងខ្ចី" },
+accents: { emerald: "មរកត", lagoon: "បឹងខៀវ", azure: "ខៀវផ្ទៃមេឃ", indigo: "ខៀវចាស់", amethyst: "ត្បូងស្វាយ", fuchsia: "ផ្កាឈូករ័ត្ន", sakura: "សាគូរ៉ា", rose: "ផ្កាកុលាប", ruby: "ត្បូងទទឹម", tangerine: "ក្រូចឃ្វិច", gold: "មាស", chartreuse: "បៃតងខ្ចី" },
     },
   },
   social: {

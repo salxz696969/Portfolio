@@ -12,12 +12,14 @@ export type Theme = "light" | "dark";
 /** Round the colour wheel from the default. */
 export const ACCENTS = [
   "emerald",
+  "lagoon",
   "azure",
   "indigo",
   "amethyst",
   "fuchsia",
   "sakura",
   "rose",
+  "ruby",
   "tangerine",
   "gold",
   "chartreuse",
