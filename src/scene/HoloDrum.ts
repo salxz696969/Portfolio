@@ -23,7 +23,7 @@ import { drumStep, type DrumDesign } from "./deckLayouts";
 import { disposeTree } from "./dispose";
 import { drawIconGrid, fillHologram, softDisc, type StackItem } from "./holoDraw";
 import { rgba, scenePalette } from "./palette";
-import { mixHex, RING_FINISH, rainbowAt } from "./ringFinish";
+import { drumFinish, mixHex, RING_FINISH, rainbowAt, type DrumFinish } from "./ringFinish";
 
 export interface DrumGroup {
   title: string;
@@ -58,11 +58,15 @@ export class HoloDrum {
   private backs: Mesh<CylinderGeometry, MeshBasicMaterial>[] = [];
   private readonly parts = new Group();
   private readonly floor: Mesh<CircleGeometry, MeshBasicMaterial>;
-  /** The inner wall's shading (see `linerTexture`). */
+  /** The inner wall's shading (see `paintLiner`). */
   private readonly liner = linerTexture();
+  private linings: MeshBasicMaterial[] = [];
   private readonly accent: string;
   private readonly glow: number;
   private design: DrumDesign | null = null;
+  /** The glass, text and lining colours for the page's light or dark mode. */
+  private finish: DrumFinish = drumFinish("dark");
+  private theme: "light" | "dark" = "dark";
 
   constructor(
     private groups: DrumGroup[],
@@ -116,6 +120,7 @@ export class HoloDrum {
     this.parts.clear();
     this.fronts = [];
     this.backs = [];
+    this.linings = [];
 
     const count = this.groups.length;
     const step = drumStep(count);
@@ -170,12 +175,13 @@ export class HoloDrum {
             map: this.liner,
             side: BackSide,
             transparent: true,
-            opacity: 0.45,
+            opacity: liningOpacity(this.theme),
             depthWrite: false,
             toneMapped: false,
           }),
         );
         lining.renderOrder = 0;
+        this.linings.push(lining.material);
         this.parts.add(lining);
       }
     }
@@ -258,12 +264,23 @@ export class HoloDrum {
     this.redraw();
   }
 
+  /** Frosted white glass with dark text in light mode, navy glass in dark mode. */
+  setTheme(theme: "light" | "dark") {
+    if (theme === this.theme) return;
+    this.theme = theme;
+    this.finish = drumFinish(theme);
+    paintLiner(this.liner.image as HTMLCanvasElement, theme);
+    this.liner.needsUpdate = true;
+    for (const material of this.linings) material.opacity = liningOpacity(theme);
+    this.redraw();
+  }
+
   /** Repaints the band, e.g. once web fonts have loaded. */
   redraw() {
     const bare = this.design === "halo";
     const prism = this.design === "prism";
     this.groups.forEach((group, i) => {
-      drawSegment(this.canvases[i]!, group, this.fonts, { bare, edges: prism });
+      drawSegment(this.canvases[i]!, group, this.fonts, this.finish, { bare, edges: prism });
       this.textures[i]!.needsUpdate = true;
       this.flipped[i]!.needsUpdate = true;
     });
@@ -302,21 +319,35 @@ function rainbowRing(radius: number, tube: number) {
   return geometry;
 }
 
-/** The inside colour, top to bottom: a touch lighter, then fading to dark. */
+/** How strongly the inner wall shows: lighter on the light page. */
+const liningOpacity = (theme: "light" | "dark") => (theme === "light" ? 0.35 : 0.45);
+
+/** The inner wall's shading, in a texture `paintLiner` repaints per theme. */
 function linerTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = 4;
   canvas.height = 256;
-  const c = canvas.getContext("2d")!;
-  const g = c.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, mixHex(RING_FINISH.inside, "#ffffff", 0.08));
-  g.addColorStop(0.55, mixHex(RING_FINISH.inside, "#000000", 0.35));
-  g.addColorStop(1, mixHex(RING_FINISH.inside, "#000000", 0.7));
-  c.fillStyle = g;
-  c.fillRect(0, 0, 4, 256);
+  paintLiner(canvas, "dark");
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   return texture;
+}
+
+/**
+ * The inside colour, top to bottom: a touch lighter, then darker towards the
+ * bottom (only gently in light mode, so the drum stays light).
+ */
+function paintLiner(canvas: HTMLCanvasElement, theme: "light" | "dark") {
+  const { inside } = drumFinish(theme);
+  const [mid, low] = theme === "light" ? [0.08, 0.2] : [0.35, 0.7];
+  const c = canvas.getContext("2d")!;
+  const g = c.createLinearGradient(0, 0, 0, canvas.height);
+  g.addColorStop(0, mixHex(inside, "#ffffff", theme === "light" ? 0.3 : 0.08));
+  g.addColorStop(0.55, mixHex(inside, "#000000", mid));
+  g.addColorStop(1, mixHex(inside, "#000000", low));
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  c.fillStyle = g;
+  c.fillRect(0, 0, canvas.width, canvas.height);
 }
 
 /**
@@ -345,6 +376,7 @@ function drawSegment(
   canvas: HTMLCanvasElement,
   group: DrumGroup,
   fonts: { sans: string; mono: string },
+  finish: DrumFinish,
   { bare, edges }: { bare: boolean; edges: boolean },
 ) {
   const { accent, glow } = scenePalette();
@@ -357,7 +389,7 @@ function drawSegment(
     // Hologram glass in the ring finish's colour. No side edges on the smooth
     // drum, so the segments join into one band; its top and bottom edges are
     // the rainbow rims (the prism keeps drawn ones).
-    fillHologram(c, w, h, accent);
+    fillHologram(c, w, h, accent, finish.surface);
     if (edges) {
       c.fillStyle = rgba(accent, 0.55 + 0.3 * glow);
       c.fillRect(0, 0, w, 4);
@@ -377,7 +409,7 @@ function drawSegment(
   } while (c.measureText(group.title).width > w - 220 && size > 24);
   c.font = `700 ${size + 2}px ${fonts.sans}`;
   c.textAlign = "center";
-  c.fillStyle = RING_FINISH.text;
+  c.fillStyle = finish.text;
   if (bare) {
     c.shadowColor = "rgba(0, 6, 20, 0.9)";
     c.shadowBlur = 10;
@@ -394,7 +426,7 @@ function drawSegment(
     {
       maxIcon: 104,
       labelSize: 28,
-      labelColor: RING_FINISH.label,
+      labelColor: finish.label,
       labelShadow: bare,
     },
   );

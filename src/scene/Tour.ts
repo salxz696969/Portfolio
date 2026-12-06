@@ -570,6 +570,7 @@ export class Tour {
   setTheme(theme: "light" | "dark") {
     if (this.destroyed) return;
     this.stage.setBackdrop(sceneBackdrop(scenePalette(), theme));
+    this.deck.setTheme(theme);
   }
 
   /** Switches how the tech-stack panels slide. */

@@ -349,6 +349,11 @@ export class HoloDeck {
     this.redraw();
   }
 
+  /** The drum follows the page's light or dark mode (the panels and tablets stay dark). */
+  setTheme(theme: "light" | "dark") {
+    this.drum.setTheme(theme);
+  }
+
   /** Repaints the panels, e.g. once web fonts have loaded. */
   redraw() {
     this.drum.redraw();

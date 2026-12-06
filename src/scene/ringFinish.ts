@@ -20,6 +20,29 @@ export const RING_FINISH = {
   floorLight: 0.14,
 } as const;
 
+/**
+ * The drum in light mode: frosted white glass with navy text, so it sits on
+ * the light page instead of standing out as a dark slab. The rim's rainbow
+ * stays. The robot's tablets keep the dark finish, like its face screen.
+ */
+export const RING_FINISH_LIGHT = {
+  surface: "#f7faff",
+  inside: "#c9d5e6",
+  text: "#0b1a30",
+  label: "rgba(11, 26, 48, 0.82)",
+} as const;
+
+/** The parts of the finish that change with the page's theme. */
+export interface DrumFinish {
+  surface: string;
+  inside: string;
+  text: string;
+  label: string;
+}
+
+export const drumFinish = (theme: "light" | "dark"): DrumFinish =>
+  theme === "light" ? RING_FINISH_LIGHT : RING_FINISH;
+
 const channels = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];

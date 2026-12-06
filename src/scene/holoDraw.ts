@@ -89,10 +89,18 @@ export function drawIconGrid(
  * Hologram glass in the ring finish's colour over a rectangle: a slightly
  * stronger top, an accent sheen across the top third and faint scanlines.
  */
-export function fillHologram(c: CanvasRenderingContext2D, w: number, h: number, accent: string) {
+export function fillHologram(
+  c: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  accent: string,
+  surface: string = RING_FINISH.surface,
+) {
+  // Light glass needs more body to stay readable over the light page.
+  const light = surface !== RING_FINISH.surface;
   const body = c.createLinearGradient(0, 0, 0, h);
-  body.addColorStop(0, rgba(RING_FINISH.surface, 0.62));
-  body.addColorStop(1, rgba(RING_FINISH.surface, 0.5));
+  body.addColorStop(0, rgba(surface, light ? 0.82 : 0.62));
+  body.addColorStop(1, rgba(surface, light ? 0.72 : 0.5));
   c.fillStyle = body;
   c.fillRect(0, 0, w, h);
   const sheen = c.createLinearGradient(0, 0, 0, h * 0.35);
