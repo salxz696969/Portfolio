@@ -573,14 +573,11 @@ export class Tour {
 
   /** Matches the scene's fog and lighting to the page's light or dark mode. */
   private theme: "light" | "dark" = "dark";
-  private lightGray?: string;
 
-  setTheme(theme: "light" | "dark", lightGray?: string) {
+  setTheme(theme: "light" | "dark") {
     if (this.destroyed) return;
     this.theme = theme;
-    this.lightGray = lightGray;
-    const backdrop = theme === "light" && lightGray ? { fog: lightGray, ground: lightGray } : sceneBackdrop(scenePalette(), theme);
-    this.stage.setBackdrop(backdrop);
+    this.stage.setBackdrop(sceneBackdrop(scenePalette(), theme));
     this.deck.setTheme(theme);
   }
 
@@ -591,7 +588,7 @@ export class Tour {
     this.robot.setAccent?.();
     this.deck.recolour();
     this.car.recolour();
-    this.setTheme(this.theme, this.lightGray);
+    this.setTheme(this.theme);
   }
 
   /** Switches how the tech-stack panels slide. */

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo } from "react";
 import { profile } from "@/content/profile";
 import { stack } from "@/content/stack";
@@ -16,6 +17,10 @@ import { Stack } from "@/components/sections/Stack";
 import { SocialDock } from "@/components/social/SocialDock";
 import { Tour } from "@/components/tour/Tour";
 import { Tooltips } from "@/components/ui/Tooltips";
+
+const LightGrayTool = process.env.NODE_ENV === "development"
+  ? dynamic(() => import("@/components/dev/LightGrayTool").then((module) => module.LightGrayTool), { ssr: false })
+  : null;
 
 /** The one-page portfolio in the current language. */
 export function Portfolio() {
@@ -52,6 +57,7 @@ export function Portfolio() {
         <Contact dict={dict} />
       </main>
       <Tooltips />
+      {LightGrayTool && <LightGrayTool />}
     </OverlayProvider>
   );
 }

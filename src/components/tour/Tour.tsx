@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
 import { DEFAULT_PALETTE, mixHex, paletteById, type Palette } from "@/scene/palette";
-import { currentAccent, currentCustomAccent, currentDevLightGray, currentTheme, subscribeTheme } from "@/lib/theme";
+import { currentAccent, currentCustomAccent, currentTheme, subscribeTheme } from "@/lib/theme";
 import type { DeckDesign } from "@/scene/deckLayouts";
 import { setTourLoading, unlockScroll } from "./loading";
 import styles from "./Tour.module.css";
@@ -32,7 +32,7 @@ function scenePaletteFromPage(): Palette {
   const pick = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
   const accent = pick("--robot-accent", base.accent);
   // Use the same dark shades and accent weight as globals.css.
-  const tintBackground = (neutral: string) => mixHex(neutral, accent, 0.02);
+  const tintBackground = (neutral: string) => mixHex(neutral, accent, 0.03);
   return {
     ...base,
     accent,
@@ -75,7 +75,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
         accent = color;
         handle.setAccent(scenePaletteFromPage());
       }
-      handle.setTheme(theme, currentDevLightGray());
+      handle.setTheme(theme);
     });
   }, []);
 
@@ -149,7 +149,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
           return;
         }
         handleRef.current = handle;
-        handle.setTheme(currentTheme(), currentDevLightGray());
+        handle.setTheme(currentTheme());
         setTourLoading({ models: 1, ready: true });
         unlockScroll();
         // The language changed while the model loaded.

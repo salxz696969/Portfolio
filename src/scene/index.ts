@@ -17,7 +17,7 @@ export interface TourHandle {
   /** Switches the robot's lines and the panels' labels, e.g. after a language change. */
   setCopy(copy: TourCopy): void;
   /** Matches the scene's fog and lighting to the page's light or dark mode. */
-  setTheme(theme: "light" | "dark", lightGray?: string): void;
+  setTheme(theme: "light" | "dark"): void;
   /** Recolours the scene's accent live (the robot, the drum, the tablets, the fog). */
   setAccent(colors: Partial<Palette>): void;
   /** Switches how the tech-stack panels slide. */

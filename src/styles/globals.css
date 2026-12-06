@@ -1,10 +1,10 @@
 /* Design tokens: deep navy + azure (the default accent), Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
    The 3D scene reads its colours from these (--robot-*, components/tour/Tour.tsx). */
 :root {
-  --bg-dark: color-mix(in srgb, var(--robot-accent) 2%, #090909);
+  --bg-dark: color-mix(in srgb, var(--robot-accent) 3%, #090909);
   --bg: var(--bg-dark);
-  --bg-deep: color-mix(in srgb, var(--robot-accent) 2%, #050505);
-  --bg-raise: color-mix(in srgb, var(--robot-accent) 2%, #101010);
+  --bg-deep: color-mix(in srgb, var(--robot-accent) 3%, #050505);
+  --bg-raise: color-mix(in srgb, var(--robot-accent) 3%, #101010);
   --panel: rgb(0 18 48 / 0.8);
   --line: rgb(130 150 155 / 0.2);
   --line-strong: rgb(var(--accent-rgb) / 0.38);
@@ -96,7 +96,7 @@
 html[data-theme="light"] {
   color-scheme: light;
   --mail-blend: lighten;
-  --bg: var(--dev-light-gray, color-mix(in srgb, var(--robot-accent) 4%, #f8fafb));
+  --bg: color-mix(in srgb, var(--robot-accent) 4%, #f8fafb);
   --bg-deep: color-mix(in srgb, var(--robot-accent) 7%, #eef1f3);
   --bg-raise: #ffffff;
   --panel: rgb(255 255 255 / 0.85);
@@ -132,6 +132,12 @@ html[data-theme="light"] {
   --mark-light: #0b1216;
   --tip-bg: #1e293b;
   --tip-ink: #ffffff;
+}
+
+html[data-theme="light"][data-dev-light-fill] {
+  --fill: var(--dev-light-fill);
+  --fill-hover: color-mix(in srgb, var(--fill) 94%, black);
+  --fill-strong: color-mix(in srgb, var(--fill) 82%, black);
 }
 
 /* Accent colours (html[data-accent], picked in nav/AppearancePicker.tsx).
@@ -349,7 +355,6 @@ html[data-theme="light"] [data-light-mark] {
 
 /* Khmer needs taller lines for stacked vowels and subscripts, and no negative tracking. */
 html[data-locale="km"] {
-  --font: var(--font-khmer), var(--font-sans), var(--font-ja), Inter, system-ui, sans-serif;
   --leading: 1.95;
   --leading-tight: 1.45;
   --tracking-tight: 0;

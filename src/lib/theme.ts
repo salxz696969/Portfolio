@@ -21,8 +21,8 @@ export const DEFAULT_ACCENT = "azure" satisfies PresetAccent;
 export const THEME_STORAGE_KEY = "theme";
 export const ACCENT_STORAGE_KEY = "accent";
 export const CUSTOM_ACCENT_STORAGE_KEY = "customAccent";
-export const DEV_LIGHT_GRAY_STORAGE_KEY = "devLightGray";
-export const DEV_LIGHT_GRAY_PATTERN = /^#([c-f][0-9a-f])\1\1$/i;
+export const DEV_LIGHT_FILL_STORAGE_KEY = "devLightFill";
+export const DEV_LIGHT_FILL_PATTERN = /^#([c-f][0-9a-f])\1\1$/i;
 
 /** Fired on window whenever the theme or accent changes. */
 export const THEME_EVENT = "site:theme";
@@ -108,16 +108,17 @@ export function currentTheme(): Theme {
 const announce = () =>
   window.dispatchEvent(new CustomEvent<Theme>(THEME_EVENT, { detail: currentTheme() }));
 
-export function currentDevLightGray(): string | undefined {
+export function currentDevLightFill(): string | undefined {
   if (process.env.NODE_ENV !== "development" || typeof document === "undefined") return;
-  return document.documentElement.style.getPropertyValue("--dev-light-gray") || undefined;
+  return document.documentElement.style.getPropertyValue("--dev-light-fill") || undefined;
 }
 
-export function setDevLightGray(gray?: string) {
-  if (process.env.NODE_ENV !== "development" || (gray && !DEV_LIGHT_GRAY_PATTERN.test(gray))) return;
-  document.documentElement.style.setProperty("--dev-light-gray", gray ?? "");
-  save(DEV_LIGHT_GRAY_STORAGE_KEY, gray ?? "");
-  announce();
+export function setDevLightFill(gray?: string) {
+  if (process.env.NODE_ENV !== "development" || (gray && !DEV_LIGHT_FILL_PATTERN.test(gray))) return;
+  const root = document.documentElement;
+  root.style.setProperty("--dev-light-fill", gray ?? "");
+  root.toggleAttribute("data-dev-light-fill", Boolean(gray));
+  save(DEV_LIGHT_FILL_STORAGE_KEY, gray ?? "");
 }
 
 function apply(theme: Theme) {

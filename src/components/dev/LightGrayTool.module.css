@@ -1,0 +1,55 @@
+.tool {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: calc(var(--z-robot) + 2);
+  color: var(--pdf-ink);
+}
+
+.toggle {
+  display: flex;
+  width: max-content;
+  margin-left: auto;
+  list-style: none;
+  background: var(--fill-dark);
+  color: inherit;
+}
+
+.toggle::-webkit-details-marker {
+  display: none;
+}
+
+.panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  width: min(272px, calc(100vw - 32px));
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--fill-dark);
+  box-shadow: var(--shadow-panel);
+  color-scheme: dark;
+  font-size: 13px;
+  transform-origin: bottom right;
+  animation: var(--popup-enter, none);
+}
+
+.panel input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--pdf-ink);
+}
+
+.reset {
+  background: var(--fill-dark-strong);
+  color: inherit;
+}
+
+.reset:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
