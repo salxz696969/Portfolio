@@ -11,6 +11,7 @@ import {
   MeshLambertMaterial,
   Object3D,
   PlaneGeometry,
+  SkinnedMesh,
   SphereGeometry,
   type Material,
   type Texture,
@@ -19,6 +20,13 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { LandmarkKind } from "./townLayout";
 import { seeded } from "./townLayout";
 import { facadeTextures, radialGlow, slideTexture } from "./textures";
+import type { TownModels } from "./townModels";
+
+/** Kenney's town models are about this many times smaller than the map. */
+export const MODEL_SCALE = 7;
+/** People are a little bigger than the town's scale, so they read from the camera. */
+const PERSON_SCALE = 2.4;
+const PEOPLE = ["male-a", "male-b", "male-c", "male-e", "female-a", "female-b", "female-c", "female-d"];
 
 /**
  * Low-poly pieces for the experience map, and the landmark at each stop.
@@ -55,7 +63,41 @@ export class Kit {
   private readonly solids = new Map<number, MeshLambertMaterial>();
   private readonly lights = new Map<string, MeshLambertMaterial>();
   private poolTexture: Texture | null = null;
+  private readonly converted = new Map<Material, MeshLambertMaterial>();
   readonly random = seeded(42);
+
+  constructor(readonly models?: TownModels) {}
+
+  /** A lit, fading copy of a model's material (Lambert, so the time of day reaches it). */
+  convert(material: Material): MeshLambertMaterial {
+    let copy = this.converted.get(material);
+    if (!copy) {
+      const source = material as Material & { map?: Texture | null; color?: { getHex(): number } };
+      copy = this.track(new MeshLambertMaterial({ map: source.map ?? null, color: source.color?.getHex() ?? 0xffffff }));
+      this.converted.set(material, copy);
+    }
+    return copy;
+  }
+
+  /**
+   * Adds Kenney model `key` at (x, z), turned by `turn` (its front faces +z
+   * unturned), `scale` times its size; people are posed. Undefined without
+   * the models, so the caller can build its own.
+   */
+  model(parent: Object3D, key: string, x: number, z: number, scale = MODEL_SCALE, turn = 0, pose?: "idle" | "sit", y = 0) {
+    const object = this.models?.place(key, scale, pose);
+    if (!object) return undefined;
+    object.position.set(x, y, z);
+    object.rotation.y = turn;
+    object.traverse((node) => {
+      if (node instanceof Mesh) {
+        node.material = Array.isArray(node.material) ? node.material.map((m) => this.convert(m)) : this.convert(node.material);
+        if (node instanceof SkinnedMesh) node.frustumCulled = false;
+      }
+    });
+    parent.add(object);
+    return object;
+  }
 
   track<T extends Material>(material: T): T {
     material.transparent = true;
@@ -153,6 +195,7 @@ const box = (p: Object3D, m: Material, x: number, z: number, w: number, d: numbe
   put(p, BOX, m, x, y, z, w, h, d, turn);
 
 export function tree(kit: Kit, parent: Object3D, x: number, z: number, size = 1, crown?: number) {
+  if (crown === undefined && kit.model(parent, kit.random() < 0.6 ? "tree-large" : "tree-small", x, z, MODEL_SCALE * size, kit.random() * 6)) return;
   const color = crown ?? kit.pick([0x5f9e4f, 0x4f8c45, 0x6dab55, 0x3f7a3f]);
   put(parent, POST, kit.solid(0x6b4a33), x, 0, z, 0.35 * size, 1.4 * size, 0.35 * size);
   put(parent, CROWN, kit.solid(color), x, 1.1 * size, z, 2.4 * size, 2.2 * size, 2.4 * size, kit.random() * 3);
@@ -160,6 +203,8 @@ export function tree(kit: Kit, parent: Object3D, x: number, z: number, size = 1,
 
 /** A person, about 1.6 tall, facing +z turned by `turn`. Seated people are shorter, without legs. */
 export function person(kit: Kit, parent: Object3D, x: number, z: number, turn = 0, seated = false, shirt?: number) {
+  const someone = kit.model(parent, kit.pick(PEOPLE), x, z, PERSON_SCALE, turn, seated ? "sit" : "idle");
+  if (someone) return someone;
   const figure = new Group();
   figure.position.set(x, 0, z);
   figure.rotation.y = turn;
@@ -202,10 +247,13 @@ function bake(group: Group) {
   const byMaterial = new Map<Material, BufferGeometry[]>();
   const merged: Mesh[] = [];
   group.traverse((node) => {
-    if (!(node instanceof Mesh) || node.userData.keep || Array.isArray(node.material)) return;
+    if (!(node instanceof Mesh) || node instanceof SkinnedMesh || node.userData.keep || Array.isArray(node.material)) return;
     // Some shapes are indexed and some not: unindex them all so they merge.
     const source = node.geometry.index ? node.geometry.toNonIndexed() : node.geometry.clone();
     const geometry = source.applyMatrix4(node.matrixWorld.clone().premultiply(inverse));
+    for (const name of Object.keys(geometry.attributes)) {
+      if (!["position", "normal", "uv"].includes(name)) geometry.deleteAttribute(name);
+    }
     const list = byMaterial.get(node.material) ?? [];
     list.push(geometry);
     byMaterial.set(node.material, list);
@@ -213,8 +261,9 @@ function bake(group: Group) {
   });
   for (const mesh of merged) mesh.removeFromParent();
   // Empty groups left behind are harmless; drop the figures' now-empty groups anyway.
+  const empty = (node: Object3D): boolean => node.children.every(empty) && !(node instanceof Mesh);
   for (const child of [...group.children]) {
-    if (child instanceof Group && child.children.length === 0) child.removeFromParent();
+    if (empty(child)) child.removeFromParent();
   }
   for (const [material, geometries] of byMaterial) {
     const geometry = mergeGeometries(geometries);
@@ -226,6 +275,15 @@ function bake(group: Group) {
 // ── The landmarks ─────────────────────────────────────────
 
 function home(kit: Kit, g: Group, anchor: Object3D) {
+  if (kit.model(g, "house-f", 0, -9.5)) {
+    kit.model(g, "fence", -7, -1.2, MODEL_SCALE * 0.9);
+    kit.model(g, "planter", 5.5, -2, MODEL_SCALE);
+    tree(kit, g, -9, -9, 1);
+    tree(kit, g, 8, -12, 1.2);
+    lampPost(kit, g, 3.6, -2, 1.6);
+    anchor.position.set(0, 9.5, -9.5);
+    return 16;
+  }
   box(g, kit.solid(0x9aa0a6), 4.5, -3.5, 3, 7, 0.06);
   box(g, kit.solid(0xd8d2c4), -1, -3, 1.2, 6, 0.05);
   box(g, kit.solid(0xf1e6d2), -1, -9, 8, 6, 3);
@@ -255,15 +313,15 @@ function home(kit: Kit, g: Group, anchor: Object3D) {
 
 function school(kit: Kit, g: Group, anchor: Object3D) {
   box(g, kit.solid(0xcfcabf), 0, -4.5, 26, 9, 0.06);
-  // Main building, three storeys, with a roof rim and plant on top.
-  box(g, kit.facade("#f2efe8", 12, 3), 0, -15, 22, 8, 7.5);
-  box(g, kit.solid(0x8a8f99), 0, -15, 22.4, 8.4, 0.4, 7.5);
-  box(g, kit.solid(0xb9bec6), -6, -16, 3, 2.4, 1, 7.9);
-  box(g, kit.solid(0xb9bec6), 5, -14, 2, 2, 0.8, 7.9);
-  // Glass entrance with a canopy.
-  box(g, kit.lit(0x7fb3d9, 0xffd99a, 0.9), 0, -10.2, 5, 1.6, 8.2);
-  box(g, kit.solid(0x3b4a66), 0, -8.4, 6.4, 2.4, 0.25, 3);
-  for (const x of [-2.9, 2.9]) put(g, POST, kit.solid(0xe8e8e8), x, 0, -7.4, 0.2, 3, 0.2);
+  if (!kit.model(g, "shop-n", 0, -15.5, 5.6)) {
+    // Main building, three storeys, with a roof rim and plant on top.
+    box(g, kit.facade("#f2efe8", 12, 3), 0, -15, 22, 8, 7.5);
+    box(g, kit.solid(0x8a8f99), 0, -15, 22.4, 8.4, 0.4, 7.5);
+    // Glass entrance with a canopy.
+    box(g, kit.lit(0x7fb3d9, 0xffd99a, 0.9), 0, -10.2, 5, 1.6, 8.2);
+    box(g, kit.solid(0x3b4a66), 0, -8.4, 6.4, 2.4, 0.25, 3);
+    for (const x of [-2.9, 2.9]) put(g, POST, kit.solid(0xe8e8e8), x, 0, -7.4, 0.2, 3, 0.2);
+  }
   // Flagpole with a flag.
   put(g, POST, kit.solid(0xdfe3e8), -10, 0, -5, 0.14, 7.5, 0.14);
   box(g, kit.solid(0x2f5fb3), -9, -5, 2, 0.05, 0.4, 6.9);
@@ -281,8 +339,8 @@ function school(kit: Kit, g: Group, anchor: Object3D) {
   tree(kit, g, -13, -15, 1.2);
   lampPost(kit, g, -3.5, -6, 2.4);
   lampPost(kit, g, 3.5, -6, 2.4);
-  anchor.position.set(0, 10, -15);
-  return 20;
+  anchor.position.set(0, 14, -15);
+  return 22;
 }
 
 function tutor(kit: Kit, g: Group, anchor: Object3D, monoFont: string) {
@@ -300,7 +358,8 @@ function tutor(kit: Kit, g: Group, anchor: Object3D, monoFont: string) {
   person(kit, g, -6.2, -13, 0, false, 0x2f5fb3);
   for (const x of [-11.6, -8, -4.4]) {
     for (const z of [-10.6, -8.6]) {
-      box(g, kit.solid(0xb88a5a), x, z, 1.5, 0.7, 0.75);
+      if (!kit.model(g, "desk", x, z, 2, Math.PI)) box(g, kit.solid(0xb88a5a), x, z, 1.5, 0.7, 0.75);
+      kit.model(g, "chairDesk", x, z + 0.8, 2, Math.PI);
       person(kit, g, x, z + 0.75, Math.PI, true);
     }
   }
@@ -332,10 +391,12 @@ function tutor(kit: Kit, g: Group, anchor: Object3D, monoFont: string) {
 function office(kit: Kit, g: Group, anchor: Object3D) {
   // Gravel approach through a torii gate to an office under a wide tiled roof.
   box(g, kit.solid(0xd9d2c3), 0, -5, 3, 10, 0.06);
-  box(g, kit.facade("#f5f1ea", 9, 3, 0.7), 0, -15, 14, 9, 7.2);
-  put(g, PYRAMID, kit.solid(0x3b4250), 0, 7.2, -15, 18, 1.8, 13);
-  put(g, PYRAMID, kit.solid(0x2c3240), 0, 8.4, -15, 9, 1.6, 6);
-  box(g, kit.solid(0x6b4a33), 0, -10.48, 2, 0.1, 2.4);
+  if (!kit.model(g, "shop-j", 0, -15.5, 6.4)) {
+    box(g, kit.facade("#f5f1ea", 9, 3, 0.7), 0, -15, 14, 9, 7.2);
+    put(g, PYRAMID, kit.solid(0x3b4250), 0, 7.2, -15, 18, 1.8, 13);
+    put(g, PYRAMID, kit.solid(0x2c3240), 0, 8.4, -15, 9, 1.6, 6);
+    box(g, kit.solid(0x6b4a33), 0, -10.48, 2, 0.1, 2.4);
+  }
   const red = kit.solid(0xc8352e);
   for (const x of [-2.3, 2.3]) put(g, POST, red, x, 0, -3.5, 0.45, 4, 0.45);
   box(g, kit.solid(0x22262e), 0, -3.5, 7.2, 0.6, 0.3, 4.3);
@@ -399,6 +460,10 @@ function party(kit: Kit, g: Group, anchor: Object3D) {
   box(g, wall, 5.5, -4.15, 7, 0.3, 0.9);
   // Desks with monitors along the back wall.
   for (const x of [-6, -2, 2, 6]) {
+    if (kit.model(g, "desk", x, -14.9, 2.4)) {
+      kit.model(g, "computerScreen", x, -15.1, 2.4, 0, undefined, 0.92);
+      continue;
+    }
     box(g, kit.solid(0xffffff), x, -14.7, 3, 1.2, 0.75);
     box(g, kit.lit(0x24324a, 0x52c2ff, 1.2), x, -15, 1.1, 0.08, 0.7, 0.85);
   }
@@ -407,6 +472,10 @@ function party(kit: Kit, g: Group, anchor: Object3D) {
   for (let i = 0; i < 5; i++) {
     const x = -3.6 + i * 1.8;
     const z = -10 + (i % 2 ? 0.35 : -0.35);
+    if (kit.model(g, i % 2 ? "pizza-box" : "pizza", x, z, 1.1, i * 0.4, undefined, 0.8)) {
+      if (i === 2) kit.model(g, "soda-can", x + 0.8, z + 0.5, 1.4, 0, undefined, 0.8);
+      continue;
+    }
     box(g, kit.solid(0xd9b98a), x, z, 1, 1, 0.08, 0.8);
     put(g, DISC, kit.solid(0xf2b44e), x, 0.88, z, 0.86, 0.04, 0.86);
     for (let p = 0; p < 4; p++) {

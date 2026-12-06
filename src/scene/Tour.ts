@@ -9,6 +9,7 @@ import { AFTERNOON, EVENING, MORNING, NIGHT, daylightAt, type Daylight, type Day
 import { distanceAt, planDrive, type DrivePlan } from "./drivePath";
 import { CORNER_RADIUS, ROUTE, ROUTE_START } from "./townLayout";
 import { TownMap } from "./TownMap";
+import { TownModels } from "./townModels";
 import { cornerRoad, newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
 import {
   approach,
@@ -65,6 +66,8 @@ export interface TourOptions {
   robotModel?: GLTF;
   /** The loaded car model; without it (or if it's unusable) the built-in car is used. */
   carModel?: GLTF;
+  /** The town's Kenney models; without them the map is built from plain shapes. */
+  townModel?: GLTF;
   /** What the robot's screen shows once it has booted. Defaults to the photo. */
   faceStyle?: FaceStyle;
   /** How the tech-stack hologram panels slide. */
@@ -81,6 +84,17 @@ function createRobot(options: TourOptions): TourRobot {
     }
   }
   return new Robot(options.faceUrl, options.faceStyle);
+}
+
+/** The town's models, or undefined (the map uses plain shapes) if they are missing or unusable. */
+function townModels(gltf: GLTF | undefined): TownModels | undefined {
+  if (!gltf) return undefined;
+  try {
+    return new TownModels(gltf);
+  } catch (error) {
+    console.warn("Town models are unusable; using plain shapes.", error);
+    return undefined;
+  }
 }
 
 /** Where the robot is at each step of the tour, in scroll order. */
@@ -431,7 +445,7 @@ export class Tour {
     this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "drum");
     this.cardPop = this.dom.cards.map(() => 0);
     this.path = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
-    this.map = new TownMap(this.path, fonts.mono);
+    this.map = new TownMap(this.path, fonts.mono, townModels(options.townModel));
     const signs = Array.from({ length: Math.min(this.map.stops, this.dom.cards.length) }, (_, i) =>
       this.map.signDistance(i),
     );

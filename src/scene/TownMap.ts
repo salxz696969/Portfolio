@@ -14,7 +14,8 @@ import {
   Vector3,
 } from "three";
 import { disposeTree } from "./dispose";
-import { Kit, SHAPES, buildLandmark, type Landmark } from "./landmarks";
+import { Kit, MODEL_SCALE, SHAPES, buildLandmark, type Landmark } from "./landmarks";
+import type { TownModels } from "./townModels";
 import { MAP_STOPS, PAVEMENT, STREET } from "./townLayout";
 import { distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad, type RoadPath } from "./roadPath";
 import { radialGlow, routeTexture } from "./textures";
@@ -102,14 +103,16 @@ interface Footprint {
 export class TownMap {
   readonly group = new Group();
 
-  private readonly kit = new Kit();
+  private readonly kit: Kit;
   private readonly landmarks: Landmark[] = [];
   /** Road distance of each landmark, home first. */
   private readonly distances: number[] = [];
   private presence = 1;
   private night = 0;
 
-  constructor(path: RoadPath, monoFont: string) {
+  /** Without `models` the town is built from plain shapes. */
+  constructor(path: RoadPath, monoFont: string, models?: TownModels) {
+    this.kit = new Kit(models);
     const kit = this.kit;
     const point = newRoadPoint();
 
@@ -180,11 +183,45 @@ export class TownMap {
       taken.push({ x, z, radius });
       return true;
     };
+    // Kenney models when loaded, one instanced mesh per model.
+    const models = kit.models;
+    const placed = new Map<string, Batch>();
+    const footprint = (key: string) => {
+      const shape = models?.geometry(key);
+      if (!shape) return null;
+      shape.geometry.computeBoundingBox();
+      const box = shape.geometry.boundingBox!;
+      return { w: (box.max.x - box.min.x) * MODEL_SCALE, d: (box.max.z - box.min.z) * MODEL_SCALE };
+    };
+    const houses = models?.keys("house-").filter((key) => footprint(key)) ?? [];
+    // The school's and the office's buildings stay unique to them.
+    const shops = models?.keys("shop-").filter((key) => key !== "shop-n" && key !== "shop-j" && footprint(key)) ?? [];
+    const placeModel = (key: string, x: number, z: number, turn: number, scale = MODEL_SCALE) => {
+      let batch = placed.get(key);
+      if (!batch) placed.set(key, (batch = new Batch()));
+      batch.add(x, 0, z, scale, scale, scale, 0xffffff, turn, false);
+    };
+    const trees = ["tree-large", "tree-small"].filter((key) => footprint(key));
+
     const tree = (x: number, z: number) => {
       const size = 0.8 + random() * 0.6;
       if (!claim(x, z, 1.2 * size)) return;
+      if (trees.length) {
+        placeModel(kit.pick(trees), x, z, random() * 6, MODEL_SCALE * size);
+        return;
+      }
       trunks.add(x, 0, z, 0.35 * size, 1.4 * size, 0.35 * size, 0x6b4a33);
       crowns.add(x, 1.1 * size, z, 2.4 * size, 2.2 * size, 2.4 * size, kit.pick(crownTints), random() * 3);
+    };
+
+    /** A Kenney house (or, on the far side, sometimes a taller shop) facing the road. */
+    const building = (near: boolean, px: number, pz: number, rx: number, rz: number, turn: number) => {
+      const key = !near && shops.length && random() < 0.3 ? kit.pick(shops) : kit.pick(houses);
+      const size = footprint(key)!;
+      const out = edge + (near ? 4 : 1.5) + size.d / 2;
+      const x = px + rx * out;
+      const z = pz + rz * out;
+      if (claim(x, z, Math.hypot(size.w, size.d) / 2)) placeModel(key, x, z, turn);
     };
 
     const end = pathEnd(path);
@@ -196,20 +233,10 @@ export class TownMap {
         // The camera looks from the south: keep that side low.
         const near = rz > 0.5;
         const turn = Math.atan2(-rx, -rz);
-        const w = 5 + random() * 3.5;
-        const d = 5 + random() * 3.5;
-        const out = edge + (near ? 4 : 1.5) + d / 2;
-        const x = point.x + rx * out;
-        const z = point.z + rz * out;
-        if (random() < (near ? 0.35 : 0.7) && claim(x, z, Math.hypot(w, d) / 2)) {
-          const tall = !near && random() < 0.25;
-          const h = tall ? 7 + random() * 8 : 2.6 + random() * (near ? 1 : 2.4);
-          walls.add(x, 0, z, w, h, d, kit.pick(wallTints), turn);
-          if (tall || random() < 0.35) {
-            flatRoofs.add(x, h, z, w + 0.3, 0.3, d + 0.3, kit.pick([0x8a8f99, 0x6c7380, 0x9aa0a6]), turn);
-          } else {
-            hipRoofs.add(x, h, z, w + 0.8, 1.4 + random(), d + 0.8, kit.pick(roofTints), turn, false);
-          }
+        if (houses.length) {
+          if (random() < (near ? 0.35 : 0.75)) building(near, point.x, point.z, rx, rz, turn);
+        } else {
+          plainBuilding(near, rx, rz, turn);
         }
         // Gardens and woods behind, thinning out with distance.
         for (let k = 0; k < 3; k++) {
@@ -223,14 +250,42 @@ export class TownMap {
       }
     }
 
-    const facade = kit.facade("#ffffff", 4, 3, 0.4);
-    this.group.add(
-      walls.build(SHAPES.BOX, facade),
-      flatRoofs.build(SHAPES.BOX, kit.track(new MeshLambertMaterial())),
-      hipRoofs.build(SHAPES.PYRAMID, kit.track(new MeshLambertMaterial())),
-      trunks.build(SHAPES.POST, kit.track(new MeshLambertMaterial())),
-      crowns.build(SHAPES.CROWN, kit.track(new MeshLambertMaterial({ flatShading: true }))),
-    );
+    /** A box house with a flat or hipped roof, without the models. */
+    function plainBuilding(near: boolean, rx: number, rz: number, turn: number) {
+      const w = 5 + random() * 3.5;
+      const d = 5 + random() * 3.5;
+      const out = edge + (near ? 4 : 1.5) + d / 2;
+      const x = point.x + rx * out;
+      const z = point.z + rz * out;
+      if (random() < (near ? 0.35 : 0.7) && claim(x, z, Math.hypot(w, d) / 2)) {
+        const tall = !near && random() < 0.25;
+        const h = tall ? 7 + random() * 8 : 2.6 + random() * (near ? 1 : 2.4);
+        walls.add(x, 0, z, w, h, d, kit.pick(wallTints), turn);
+        if (tall || random() < 0.35) {
+          flatRoofs.add(x, h, z, w + 0.3, 0.3, d + 0.3, kit.pick([0x8a8f99, 0x6c7380, 0x9aa0a6]), turn);
+        } else {
+          hipRoofs.add(x, h, z, w + 0.8, 1.4 + random(), d + 0.8, kit.pick(roofTints), turn, false);
+        }
+      }
+    }
+
+    for (const [key, batch] of placed) {
+      const shape = models!.geometry(key)!;
+      this.group.add(batch.build(shape.geometry, kit.convert(shape.material)));
+    }
+    if (!houses.length) {
+      this.group.add(
+        walls.build(SHAPES.BOX, kit.facade("#ffffff", 4, 3, 0.4)),
+        flatRoofs.build(SHAPES.BOX, kit.track(new MeshLambertMaterial())),
+        hipRoofs.build(SHAPES.PYRAMID, kit.track(new MeshLambertMaterial())),
+      );
+    }
+    if (!trees.length) {
+      this.group.add(
+        trunks.build(SHAPES.POST, kit.track(new MeshLambertMaterial())),
+        crowns.build(SHAPES.CROWN, kit.track(new MeshLambertMaterial({ flatShading: true }))),
+      );
+    }
   }
 
   /** Street lamps on the far pavement, left of the car, glowing at night. */

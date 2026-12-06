@@ -1,6 +1,10 @@
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { loadCarModel } from "./Car";
 import { loadRobotModel } from "./ModelRobot";
+import { loadTownModels } from "./townModels";
+
+/** The experience map's Kenney models (scripts/town-assets/pack.mjs). */
+const TOWN_MODEL_URL = "/town/town.glb";
 import { DEFAULT_PALETTE, paletteById, setScenePalette, type Palette } from "./palette";
 import type { DeckDesign } from "./deckLayouts";
 import { preloadStackLogos } from "./holoDraw";
@@ -43,7 +47,7 @@ async function tryLoad(
  * Rejects if WebGL or a required page element is missing.
  */
 export async function createTour(
-  options: Omit<TourOptions, "robotModel" | "carModel"> & {
+  options: Omit<TourOptions, "robotModel" | "carModel" | "townModel"> & {
     modelUrl?: string;
     carModelUrl?: string;
     /** Colours the scene is built with; the default palette without it. */
@@ -53,7 +57,7 @@ export async function createTour(
   },
 ): Promise<TourHandle> {
   const { modelUrl, carModelUrl, palette, onModelProgress, ...rest } = options;
-  const urls = [modelUrl, carModelUrl].filter(Boolean);
+  const urls = [modelUrl, carModelUrl, TOWN_MODEL_URL].filter(Boolean);
   const bytes = new Map<string, { loaded: number; total: number }>();
   const track = (url: string | undefined) => (event: ProgressEvent) => {
     if (!url || !onModelProgress) return;
@@ -64,11 +68,12 @@ export async function createTour(
       sizes.reduce((total, size) => total + pick(size), 0);
     onModelProgress(known ? Math.min(1, sum((s) => s.loaded) / sum((s) => s.total)) : null);
   };
-  const [robotModel, carModel] = await Promise.all([
+  const [robotModel, carModel, townModel] = await Promise.all([
     tryLoad(modelUrl, loadRobotModel, "Robot", track(modelUrl)),
     tryLoad(carModelUrl, loadCarModel, "Car", track(carModelUrl)),
+    tryLoad(TOWN_MODEL_URL, loadTownModels, "Town", track(TOWN_MODEL_URL)),
     preloadStackLogos(rest.copy.stack.flatMap((group) => group.items)),
   ]);
   setScenePalette(palette ?? paletteById(DEFAULT_PALETTE));
-  return new Tour({ ...rest, robotModel, carModel });
+  return new Tour({ ...rest, robotModel, carModel, townModel });
 }

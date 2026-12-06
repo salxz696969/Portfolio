@@ -1,0 +1,7 @@
+town.glb packs models from these Kenney (www.kenney.nl) asset packs:
+City Kit Suburban, City Kit Commercial, Mini Characters, Furniture Kit, Food Kit.
+
+License: Creative Commons Zero, CC0
+http://creativecommons.org/publicdomain/zero/1.0/
+
+Rebuild with: node scripts/town-assets/pack.mjs <folder with the unzipped packs>
