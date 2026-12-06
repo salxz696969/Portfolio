@@ -23,6 +23,8 @@ export const profile = {
   robotModelPath: process.env.NEXT_PUBLIC_ROBOT_MODEL_URL?.trim() || "/models/robot.glb",
   /** The car the robot drives: Kenney Car Kit's sports hatchback (CC0, in git). */
   carModelPath: "/car/hatchback-sports.glb",
+  /** The buildings, props and people used by the experience map. */
+  townModelPath: "/town/town.glb",
   /** The robot's screen: "simple" (glowing eyes) or "photo" (facePath). */
   robotFace: "simple",
 } as const;

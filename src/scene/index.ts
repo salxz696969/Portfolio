@@ -1,10 +1,8 @@
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { profile } from "@/content/profile";
 import { loadCarModel } from "./Car";
 import { loadRobotModel } from "./ModelRobot";
 import { loadTownModels } from "./townModels";
-
-/** The experience map's Kenney models (scripts/town-assets/pack.mjs). */
-const TOWN_MODEL_URL = "/town/town.glb";
 import { DEFAULT_PALETTE, paletteById, setScenePalette, type Palette } from "./palette";
 import type { DeckDesign } from "./deckLayouts";
 import { preloadStackLogos } from "./holoDraw";
@@ -44,8 +42,8 @@ async function tryLoad(
 }
 
 /**
- * Starts the robot tour. Loads the robot and car models first when their URLs
- * are given; a model that can't be loaded is replaced by the built-in one.
+ * Loads the models and prepares the renderer before starting the tour.
+ * A model that can't be loaded is replaced by its built-in fallback.
  * Rejects if WebGL or a required page element is missing.
  */
 export async function createTour(
@@ -59,7 +57,8 @@ export async function createTour(
   },
 ): Promise<TourHandle> {
   const { modelUrl, carModelUrl, palette, onModelProgress, ...rest } = options;
-  const urls = [modelUrl, carModelUrl, TOWN_MODEL_URL].filter(Boolean);
+  const townUrl = profile.townModelPath;
+  const urls = [modelUrl, carModelUrl, townUrl].filter(Boolean);
   const bytes = new Map<string, { loaded: number; total: number }>();
   const track = (url: string | undefined) => (event: ProgressEvent) => {
     if (!url || !onModelProgress) return;
@@ -73,9 +72,17 @@ export async function createTour(
   const [robotModel, carModel, townModel] = await Promise.all([
     tryLoad(modelUrl, loadRobotModel, "Robot", track(modelUrl)),
     tryLoad(carModelUrl, loadCarModel, "Car", track(carModelUrl)),
-    tryLoad(TOWN_MODEL_URL, loadTownModels, "Town", track(TOWN_MODEL_URL)),
+    tryLoad(townUrl, loadTownModels, "Town", track(townUrl)),
     preloadStackLogos(rest.copy.stack.flatMap((group) => group.items)),
   ]);
+  onModelProgress?.(1);
   setScenePalette(palette ?? paletteById(DEFAULT_PALETTE));
-  return new Tour({ ...rest, robotModel, carModel, townModel });
+  const tour = new Tour({ ...rest, robotModel, carModel, townModel });
+  try {
+    await tour.prepare();
+    return tour;
+  } catch (error) {
+    tour.destroy();
+    throw error;
+  }
 }

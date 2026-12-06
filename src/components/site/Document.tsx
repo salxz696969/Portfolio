@@ -10,14 +10,14 @@ import "@/styles/globals.css";
  * (the tour only asks for them once three.js has arrived). The link matches
  * three's GLTFLoader request (CORS, same-origin credentials) so it is reused.
  */
-const MODELS = [profile.robotModelPath, profile.carModelPath];
+const MODELS = [profile.robotModelPath, profile.carModelPath, profile.townModelPath];
 
 // Runs before first paint:
 // - turns the tour layout on when WebGL is likely to work, so the pinned
 //   sections don't jump once the scene loads (the scene sets data-tour="off"
 //   itself if it fails to start), and starts downloading the models;
 // - locks the page at its first screen (data-tour-loading). components/tour
-//   lifts the lock once the robot is in, and only then: without the robot
+//   lifts the lock once the 3D tour is ready, and only then: without the robot
 //   (no WebGL, or the scene fails) the page doesn't scroll at all;
 // - when the visitor prefers Khmer or Japanese (same rule as preferredLocale()), hides the
 //   text until React has switched it, so English doesn't flash. LocaleProvider

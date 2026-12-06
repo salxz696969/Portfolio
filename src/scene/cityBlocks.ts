@@ -11,23 +11,36 @@ const AWNING = [0x476b68, 0xb75c46, 0x466783, 0xb0894b, 0xf0e2ca];
 const CROSS_STREETS = [39, 79, 121].map((offset) => CITY_START + offset);
 const SIDE_STREET = 7;
 const CURB = STREET / 2;
+const NORTH_EDGE = -64;
+const CITY_WIDTH = CITY_END - CITY_START;
+const CITY_CENTER = CITY_START + CITY_WIDTH / 2;
+const CITY_ROADS = [
+  ...[-23, -44].map((z) => ({ x: CITY_CENTER, y: -0.003, z, width: CITY_WIDTH, depth: SIDE_STREET })),
+  ...CROSS_STREETS.map((x) => ({ x, y: -0.002, z: (NORTH_EDGE - CURB) / 2, width: SIDE_STREET, depth: -CURB - NORTH_EDGE })),
+];
 
 export function nearCityJunction(x: number, margin = 0) {
   return CROSS_STREETS.some((street) => Math.abs(street - x) < SIDE_STREET / 2 + margin);
+}
+
+/** Whether a roadside object's footprint would overlap a city street. */
+export function overlapsCityStreet(x: number, z: number, radius: number) {
+  return CITY_ROADS.some((road) => {
+    const dx = Math.max(0, Math.abs(x - road.x) - road.width / 2);
+    const dz = Math.max(0, Math.abs(z - road.z) - road.depth / 2);
+    return Math.hypot(dx, dz) <= radius;
+  });
 }
 
 /** Phnom Penh is on the straight eastbound stretch, before the road's first turn. */
 export function cityBlocks(box: Box) {
   const random = seeded(550);
   const pick = (colors: readonly number[]) => colors[Math.floor(random() * colors.length)]!;
-  const cityWidth = CITY_END - CITY_START;
-  const cityCenter = CITY_START + cityWidth / 2;
   // Build behind the far pavement. The foreground stays low so the car remains visible.
-  box(cityCenter, -0.016, -35, cityWidth, 0.012, 59, PAVING);
-  box(cityCenter, -0.016, 10, cityWidth, 0.012, 11, 0xc3bdb0);
-  for (const z of [-23, -44]) box(cityCenter, -0.003, z, cityWidth, 0.008, SIDE_STREET, ASPHALT);
+  box(CITY_CENTER, -0.016, -35, CITY_WIDTH, 0.012, 59, PAVING);
+  box(CITY_CENTER, -0.016, 10, CITY_WIDTH, 0.012, 11, 0xc3bdb0);
+  for (const road of CITY_ROADS) box(road.x, road.y, road.z, road.width, 0.008, road.depth, ASPHALT);
   for (const x of CROSS_STREETS) {
-    box(x, -0.002, -(64 + CURB) / 2, SIDE_STREET, 0.008, 64 - CURB, ASPHALT);
     for (let i = -3; i <= 3; i++) {
       box(x + i * 0.85, 0.007, -5.3, 0.42, 0.006, 1.55, WHITE);
       box(x + i * 0.85, 0.007, -19.6, 0.42, 0.006, 1.3, WHITE);

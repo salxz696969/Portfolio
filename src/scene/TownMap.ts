@@ -16,7 +16,7 @@ import {
   SkinnedMesh,
   Vector3,
 } from "three";
-import { cityBlocks, nearCityJunction } from "./cityBlocks";
+import { cityBlocks, nearCityJunction, overlapsCityStreet } from "./cityBlocks";
 import { disposeTree } from "./dispose";
 import { FADE_START, KAYKIT_SCALE, Kit, MODEL_SCALE, PERSON_SCALE, SHAPES, buildLandmark, placeSign, type Landmark, type PlaceSign } from "./landmarks";
 import type { TownModels } from "./townModels";
@@ -278,6 +278,7 @@ export class TownMap {
     /** Claims a round plot if it is clear of the road and of everything placed so far. */
     const claim = (x: number, z: number, radius: number) => {
       if (distanceToRoad(path, x, z) < edge + radius + 0.5) return false;
+      if (overlapsCityStreet(x, z, radius)) return false;
       if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.radius + radius)) return false;
       taken.push({ x, z, radius });
       return true;
@@ -322,6 +323,7 @@ export class TownMap {
       const key = kit.pick(keys);
       const x = px + rx * out + Math.sin(point.heading) * along;
       const z = pz + rz * out - Math.cos(point.heading) * along;
+      if (overlapsCityStreet(x, z, 0.8)) return;
       if (size(key, scale).h > headroom(x, z)) return;
       if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.radius + 0.8)) return;
       taken.push({ x, z, radius: 0.8 });
@@ -359,11 +361,11 @@ export class TownMap {
       const out = edge + back;
       const scale = MODEL_SCALE * (0.8 + random() * 0.5);
       const key = kinds.length ? kit.pick(kinds) : "";
-      const h = key ? size(key, scale).h : 4;
+      const { w, h, d } = key ? size(key, scale) : { w: 1.6, h: 4, d: 1.6 };
       const x = px + rx * out + Math.sin(point.heading) * along;
       const z = pz + rz * out - Math.cos(point.heading) * along;
       if (h > headroom(x, z)) return;
-      if (!claim(x, z, 1.4)) return;
+      if (!claim(x, z, Math.max(1.4, Math.hypot(w, d) / 2))) return;
       if (key) placeModel(key, x, z, random() * 6, scale);
       else walls.add(x, 0, z, 1.6, 4, 1.6, 0x4f8c45);
     };

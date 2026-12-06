@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { overlapsCityStreet } from "./cityBlocks";
 import { CITY_START, CORNER_RADIUS, MAP_STOPS, ROUTE, ROUTE_START, STREET, zoneAt } from "./townLayout";
 import { cornerRoad, distanceToRoad, nearestDistance, newRoadPoint, sampleRoad } from "./roadPath";
 
@@ -57,5 +58,17 @@ describe("zones", () => {
     expect(zoneAt(school!.x)).toBe("outskirts");
     const between = Array.from({ length: 20 }, (_, i) => zoneAt(home!.x + ((school!.x - home!.x) * i) / 19));
     expect(between).toContain("city");
+  });
+});
+
+describe("city street clearance", () => {
+  it("keeps objects placed from the main route out of side streets and crossings", () => {
+    const sideStreet = CITY_START + 121;
+    const radius = 1.4;
+    expect(distanceToRoad(road, sideStreet, -12)).toBeGreaterThan(10);
+    expect(overlapsCityStreet(sideStreet, -12, radius)).toBe(true);
+    expect(overlapsCityStreet(sideStreet + 4, -12, radius)).toBe(true);
+    expect(overlapsCityStreet(sideStreet + 6, -12, radius)).toBe(false);
+    expect(overlapsCityStreet(sideStreet + 6, -44, radius)).toBe(true);
   });
 });

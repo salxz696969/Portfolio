@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
  * How far the robot tour has loaded, shared between `Tour` (which loads it)
  * and `RobotLoader` (which shows it in the hero). While it loads, the page is
  * locked at the first screen (`html[data-tour-loading]`, set by the boot script
- * in `site/Document.tsx`) so nobody scrolls past before the robot arrives.
+ * in `site/Document.tsx`) until the scenes are ready to render.
  */
 export interface TourLoading {
   /** three.js and the scene code have arrived. */
@@ -27,7 +27,7 @@ export function setTourLoading(next: Partial<TourLoading>) {
   listeners.forEach((listener) => listener());
 }
 
-/** Lets the page scroll, once the robot is in. Without the robot it stays locked. */
+/** Lets the page scroll once the tour is ready. */
 export function unlockScroll() {
   delete document.documentElement.dataset.tourLoading;
 }

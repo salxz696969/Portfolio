@@ -272,11 +272,11 @@ export class Tour {
     space: HTMLElement;
   };
 
-  private readonly lenis: Lenis | null;
+  private lenis: Lenis | null = null;
   private readonly stackTrigger: ScrollTrigger;
   private readonly projectsTrigger: ScrollTrigger;
   private readonly driveTrigger: ScrollTrigger;
-  private readonly intro: gsap.core.Timeline;
+  private intro: gsap.core.Timeline | null = null;
   private readonly introState = {
     fly: 1,
     land: 0,
@@ -499,14 +499,6 @@ export class Tour {
     this.map.setPresence(0);
     this.car.group.visible = false;
 
-    // Smooth scrolling. Skipped for reduced motion, where native scrolling is kinder.
-    this.lenis = this.reducedMotion ? null : new Lenis({ anchors: true, lerp: 0.1 });
-    if (this.lenis) {
-      this.lenis.on("scroll", ScrollTrigger.update);
-      gsap.ticker.add(this.lenisFrame);
-      gsap.ticker.lagSmoothing(0);
-    }
-
     const vh = () => window.innerHeight;
     this.stackTrigger = ScrollTrigger.create({
       trigger: this.dom.stack,
@@ -534,15 +526,31 @@ export class Tour {
       invalidateOnRefresh: true,
     });
     ScrollTrigger.addEventListener("refresh", this.measure);
-    ScrollTrigger.refresh();
-
-    this.intro = this.buildIntro();
-
     window.addEventListener("resize", this.onResize);
     this.setUpDrag();
-    gsap.ticker.add(this.frame);
+  }
 
+  /** Prepare the hidden scenes before the visitor can reach them. */
+  async prepare() {
     this.redrawWhenFontsLoad();
+    await this.stage.prepare(
+      [this.map.group, this.deck.group],
+      [this.robot.root, this.deck.touchScreen, this.car.group],
+    );
+    // Lenis can scroll through an overflow lock via its anchor handler, so
+    // only attach that handler once startup is done. Keep native scrolling
+    // for visitors who prefer reduced motion.
+    if (!this.reducedMotion) {
+      this.lenis = new Lenis({ anchors: true, lerp: 0.1 });
+      this.lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add(this.lenisFrame);
+      gsap.ticker.lagSmoothing(0);
+    }
+    this.onViewer();
+    ScrollTrigger.refresh();
+    this.intro = this.buildIntro();
+    this.frame(gsap.ticker.time, 0);
+    gsap.ticker.add(this.frame);
   }
 
   /** Switches the robot's lines and the panels' labels to another language. */
@@ -583,7 +591,7 @@ export class Tour {
     document.documentElement.removeAttribute("data-drive");
     ScrollTrigger.removeEventListener("refresh", this.measure);
     this.removeIntroSkip();
-    this.intro.kill();
+    this.intro?.kill();
     this.stackTrigger.kill();
     this.projectsTrigger.kill();
     this.driveTrigger.kill();

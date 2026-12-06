@@ -12,9 +12,10 @@ import {
   ShaderMaterial,
   SphereGeometry,
   SRGBColorSpace,
+  Texture,
   Vector3,
   WebGLRenderer,
-  type Texture,
+  type Object3D,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { Daylight } from "./daylight";
@@ -273,6 +274,38 @@ export class Stage {
     const canvas = this.top?.canvas;
     const into = parent ?? document.body;
     if (canvas && canvas.parentElement !== into) into.appendChild(canvas);
+  }
+
+  /** Compile and upload the hidden scenes' materials on their own renderers. */
+  async prepare(main: Object3D[], foreground: Object3D[]) {
+    const prepare = async (renderer: WebGLRenderer, root: Object3D) => {
+      await renderer.compileAsync(root, this.camera, this.scene);
+      const textures = new Set<Texture>();
+      root.traverse((node) => {
+        if (!(node instanceof Mesh)) return;
+        const materials = Array.isArray(node.material) ? node.material : [node.material];
+        for (const material of materials) {
+          for (const value of Object.values(material)) {
+            if (value instanceof Texture) textures.add(value);
+          }
+        }
+      });
+      for (const texture of textures) renderer.initTexture(texture);
+    };
+
+    const top = this.top;
+    if (!top) {
+      await prepare(this.renderer, this.scene);
+      return;
+    }
+
+    const work = [...main, this.haze].map((root) => prepare(this.renderer, root));
+    this.camera.layers.set(TOP_LAYER);
+    this.scene.environment = top.environment;
+    work.push(...foreground.map((root) => prepare(top.renderer, root)));
+    this.scene.environment = this.environment;
+    this.camera.layers.set(0);
+    await Promise.all(work);
   }
 
   render() {
