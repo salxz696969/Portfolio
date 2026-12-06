@@ -1,4 +1,4 @@
-﻿import gsap from "gsap";
+import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { Euler, Group, Quaternion, Vector3 } from "three";
@@ -114,8 +114,6 @@ const STATIONS = [
   "contact",
 ] as const;
 
-/** Height of the speech-bubble marker over the robot's origin, in scene units (ModelRobot: the model's top plus 0.1). */
-const HEAD_MARKER_Y = 1.325;
 type Station = (typeof STATIONS)[number];
 
 const ROBOT_DISTANCE = 10;
@@ -386,7 +384,7 @@ export class Tour {
   private wasSeated: boolean | null = null;
   private bubbleMessage = "";
   private bubbleWidth = 0;
-  /** The robot's origin on screen, to scale the bubble's offset from its head. */
+  /** A point one robot unit right of the head on screen, to scale the bubble's offset from it. */
   private readonly rootPoint: ScreenPoint = { x: 0, y: 0, visible: false };
   private readonly robotVelocity = new Vector3();
   private readonly smoothPose = newPose();
@@ -1595,15 +1593,15 @@ export class Tour {
     if (!this.point.visible) return;
 
     // Just above the head's top-right corner, beside the antenna, at the
-    // robot's own scale: `unit` is one scene unit in pixels, measured from the
-    // marker over the head (HEAD_MARKER_Y above the robot's origin) down to
-    // the origin. Flips to the left side without room; never off the screen.
-    this.stage.worldToScreen(this.robot.root.getWorldPosition(this.v1), this.rootPoint);
-    const unit = clamp(
-      Math.hypot(this.rootPoint.x - this.point.x, this.rootPoint.y - this.point.y) / HEAD_MARKER_Y,
-      40,
-      400,
-    );
+    // robot's own scale: `unit` is one of the robot's scene units in pixels,
+    // measured across the screen (along the camera's right), which no camera
+    // tilt foreshortens. Flips to the left side without room; never off the
+    // screen. Seated in the car, seen from above, beside the head is over the
+    // car, so the bubble rises above the head instead.
+    const scale = this.robot.root.getWorldScale(this.v1).x;
+    this.v1.setFromMatrixColumn(this.stage.camera.matrixWorld, 0).multiplyScalar(scale).add(this.v2);
+    this.stage.worldToScreen(this.v1, this.rootPoint);
+    const unit = clamp(Math.hypot(this.rootPoint.x - this.point.x, this.rootPoint.y - this.point.y), 40, 400);
     const { width } = this.stage;
     const margin = 12;
     const w = this.bubbleWidth;
@@ -1611,7 +1609,8 @@ export class Tour {
     const fitsRight = this.point.x + reach + w <= width - margin;
     const left = !fitsRight && this.point.x - reach - w >= margin;
     const x = left ? this.point.x - reach - w : clamp(this.point.x + reach, margin, width - margin - w);
-    let y = this.point.y + 0.45 * unit;
+    const seated = clamp(this.robot.seated, 0, 1);
+    let y = this.point.y + (0.45 - 0.55 * seated) * unit;
     y = Math.max(this.navHeight + 8, y);
     bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(0, -100%)`;
   }
