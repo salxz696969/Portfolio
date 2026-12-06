@@ -1,5 +1,6 @@
 import {
   AdditiveBlending,
+  Box2,
   BufferGeometry,
   Color,
   DynamicDrawUsage,
@@ -14,6 +15,7 @@ import {
   PlaneGeometry,
   Quaternion,
   SkinnedMesh,
+  Vector2,
   Vector3,
 } from "three";
 import { cityBlocks, nearCityJunction, overlapsCityStreet } from "./cityBlocks";
@@ -286,6 +288,8 @@ export class TownMap {
     /** Instances per model key, built as one instanced mesh per material at the end. */
     const placed = new Map<string, Batch>();
     const fields = new Batch();
+    const fieldPlots: Box2[] = [];
+    const landmarkPlots = taken.map(({ x, z, radius }) => ({ center: new Vector2(x, z), radius }));
     const walls = new Batch();
     const roofs = new Batch();
 
@@ -391,8 +395,19 @@ export class TownMap {
       const x = px + rx * out + Math.sin(point.heading) * along;
       const z = pz + rz * out - Math.cos(point.heading) * along;
       const turn = Math.atan2(-rx, -rz);
+      const color = kit.pick([0x7fb84e, 0x8cc25a, 0x9cc95e, 0xc2c46a]);
+      const cos = Math.abs(Math.cos(turn));
+      const sin = Math.abs(Math.sin(turn));
+      const halfX = (w * cos + d * sin) / 2 + 0.15;
+      const halfZ = (w * sin + d * cos) / 2 + 0.15;
+      const plot = new Box2(new Vector2(x - halfX, z - halfZ), new Vector2(x + halfX, z + halfZ));
+      // Paddies share a surface height, including the Takeo yard slab.
+      // Reserve the full bank before drawing so their faces cannot overlap.
+      if (fieldPlots.some((other) => plot.intersectsBox(other))) return;
+      if (landmarkPlots.some(({ center, radius }) => plot.distanceToPoint(center) <= radius)) return;
+      fieldPlots.push(plot);
       fields.add(x, -0.01, z, w, 0.05, d, 0xa88f62, turn);
-      fields.add(x, 0, z, w - 1, 0.06, d - 1, kit.pick([0x7fb84e, 0x8cc25a, 0x9cc95e, 0xc2c46a]), turn);
+      fields.add(x, 0, z, w - 1, 0.06, d - 1, color, turn);
     };
 
     const end = pathEnd(path);

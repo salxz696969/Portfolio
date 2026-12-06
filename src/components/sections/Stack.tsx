@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { stack } from "@/content/stack";
 import type { Dictionary } from "@/i18n";
 import { Icon } from "@/components/ui/Icon";
@@ -10,9 +11,17 @@ import styles from "./Stack.module.css";
  * screen readers. Without it, the list is the visible version.
  */
 export function Stack({ dict }: { dict: Dictionary }) {
+  // Reserve the scroll range in the HTML so later section anchors have the
+  // same position before and after the tour starts.
+  const travel = (stack.length - 1) * 80;
   return (
-    <section id="stack" className={styles.stack} aria-labelledby="stack-title">
-      <div className={styles.inner}>
+    <section
+      id="stack"
+      className={styles.stack}
+      aria-labelledby="stack-title"
+      style={{ "--stack-travel": `${travel}dvh` } as CSSProperties}
+    >
+      <div className={styles.inner} data-tour-stack-view>
         <div className={`container ${styles.head}`}>
           <SectionTitle number={2} id="stack-title">
             {dict.stack.title}

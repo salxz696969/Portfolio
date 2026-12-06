@@ -63,13 +63,14 @@
 /* ── Tour layout: pinned full-screen stage ─────────────── */
 
 :global(html[data-tour="on"]) .stack {
-  height: 100vh;
-  height: 100svh;
+  height: calc(100svh + var(--stack-travel));
   padding: 0;
 }
 
 :global(html[data-tour="on"]) .inner {
-  height: 100%;
+  position: sticky;
+  top: 0;
+  height: 100svh;
   overflow: hidden;
 }
 

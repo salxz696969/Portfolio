@@ -258,6 +258,7 @@ export class Tour {
     nav: HTMLElement;
     about: HTMLElement;
     stack: HTMLElement;
+    stackView: HTMLElement;
     projects: HTMLElement;
     experience: HTMLElement;
     contact: HTMLElement;
@@ -433,6 +434,7 @@ export class Tour {
       nav: required("[data-tour-nav]"),
       about: required("#about"),
       stack: required("#stack"),
+      stackView: required("[data-tour-stack-view]"),
       projects: required("#projects"),
       experience: required("#experience"),
       contact: required("#contact"),
@@ -506,9 +508,7 @@ export class Tour {
     this.stackTrigger = ScrollTrigger.create({
       trigger: this.dom.stack,
       start: "top top",
-      end: () => `+=${vh() * (this.deck.count - 1) * 0.8}`,
-      pin: true,
-      anticipatePin: 1,
+      end: () => `+=${this.dom.stack.offsetHeight - this.dom.stackView.offsetHeight}`,
       invalidateOnRefresh: true,
     });
     // Not pinned: the projects scroll past the robot, which waits mid-screen

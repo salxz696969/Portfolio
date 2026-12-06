@@ -40,16 +40,11 @@ const SECTIONS: readonly { id: "home" | "about" | "stack" | "projects" | "experi
 export function Nav({ dict }: { dict: Dictionary }) {
   const { locale, setLocale } = useLocale();
   const openOverlay = useOpenOverlay();
-  const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   /** The part of each section in view, by section id. */
   const [parts, setParts] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-
     // A section is "current" while it crosses the middle of the viewport.
     const observer = new IntersectionObserver(
       (entries) => {
@@ -84,7 +79,6 @@ export function Nav({ dict }: { dict: Dictionary }) {
     window.addEventListener(CHAPTER_EVENT, onChapter);
 
     return () => {
-      window.removeEventListener("scroll", onScroll);
       window.removeEventListener(CHAPTER_EVENT, onChapter);
       observer.disconnect();
       projectObserver.disconnect();
@@ -115,7 +109,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
 
   return (
     <>
-      <header className={styles.bar} data-scrolled={scrolled || undefined} data-tour-nav>
+      <header className={styles.bar} data-tour-nav>
         <div className={styles.start}>
           <a className={styles.brand} href="#home" aria-label={dict.person.name}>
             <span className={styles.prompt}>~/</span>
