@@ -2,6 +2,7 @@ import {
   AdditiveBlending,
   BoxGeometry,
   BufferGeometry,
+  CircleGeometry,
   ConeGeometry,
   CylinderGeometry,
   Group,
@@ -19,8 +20,9 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { LandmarkKind } from "./townLayout";
 import { seeded } from "./townLayout";
-import { facadeTextures, placeSignTexture, radialGlow, slideTexture } from "./textures";
+import { classroomBoardTexture, facadeTextures, placeSignTexture, radialGlow, slideTexture } from "./textures";
 import type { TownModels } from "./townModels";
+import { gesture, townActor } from "./townPeople";
 
 /** Kenney's town models are about this many times smaller than the map. */
 export const MODEL_SCALE = 7;
@@ -82,6 +84,7 @@ export class Kit {
   private readonly solids = new Map<number, MeshLambertMaterial>();
   private readonly lights = new Map<string, MeshLambertMaterial>();
   private poolTexture: Texture | null = null;
+  private contactShadow: MeshBasicMaterial | null = null;
   private readonly converted = new Map<Material, MeshLambertMaterial>();
   readonly random = seeded(42);
 
@@ -92,7 +95,11 @@ export class Kit {
     let copy = this.converted.get(material);
     if (!copy) {
       const source = material as Material & { map?: Texture | null; color?: { getHex(): number } };
-      copy = this.track(new MeshLambertMaterial({ map: source.map ?? null, color: source.color?.getHex() ?? 0xffffff }));
+      copy = this.track(new MeshLambertMaterial({
+        map: source.map ?? null,
+        color: source.color?.getHex() ?? 0xffffff,
+        vertexColors: material.vertexColors,
+      }));
       this.converted.set(material, copy);
     }
     return copy;
@@ -161,6 +168,22 @@ export class Kit {
   /** Always-lit picture (a screen). */
   screen(map: Texture): MeshBasicMaterial {
     return this.track(new MeshBasicMaterial({ map, toneMapped: false }));
+  }
+
+  shadowMaterial() {
+    this.contactShadow ??= this.track(new MeshBasicMaterial({
+      map: radialGlow("#26343b", 0.3),
+      depthWrite: false,
+    }));
+    return this.contactShadow;
+  }
+
+  shadow(parent: Object3D) {
+    const mesh = new Mesh(GLOW, this.shadowMaterial());
+    mesh.scale.set(1.22, 1, 0.94);
+    mesh.position.y = 0.006;
+    mesh.renderOrder = 1;
+    parent.add(mesh);
   }
 
   /** A soft pool of light on the ground, `size` across, seen only at night. */
@@ -293,6 +316,43 @@ export interface Landmark {
   depth: number;
   /** Its place-name sign, if it has one (home's province). */
   sign?: PlaceSign;
+  /** A few local character performances, sampled only when the camera is nearby. */
+  animate?: (time?: number) => void;
+}
+
+type Performance = (time: number) => void;
+type Actor = NonNullable<ReturnType<typeof townActor>>;
+type CastMember = { group: Group; perform: Performance };
+
+function cast(
+  kit: Kit,
+  stage: Group,
+  castMembers: CastMember[],
+  model: "man" | "woman",
+  [x, y, z, turn]: [number, number, number, number],
+  pose: "idle" | "sitting",
+  direct: (actor: Actor) => Performance,
+) {
+  const actor = townActor(kit, model, pose);
+  if (!actor) {
+    person(kit, stage, x, z, turn, pose === "sitting").position.y = y;
+    return;
+  }
+  actor.group.position.set(x, y, z);
+  actor.group.rotation.y = turn;
+  stage.add(actor.group);
+  kit.shadow(actor.group);
+  const perform = direct(actor);
+  actor.group.traverse((node) => {
+    if (node instanceof Mesh) node.userData.keep = true;
+  });
+  castMembers.push({
+    group: actor.group,
+    perform(time) {
+      actor.sample(time);
+      perform(time);
+    },
+  });
 }
 
 /**
@@ -392,24 +452,64 @@ function school(kit: Kit, g: Group, anchor: Object3D) {
   return 22;
 }
 
-function tutor(kit: Kit, g: Group, anchor: Object3D, monoFont: string) {
+function tutor(kit: Kit, g: Group, anchor: Object3D, monoFont: string, castMembers: CastMember[]) {
   // The classroom, roofless so the lesson shows from above.
   const wall = kit.solid(0xe8eef5);
   box(g, kit.solid(0xc89b6a), -8, -10, 12, 9, 0.15);
   box(g, wall, -8, -14.4, 12, 0.3, 2.4);
-  box(g, wall, -13.9, -10, 0.3, 9, 2.4);
-  box(g, wall, -2.1, -10, 0.3, 9, 2.4);
+  box(g, wall, -13.9, -10, 0.3, 9, 1);
+  box(g, wall, -2.1, -10, 0.3, 9, 1.55);
   box(g, wall, -11, -5.6, 6, 0.3, 0.8);
   box(g, wall, -3.5, -5.6, 3, 0.3, 0.8);
-  box(g, kit.solid(0xffffff), -8, -14.2, 5, 0.08, 1.4, 1);
-  box(g, kit.solid(0x52c2ff), -9.5, -14.15, 1.6, 0.04, 0.12, 1.8);
-  box(g, kit.solid(0x7a5a3c), -8, -12.6, 2.2, 0.9, 0.8);
-  person(kit, g, -6.2, -13, 0, false, 0x2f5fb3);
-  for (const x of [-11.6, -8, -4.4]) {
-    for (const z of [-10.6, -8.6]) {
-      if (!kit.model(g, "desk", x, z, 2, Math.PI)) box(g, kit.solid(0xb88a5a), x, z, 1.5, 0.7, 0.75);
-      kit.model(g, "chairDesk", x, z + 0.8, 2, Math.PI);
-      person(kit, g, x, z + 0.75, Math.PI, true);
+  box(g, kit.solid(0x58463a), -8, -14.2, 5.15, 0.12, 1.48, 0.91);
+  const board = new Mesh(new PlaneGeometry(5, 1.34), kit.track(new MeshLambertMaterial({ map: classroomBoardTexture() })));
+  board.position.set(-8, 1.65, -14.134);
+  g.add(board);
+  box(g, kit.solid(0x7a5a3c), -10.65, -12.9, 1.5, 0.7, 0.8, 0.15);
+  cast(kit, g, castMembers, "man", [-7.25, 0.15, -13.7, Math.PI - 0.1], "idle", (actor) => {
+    const chalk = new Group();
+    box(chalk, kit.solid(0xf8f4df), 0, 0, 0.065, 0.16, 0.055);
+    actor.group.add(chalk);
+    return (time) => {
+      const stroke = gesture(time + 0.8, 5.9, 1.7);
+      actor.reach("R", -0.32 + Math.sin(time * 3.3) * 0.16, 1.57 + Math.sin(time * 5) * 0.06, 0.42, stroke);
+      actor.head(0.02, (1 - stroke) * 0.35);
+      actor.hold(chalk, "R");
+    };
+  });
+  const timber = kit.solid(0xbd8e64);
+  const metal = kit.solid(0x626971);
+  const paper = kit.solid(0xf3efdc);
+  for (const [column, x] of [-11.6, -8, -4.4].entries()) {
+    for (const [row, z] of [-10.6, -8.45].entries()) {
+      box(g, timber, x, z, 1.54, 0.76, 0.11, 0.74);
+      for (const side of [-1, 1]) box(g, metal, x + side * 0.63, z, 0.08, 0.55, 0.6, 0.15);
+      box(g, timber, x, z + 0.69, 0.65, 0.55, 0.07, 0.55);
+      box(g, metal, x, z + 0.7, 0.53, 0.48, 0.4, 0.15);
+      box(g, timber, x, z + 0.94, 0.65, 0.08, 0.42, 0.6);
+      box(g, paper, x + 0.15, z + 0.23, 0.39, 0.24, 0.025, 0.85, -0.13);
+      if (row === 0 && column !== 2) {
+        cast(kit, g, castMembers, column === 0 ? "woman" : "man", [x, 0.15, z + 0.44, Math.PI], "sitting", (actor) => {
+          const pen = new Group();
+          box(pen, kit.solid(0x2f5276), 0, -0.02, 0.05, 0.035, 0.16, Math.PI / 7);
+          actor.group.add(pen);
+          return (time) => {
+            const t = time + column * 2.1 + 1.2;
+            const writing = gesture(t, 7.2, 2.6);
+            actor.head(0.23 * writing, 0.04 * Math.sin(t));
+            actor.reach("R", -0.15 + Math.sin(t * 5.4) * 0.09, 0.75, 0.23 + Math.sin(t * 3) * 0.025, 0.63 + 0.37 * writing);
+            actor.hold(pen, "R");
+          };
+        });
+      } else if (row === 1 && column === 2) {
+        cast(kit, g, castMembers, "woman", [x, 0.15, z + 0.44, Math.PI + 0.17], "sitting", (actor) => (time) => {
+          const raised = gesture(time + 1.5, 7.6, 1.75);
+          actor.reach("R", -0.3, 1.67, -0.15, raised);
+          actor.head(-raised * 0.1, 0.13);
+        });
+      } else {
+        person(kit, g, x, z + 0.65, Math.PI, true).position.y = 0.15;
+      }
     }
   }
   // The presentation stage beside it, with a screen, lights and an audience.
@@ -424,7 +524,11 @@ function tutor(kit: Kit, g: Group, anchor: Object3D, monoFont: string) {
     put(g, BALL, kit.lit(0xfff3d6, 0xfff0c8, 2.5), x, 5.4, -13.2, 0.5, 0.5, 0.5);
   }
   box(g, kit.solid(0x7a5a3c), 10, -10.4, 0.8, 0.6, 1.1, 0.7);
-  person(kit, g, 0, 0, 0, false, 0x52c2ff).position.set(8.4, 0.7, -10.8);
+  cast(kit, g, castMembers, "woman", [8.4, 0.7, -10.8, -0.2], "idle", (actor) => (time) => {
+    actor.reach("R", -0.61, 1.44, 0.27, gesture(time + 2, 6, 0.8));
+    actor.reach("L", 0.32, 1.17, 0.52, gesture(time + 0.9, 4.7));
+    actor.head(0.04 * Math.sin(time), 0.19 * Math.sin(time * 0.7));
+  });
   for (const [row, z] of [-6, -4.2].entries()) {
     for (let i = 0; i < 5; i++) {
       const x = 3 + i * 2 + (row % 2) * 0.6;
@@ -498,15 +602,15 @@ function mentor(kit: Kit, g: Group, anchor: Object3D) {
   return 25;
 }
 
-function party(kit: Kit, g: Group, anchor: Object3D) {
+function party(kit: Kit, g: Group, anchor: Object3D, castMembers: CastMember[]) {
   // A roofless office with a pizza party round the long table.
   const wall = kit.solid(0xf0f2f5);
-  box(g, kit.solid(0xb9bec6), 0, -10, 18, 12, 0.15);
-  box(g, wall, 0, -15.85, 18, 0.3, 2.6);
-  box(g, wall, -8.85, -10, 0.3, 12, 2.6);
-  box(g, wall, 8.85, -10, 0.3, 12, 2.6);
-  box(g, wall, -5.5, -4.15, 7, 0.3, 0.9);
-  box(g, wall, 5.5, -4.15, 7, 0.3, 0.9);
+  box(g, kit.solid(0xbab2a5), 0, -10, 18, 12, 0.15);
+  box(g, wall, 0, -15.85, 18, 0.3, 2.45, 0.15);
+  box(g, wall, -8.85, -10, 0.3, 11.4, 2.45, 0.15);
+  box(g, wall, 8.85, -10, 0.3, 11.4, 2.45, 0.15);
+  box(g, wall, -5.5, -4.15, 7, 0.3, 0.75, 0.15);
+  box(g, wall, 5.5, -4.15, 7, 0.3, 0.75, 0.15);
   // Desks with monitors along the back wall.
   for (const x of [-6, -2, 2, 6]) {
     if (kit.model(g, "desk", x, -14.9, 2.4)) {
@@ -517,28 +621,67 @@ function party(kit: Kit, g: Group, anchor: Object3D) {
     box(g, kit.lit(0x24324a, 0x52c2ff, 1.2), x, -15, 1.1, 0.08, 0.7, 0.85);
   }
   // The table, the pizzas and the team round it.
-  box(g, kit.solid(0xb88a5a), 0, -10, 9, 2, 0.8);
+  const tableHeight = 1.04;
+  box(g, kit.solid(0xb88a5a), 0, -10, 8.8, 2, 0.13, tableHeight - 0.13);
+  for (const x of [-4, 4]) {
+    for (const z of [-10.8, -9.2]) box(g, kit.solid(0x736453), x, z, 0.16, 0.16, 0.76, 0.15);
+  }
   for (let i = 0; i < 5; i++) {
     const x = -3.6 + i * 1.8;
     const z = -10 + (i % 2 ? 0.35 : -0.35);
-    if (kit.model(g, i % 2 ? "pizza-box" : "pizza", x, z, 1.1, i * 0.4, undefined, 0.8)) {
-      if (i === 2) kit.model(g, "soda-can", x + 0.8, z + 0.5, 1.4, 0, undefined, 0.8);
+    if (kit.model(g, i % 2 ? "pizza-box" : "pizza", x, z, 1.35, i * 0.4, undefined, tableHeight)) {
+      if (i === 2) kit.model(g, "soda-can", x + 0.8, z + 0.5, 1.8, 0, undefined, tableHeight);
       continue;
     }
-    box(g, kit.solid(0xd9b98a), x, z, 1, 1, 0.08, 0.8);
-    put(g, DISC, kit.solid(0xf2b44e), x, 0.88, z, 0.86, 0.04, 0.86);
+    box(g, kit.solid(0xd9b98a), x, z, 1, 1, 0.08, tableHeight);
+    put(g, DISC, kit.solid(0xf2b44e), x, tableHeight + 0.08, z, 0.86, 0.04, 0.86);
     for (let p = 0; p < 4; p++) {
       const a = p * 1.7 + i;
-      put(g, DISC, kit.solid(0xc8352e), x + Math.cos(a) * 0.22, 0.92, z + Math.sin(a) * 0.22, 0.16, 0.02, 0.16);
+      put(g, DISC, kit.solid(0xc8352e), x + Math.cos(a) * 0.22, tableHeight + 0.12, z + Math.sin(a) * 0.22, 0.16, 0.02, 0.16);
     }
   }
-  for (let i = 0; i < 5; i++) {
-    const x = -3.8 + i * 1.9;
-    person(kit, g, x, -11.6, 0);
-    person(kit, g, x + 0.4, -8.4, Math.PI);
+  for (const [x, z] of [[-3.5, -10.6], [-1.3, -9.3], [0.5, -10.7], [2.6, -9.3]] as const)
+    put(g, DISC, kit.solid(0xeae4d6), x, tableHeight + 0.005, z, 0.43, 0.023, 0.43);
+
+  cast(kit, g, castMembers, "woman", [-2.65, 0.15, -11.45, 0.2], "idle", (actor) => {
+    const slice = new Group();
+    const crust = new Mesh(new CylinderGeometry(0.26, 0.26, 0.055, 10, 1, false, -0.47, 0.94), kit.solid(0xce8b50));
+    crust.position.z = -0.13;
+    const cheese = new Mesh(new CircleGeometry(0.235, 10, -0.47 - Math.PI / 2, 0.94).rotateX(-Math.PI / 2), kit.solid(0xf2c366));
+    cheese.position.set(0, 0.03, -0.13);
+    slice.add(crust, cheese);
+    put(slice, DISC, kit.solid(0xb94334), 0, 0.032, 0.047, 0.073, 0.012, 0.073);
+    actor.group.add(slice);
+    return (time) => {
+      const bite = gesture(time + 1.15, 6.8, 0.45);
+      actor.reach("R", -0.28 + 0.22 * bite, 1.03 + 0.47 * bite, 0.44 - 0.1 * bite);
+      actor.head(0.12 * bite, 0.22 * (1 - bite));
+      actor.hold(slice, "R");
+      slice.rotation.x = -0.21 - 0.48 * bite;
+    };
+  });
+  cast(kit, g, castMembers, "man", [1.4, 0.15, -11.48, -0.32], "idle", (actor) => {
+    const drink = new Group();
+    if (!kit.model(drink, "soda-can", 0, 0, 1.8)) put(drink, DISC, kit.solid(0x416c8b), 0, 0, 0, 0.14, 0.25, 0.14);
+    actor.group.add(drink);
+    return (time) => {
+      const sip = gesture(time + 0.42, 8.4, 0.5);
+      actor.reach("L", 0.28 - 0.22 * sip, 1.03 + 0.36 * sip, 0.39 - 0.08 * sip);
+      actor.head(-0.1 * sip, -0.27 * (1 - sip));
+      actor.hold(drink, "L");
+      drink.rotation.x = -0.55 * sip;
+    };
+  });
+  for (const [i, x, z, turn] of [[0, 4.9, -11.2, -0.85], [1, 5.55, -9.4, -2.75], [2, -1.45, -8.45, 2.85]] as const) {
+    cast(kit, g, castMembers, i === 1 ? "woman" : "man", [x, 0.15, z, turn], "idle", (actor) => (time) => {
+      const t = time + i * 2.6 + 0.75;
+      const talking = gesture(t, 6.6, 1.3);
+      actor.head(0.1 * Math.sin(2.1 * t), 0.12 * Math.sin(t * 0.7));
+      actor.reach("R", -0.34 + Math.sin(t * 4.1) * 0.12, 1.2 + Math.sin(t * 2.8) * 0.1, 0.47, talking);
+    });
   }
-  person(kit, g, -5.4, -10, Math.PI / 2);
-  person(kit, g, 5.4, -10, -Math.PI / 2, false, 0x52c2ff);
+  person(kit, g, -4.55, -10.9, 0.9).position.y = 0.15;
+  person(kit, g, 2.4, -8.6, Math.PI + 0.32).position.y = 0.15;
   // Balloons in the corners.
   const colors = [0xe0644f, 0xf2c14e, 0x52c2ff, 0x9b6fd6, 0x5cb87a, 0xf08fb3];
   let balloon = 0;
@@ -552,12 +695,22 @@ function party(kit: Kit, g: Group, anchor: Object3D) {
   }
   // String lights across the room, warm at night.
   const bulb = kit.lit(0xfff1c8, 0xffc66e, 3);
+  const cord = kit.solid(0x696253);
+  const step = 17.4 / 16;
   for (const z of [-13, -7]) {
+    let priorY = 2.89;
     for (let i = 0; i <= 16; i++) {
       const t = i / 16;
       const x = -8.7 + t * 17.4;
       const y = 2.7 - Math.sin(Math.PI * t) * 0.8;
+      const cordY = y + 0.19;
       put(g, BALL, bulb, x, y, z, 0.22, 0.22, 0.22);
+      if (i > 0) {
+        const rise = cordY - priorY;
+        const cable = box(g, cord, x - step / 2, z, Math.hypot(step, rise), 0.027, 0.027, (priorY + cordY) / 2);
+        cable.rotation.z = Math.atan2(rise, step);
+      }
+      priorY = cordY;
     }
   }
   kit.pool(g, 0, -10, 16, "#ffcf8a", 0.2);
@@ -572,6 +725,7 @@ export function buildLandmark(kind: LandmarkKind, kit: Kit, monoFont: string): L
   const group = new Group();
   const anchor = new Object3D();
   const extras: { sign?: PlaceSign } = {};
+  const castMembers: CastMember[] = [];
   let depth: number;
   switch (kind) {
     case "home":
@@ -581,7 +735,7 @@ export function buildLandmark(kind: LandmarkKind, kit: Kit, monoFont: string): L
       depth = school(kit, group, anchor);
       break;
     case "tutor":
-      depth = tutor(kit, group, anchor, monoFont);
+      depth = tutor(kit, group, anchor, monoFont, castMembers);
       break;
     case "office":
       depth = office(kit, group, anchor);
@@ -590,7 +744,7 @@ export function buildLandmark(kind: LandmarkKind, kit: Kit, monoFont: string): L
       depth = mentor(kit, group, anchor);
       break;
     case "party":
-      depth = party(kit, group, anchor);
+      depth = party(kit, group, anchor, castMembers);
       break;
   }
   // The sign is renamed later, so it stays out of the merge.
@@ -598,7 +752,16 @@ export function buildLandmark(kind: LandmarkKind, kit: Kit, monoFont: string): L
   bake(group);
   if (extras.sign) group.add(extras.sign.group);
   group.add(anchor);
-  return { group, anchor, depth, sign: extras.sign };
+  let lastSample: number | undefined | null = null;
+  const animate = castMembers.length ? (time?: number) => {
+    if (lastSample === time) return;
+    lastSample = time;
+    for (const { group, perform } of castMembers) {
+      group.visible = time !== undefined;
+      if (time !== undefined) perform(time);
+    }
+  } : undefined;
+  return { group, anchor, depth, sign: extras.sign, animate };
 }
 
 /** The unit shapes, for the map's instanced houses, trees and lamps. */

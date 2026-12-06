@@ -98,6 +98,29 @@ export function slideTexture(monoFont: string) {
   });
 }
 
+/** Chalk diagrams visible from above the roofless classroom. */
+export function classroomBoardTexture() {
+  return canvasTexture(320, 96, (c) => {
+    c.fillStyle = "#355955";
+    c.fillRect(0, 0, 320, 96);
+    c.strokeStyle = "#e2e8d9";
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.moveTo(32, 74);
+    c.lineTo(66, 21);
+    c.lineTo(119, 74);
+    c.closePath();
+    c.moveTo(89, 74);
+    c.quadraticCurveTo(89, 58, 108, 62);
+    c.moveTo(153, 18);
+    c.lineTo(153, 74);
+    c.lineTo(296, 74);
+    c.moveTo(160, 66);
+    c.bezierCurveTo(202, 65, 209, 31, 279, 23);
+    c.stroke();
+  });
+}
+
 /** A blue road sign with a place's name, white on blue like Cambodia's, `width` by 128. */
 export function placeSignTexture(name: string, monoFont: string, width = 384) {
   return canvasTexture(width, 128, (c) => {

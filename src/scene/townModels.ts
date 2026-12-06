@@ -20,7 +20,7 @@ import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
  * The models of the experience map (KayKit city buildings and props,
  * Quaternius people, Kenney trees, palms, furniture and pizza), packed into
  * one file by scripts/town-assets/pack.mjs. Each model is a top-level node
- * named by its key; people are "stand-<n>" and "sit-<n>", already posed.
+ * named by its key. Background figures are posed; "actor-*" are rigged.
  */
 export function loadTownModels(url: string, onProgress?: (event: ProgressEvent) => void): Promise<GLTF> {
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url, onProgress);
@@ -63,6 +63,13 @@ export class TownModels {
   /** The keys starting with `prefix`, e.g. "house-". */
   keys(prefix: string) {
     return [...this.models.keys()].filter((key) => key.startsWith(prefix));
+  }
+
+  actor(key: string, action: "idle" | "sitting" | "walk") {
+    const model = this.models.get(key);
+    const clip = this.clips.find((clip) => clip.name === `${key}:${action}`);
+    if (!model || !clip) return undefined;
+    return { rig: cloneSkinned(model), clip };
   }
 
   /**

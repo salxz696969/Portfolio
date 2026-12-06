@@ -16,9 +16,11 @@ import {
   SkinnedMesh,
   Vector3,
 } from "three";
+import { cityBlocks, nearCityJunction } from "./cityBlocks";
 import { disposeTree } from "./dispose";
 import { FADE_START, KAYKIT_SCALE, Kit, MODEL_SCALE, PERSON_SCALE, SHAPES, buildLandmark, placeSign, type Landmark, type PlaceSign } from "./landmarks";
 import type { TownModels } from "./townModels";
+import { townActor } from "./townPeople";
 import { CITY_START, MAP_STOPS, PAVEMENT, STREET, seeded, zoneAt } from "./townLayout";
 import { distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad, type RoadPath } from "./roadPath";
 import { radialGlow, routeTexture } from "./textures";
@@ -130,8 +132,9 @@ export class TownMap {
   /** Depth-only copies of the map's meshes, drawn while it fades (`buildDepthPass`). */
   private readonly depthPass: Mesh[] = [];
   private fading = false;
-  /** Oncoming cars and people walking the pavements, moved by `update`. */
+  /** Oncoming cars, moved by `update`. */
   private readonly movers: Movers[] = [];
+  private readonly updateWalkers: (time: number, distance: number) => void;
   private readonly scratch = new Matrix4();
   private citySign: PlaceSign | null = null;
   private places = { home: "", city: "" };
@@ -168,7 +171,9 @@ export class TownMap {
     this.buildTown(path, taken, monoFont);
     this.buildLamps(path);
     this.buildMovers(path);
+    this.updateWalkers = this.buildWalkers(path);
     this.buildDepthPass();
+    this.update(0, 0, true);
   }
 
   /**
@@ -244,6 +249,9 @@ export class TownMap {
       kit.track(new MeshLambertMaterial({ map: routeTexture(), alphaTest: 0.5, color: 0xf4f3ee })),
     );
     this.group.add(grass, pavement, road, line);
+    const city = new Batch();
+    cityBlocks((x, y, z, w, h, d, color) => city.add(x, y, z, w, h, d, color));
+    this.group.add(city.build(SHAPES.BOX, kit.track(new MeshLambertMaterial())));
   }
 
   /**
@@ -383,10 +391,13 @@ export class TownMap {
         // Benches, hydrants and people standing keep to the inner side of the
         // pavement; the kerb side is the walkers' (`buildMovers`).
         const pavement = STREET / 2 + PAVEMENT * 0.72;
-        if (zone === "city" || zone === "town") {
+        if (zone === "city" && !nearCityJunction(px, 2.7)) {
+          if (random() < 0.65) prop(streetProps, KAYKIT_SCALE, px, pz, rx, rz, edge + 0.2, 0);
+          if (random() < 0.55) prop(walkers, PERSON_SCALE, px, pz, rx, rz, edge + 0.8, 1.6);
+        } else if (zone === "town") {
           if (random() < 0.6) prop(streetProps, KAYKIT_SCALE, px, pz, rx, rz, pavement, (random() - 0.5) * 6);
-          if (random() < (zone === "city" ? 0.6 : 0.35)) prop(walkers, PERSON_SCALE, px, pz, rx, rz, pavement + random() * 0.2, (random() - 0.5) * 7);
-        } else if (random() < 0.12) {
+          if (random() < 0.35) prop(walkers, PERSON_SCALE, px, pz, rx, rz, pavement + random() * 0.2, (random() - 0.5) * 7);
+        } else if (zone !== "city" && random() < 0.12) {
           prop(walkers, PERSON_SCALE, px, pz, rx, rz, edge + 1 + random() * 3, (random() - 0.5) * 7);
         }
         if (zone !== "city" && random() < 0.5) prop(["kk-bush"].filter(has), KAYKIT_SCALE * (1 + random()), px, pz, rx, rz, edge + 1 + random() * 6, (random() - 0.5) * 8);
@@ -394,12 +405,7 @@ export class TownMap {
           if (random() < 0.5) field(px, pz, rx, rz, 1 + random() * 3, (random() - 0.5) * 4);
           if (random() < (near ? 0.15 : 0.3)) farmhouse(px, pz, rx, rz, 24 + random() * 10);
           for (let k = 0; k < 2; k++) plant(palms, px, pz, rx, rz, 3 + random() * 50, (random() - 0.5) * 9);
-        } else if (zone === "city") {
-          // A closed row on the far side, a second taller row behind; low ones set back on the near side.
-          building(near ? lowBuildings : buildings, px, pz, rx, rz, near ? 9.5 : 0.6);
-          if (!near) building(buildings, px, pz, rx, rz, 11);
-          if (random() < 0.5) plant(trees, px, pz, rx, rz, near ? 3 : 25, (random() - 0.5) * 6);
-        } else {
+        } else if (zone !== "city") {
           const town = zone === "town";
           if (random() < (town ? 0.55 : 0.25)) building(near ? lowBuildings : buildings, px, pz, rx, rz, near ? 9.5 : 1);
           for (let k = 0; k < (town ? 2 : 3); k++)
@@ -407,7 +413,8 @@ export class TownMap {
         }
         // Parked cars by the left kerb (the oncoming side, never the robot's
         // lane), in the city and the town, and only on a straight.
-        if (side === -1 && cars.length && (zone === "city" || zone === "town") && s - lastCar > 14 && random() < 0.35) {
+        if (side === -1 && cars.length && (zone === "city" || zone === "town") &&
+            !nearCityJunction(px, 6) && s - lastCar > 14 && random() < 0.35) {
           const ahead = newRoadPoint();
           const behind = newRoadPoint();
           sampleRoad(path, s + 14, ahead);
@@ -437,8 +444,7 @@ export class TownMap {
     );
   }
   /**
-   * The city's life: cars driving the oncoming lane the whole length of the
-   * road, and people walking up and down the pavements in the city and town.
+   * Cars in the oncoming lane along the full length of the road.
    * Each model is one instanced mesh per material whose matrices `update`
    * rewrites every frame, so a few dozen of them cost a few draw calls.
    */
@@ -456,12 +462,11 @@ export class TownMap {
     const scale = new Vector3();
     const wrap = (s: number) => path.start + (((s - path.start) % length) + length) % length;
     /** A matrix at road distance `s`, `offset` right of the middle, facing along the road (or back). */
-    const pose = (out: Matrix4, s: number, offset: number, backwards: boolean, size: number, lift = 0) => {
+    const pose = (out: Matrix4, s: number) => {
       sampleRoad(path, s, point);
-      position.set(point.x + Math.cos(point.heading) * offset, lift, point.z + Math.sin(point.heading) * offset);
-      // Unturned, a model faces +z; facing along the road is a turn of pi - heading.
-      rotation.setFromAxisAngle(up, backwards ? -point.heading : Math.PI - point.heading);
-      return out.compose(position, rotation, scale.setScalar(size));
+      position.set(point.x - Math.cos(point.heading) * ONCOMING_LANE, 0, point.z - Math.sin(point.heading) * ONCOMING_LANE);
+      rotation.setFromAxisAngle(up, -point.heading);
+      return out.compose(position, rotation, scale.setScalar(KAYKIT_SCALE));
     };
 
     const groups = new Map<string, ((time: number, out: Matrix4) => void)[]>();
@@ -479,29 +484,7 @@ export class TownMap {
     for (let i = 0; cars.length && i < traffic; i++) {
       // At least 35 * 0.4 = 14 apart, more than two car lengths.
       const start = path.start + (length * (i + random() * 0.6)) / traffic;
-      add(kit.pick(cars), (time, out) => pose(out, wrap(start - speed * time), -ONCOMING_LANE, true, KAYKIT_SCALE));
-    }
-
-    // People walking a stretch of pavement in the city and town, turning round at its ends.
-    const walkers = models.keys("walk-").filter((key) => models.parts(key).length);
-    for (let s = path.start; walkers.length && s < end; s += 7) {
-      sampleRoad(path, s, point);
-      const zone = zoneAt(point.x);
-      if ((zone !== "city" && zone !== "town") || random() > (zone === "city" ? 0.5 : 0.25)) continue;
-      const side = random() < 0.5 ? -1 : 1;
-      // Along the kerb side, clear of what stands on the pavement.
-      const offset = side * (STREET / 2 + 0.45);
-      const stretch = 10 + random() * 14;
-      const speed = 1.1 + random() * 0.5;
-      const phase = random() * 2 * stretch;
-      add(kit.pick(walkers), (time, out) => {
-        const walked = (time * speed + phase) % (2 * stretch);
-        const back = walked > stretch;
-        const along = back ? 2 * stretch - walked : walked;
-        // A small bounce in the step.
-        const bob = Math.abs(Math.sin(time * speed * 3.2 + phase)) * 0.05;
-        return pose(out, s + along, offset, back, PERSON_SCALE, bob);
-      });
+      add(kit.pick(cars), (time, out) => pose(out, wrap(start - speed * time)));
     }
 
     for (const [key, place] of groups) {
@@ -515,12 +498,89 @@ export class TownMap {
       });
       this.movers.push({ meshes, place });
     }
-    this.update(0);
   }
 
-  /** Moves the traffic and the walkers to where they are at `time` (seconds). */
-  update(time: number) {
-    if (!this.group.visible && time > 0) return;
+  /** Reuse a small number of skinned people along the camera's stretch of pavement. */
+  private buildWalkers(path: RoadPath) {
+    const random = seeded(315);
+    const point = newRoadPoint();
+    const start = newRoadPoint();
+    const patterns = ["man", "woman"] as const;
+    const pools = patterns.map((model) => {
+      const people = [];
+      for (let i = 0; i < 5; i++) {
+        const actor = townActor(this.kit, model, "walk", 0.37 + i * 0.012);
+        if (!actor) break;
+        actor.group.visible = false;
+        this.group.add(actor.group);
+        people.push(actor);
+      }
+      return people;
+    });
+    const count = pools[0]!.length + pools[1]!.length;
+    if (!count) return () => {};
+    const shadows = new InstancedMesh(new PlaneGeometry(1.22, 0.94).rotateX(-Math.PI / 2), this.kit.shadowMaterial(), count);
+    shadows.instanceMatrix.setUsage(DynamicDrawUsage);
+    shadows.frustumCulled = false;
+    shadows.renderOrder = 1;
+    this.group.add(shadows);
+    const routes: { s: number; offset: number; pool: 0 | 1; speed: number; phase: number }[] = [];
+    const stretch = 13;
+    const radius = 0.3;
+    const turnLength = Math.PI * radius;
+    const cycleLength = 2 * (stretch + turnLength);
+    for (let s = 47, i = 0; s < this.distances.at(-1)! + 60; s += 18, i++) {
+      sampleRoad(path, s, start);
+      sampleRoad(path, s + stretch + radius, point);
+      const zone = zoneAt(start.x);
+      if (zone !== zoneAt(point.x) || Math.abs(start.heading - point.heading) > 0.04) continue;
+      if (zone !== "city" && (zone !== "town" || i % 3 === 0)) continue;
+      const side = i % 3 === 1 ? 1 : -1;
+      const pool = i % 2 === 0 ? 0 : 1;
+      routes.push({ s, offset: side * (STREET / 2 + 0.7), pool, speed: 1.12 + random() * 0.32, phase: random() * cycleLength });
+      if (zone === "city" && i % 3 === 0) {
+        routes.push({ s, offset: STREET / 2 + 0.7, pool: pool === 0 ? 1 : 0, speed: 1.17 + random() * 0.31, phase: random() * cycleLength });
+      }
+    }
+    const used: [number, number] = [0, 0];
+    return (time: number, distance: number) => {
+      used.fill(0);
+      let visible = 0;
+      for (const { s, offset, pool, speed, phase } of routes) {
+        if (Math.abs(s + stretch / 2 - distance) > 54) continue;
+        const actor = pools[pool]![used[pool]];
+        if (!actor) continue;
+        used[pool]++;
+
+        // Distance drives both the foot cycle and the position. Walk around
+        // a small arc at either end so the feet keep moving through the turn.
+        const travelled = time * speed + phase;
+        const loop = travelled % cycleLength;
+        const back = loop >= stretch + turnLength;
+        const lap = back ? loop - stretch - turnLength : loop;
+        const turn = Math.max(0, lap - stretch) / radius;
+        const along = Math.min(lap, stretch) + radius * Math.sin(turn);
+        const across = radius * Math.cos(turn);
+        sampleRoad(path, s + (back ? stretch - along : along), point);
+        const out = offset + (back ? across : -across);
+        actor.group.position.set(point.x + Math.cos(point.heading) * out, 0.018, point.z + Math.sin(point.heading) * out);
+        actor.group.rotation.y = Math.PI - point.heading - (back ? Math.PI : 0) - turn;
+        actor.group.visible = true;
+        actor.sample(travelled * actor.cycle / actor.stride);
+        const { x, z } = actor.group.position;
+        shadows.setMatrixAt(visible++, this.scratch.makeTranslation(x, 0.014, z));
+      }
+      for (const [i, pool] of pools.entries()) {
+        for (let j = used[i]!; j < pool.length; j++) pool[j]!.group.visible = false;
+      }
+      shadows.count = visible;
+      shadows.instanceMatrix.needsUpdate = true;
+    };
+  }
+
+  /** Moves the traffic and updates figures near the current stretch of road. */
+  update(time: number, distance: number, animatePeople: boolean) {
+    if (!this.group.visible) return;
     const scratch = this.scratch;
     for (const { meshes, place } of this.movers) {
       place.forEach((at, i) => {
@@ -529,6 +589,11 @@ export class TownMap {
       });
       for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
     }
+    const peopleTime = animatePeople ? time : 0;
+    this.updateWalkers(peopleTime, distance);
+    this.landmarks.forEach(({ animate }, index) => {
+      animate?.(Math.abs(distance - this.distances[index]!) < 58 ? peopleTime : undefined);
+    });
   }
   /** Street lamps on the far pavement, left of the car, glowing at night. */
   private buildLamps(path: RoadPath) {
@@ -543,6 +608,7 @@ export class TownMap {
     const out = STREET / 2 + 1.1;
     for (let s = path.start + 8; s < pathEnd(path); s += LAMP_SPACING) {
       sampleRoad(path, s, point);
+      if (nearCityJunction(point.x, 1)) continue;
       // Not on a corner, where the pavement turns away.
       sampleRoad(path, s + 10, ahead);
       sampleRoad(path, s - 10, behind);

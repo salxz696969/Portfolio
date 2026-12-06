@@ -1,0 +1,113 @@
+import { CITY_START, PAVEMENT, STREET, ZONES, seeded } from "./townLayout";
+
+type Box = (x: number, y: number, z: number, width: number, height: number, depth: number, color: number) => void;
+
+const ASPHALT = 0x50555e;
+const PAVING = 0xbeb9af;
+const WHITE = 0xf4f3ee;
+const GLASS = [0x537687, 0x6c8898, 0x45637a, 0x607981];
+const PLASTER = [0xd9c8b4, 0xe8dec8, 0xc2d0ca, 0xc1aaa1, 0xd3cec4, 0xd5c3a0];
+const AWNING = [0x476b68, 0xb75c46, 0x466783, 0xb0894b, 0xf0e2ca];
+const CROSS_STREETS = [84, 124, 166] as const;
+const CITY_END = ZONES[2]!.from;
+const SIDE_STREET = 7;
+const CURB = STREET / 2;
+
+export function nearCityJunction(x: number, margin = 0) {
+  return CROSS_STREETS.some((street) => Math.abs(street - x) < SIDE_STREET / 2 + margin);
+}
+
+/** Phnom Penh is on the straight eastbound stretch, before the road's first turn. */
+export function cityBlocks(box: Box) {
+  const random = seeded(550);
+  const pick = (colors: readonly number[]) => colors[Math.floor(random() * colors.length)]!;
+  const cityWidth = CITY_END - CITY_START;
+  const cityCenter = CITY_START + cityWidth / 2;
+  // Build behind the far pavement. The foreground stays low so the car remains visible.
+  box(cityCenter, -0.016, -35, cityWidth, 0.012, 59, PAVING);
+  box(cityCenter, -0.016, 10, cityWidth, 0.012, 11, 0xc3bdb0);
+  for (const z of [-23, -44]) box(cityCenter, -0.003, z, cityWidth, 0.008, SIDE_STREET, ASPHALT);
+  for (const x of CROSS_STREETS) {
+    box(x, -0.002, -(64 + CURB) / 2, SIDE_STREET, 0.008, 64 - CURB, ASPHALT);
+    for (let i = -3; i <= 3; i++) {
+      box(x + i * 0.85, 0.007, -5.3, 0.42, 0.006, 1.55, WHITE);
+      box(x + i * 0.85, 0.007, -19.6, 0.42, 0.006, 1.3, WHITE);
+    }
+    // Road markings tie the side street to the route.
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 8; i++) {
+        box(x + side * 5.5, 0.026, -3.15 + i * 0.9, 1.7, 0.004, 0.32, WHITE);
+      }
+    }
+  }
+
+  const limits = [CITY_START - SIDE_STREET / 2, ...CROSS_STREETS, CITY_END + SIDE_STREET / 2];
+  for (let i = 1; i < limits.length; i++) {
+    const left = limits[i - 1]! + SIDE_STREET / 2 + PAVEMENT;
+    const right = limits[i]! - SIDE_STREET / 2 - PAVEMENT;
+    const width = right - left;
+    const center = (right + left) / 2;
+    box(center, -0.01, -12.6, width + 2, 0.07, 13.1, 0xd7d0c2);
+
+    // Narrow adjoining shophouses, with shop fronts, awnings and upper balconies.
+    const shops = Math.round(width / 4.4);
+    const bay = width / shops;
+    for (let j = 0; j < shops; j++) {
+      const x = left + bay * (j + 0.5);
+      const height = 5.2 + Math.floor(random() * 3) * 2.05;
+      const front = -7.8;
+      const wall = pick(PLASTER);
+      box(x, 0.06, front - 4, bay - 0.08, height, 8, wall);
+      box(x, height + 0.06, front - 4, bay, 0.24, 8.25, 0x93989b);
+      const shopGlass = pick(GLASS);
+      box(x - bay * 0.11, 0.28, front + 0.04, bay * 0.55, 1.7, 0.15, shopGlass);
+      box(x + bay * 0.3, 0.16, front + 0.06, bay * 0.21, 1.82, 0.15, 0x42575a);
+      box(x - bay * 0.11, 0.36, front + 0.13, 0.075, 1.62, 0.055, wall);
+      const awning = pick(AWNING);
+      if (j % 4 !== 2) {
+        box(x, 2.13, front + 0.6, bay - 0.15, 0.16, 1.45, awning);
+        box(x, 2.02, front + 1.29, bay - 0.15, 0.14, 0.07, awning);
+        if (j % 4 === 0) {
+          for (const stripe of [-1, 0, 1])
+            box(x + stripe * bay * 0.28, 2.29, front + 0.6, bay * 0.12, 0.012, 1.43, 0xe6dbbd);
+        }
+      }
+      for (let y = 3; y < height - 1; y += 2.05) {
+        const glass = pick(GLASS);
+        for (const side of [-1, 1]) box(x + side * bay * 0.2, y, front + 0.04, bay * 0.31, 1.11, 0.1, glass);
+        if (j % 3 !== 1) {
+          box(x, y - 0.11, front + 0.38, bay - 0.7, 0.14, 0.82, wall);
+          box(x, y + 0.3, front + 0.75, bay - 0.7, 0.085, 0.09, 0x758180);
+          for (const side of [-1, 1]) box(x + side * (bay / 2 - 0.42), y, front + 0.75, 0.075, 0.32, 0.09, 0x758180);
+        }
+      }
+      if (j % 3 === 0) box(x + bay * 0.15, height + 0.3, front - 5, 1.65, 0.82, 1.75, 0x9b9b93);
+    }
+
+    // Mid-rise concrete blocks and a staggered skyline behind them.
+    for (const side of [-1, 1]) {
+      const x = center + side * width * 0.25;
+      office(box, x, -33 - random() * 3, width * 0.4, 9.5 + random() * 6, 11, pick(PLASTER), pick(GLASS));
+      const tall = 18 + random() * 13;
+      const z = -53 - random() * 5;
+      const towerWidth = width * (0.25 + random() * 0.12);
+      office(box, x, z, towerWidth, tall, 10, pick(PLASTER), pick(GLASS));
+      if (side < 0) {
+        box(x, tall, z - 0.8, towerWidth * 0.67, 2.35, 7.5, 0x9ea9ab);
+        box(x + 0.8, tall + 2.35, z - 1.4, 0.16, 2.6, 0.16, 0x667780);
+      } else {
+        box(x, tall + 0.15, z, towerWidth + 0.35, 0.3, 10.3, 0x919b9d);
+      }
+    }
+  }
+}
+
+function office(box: Box, x: number, z: number, w: number, h: number, d: number, wall: number, glass: number) {
+  box(x, 0, z, w, h, d, wall);
+  for (let y = 2.6; y < h - 1; y += 2.2) {
+    box(x, y, z + d / 2 + 0.04, w - 0.8, 1.3, 0.12, glass);
+    box(x + w / 2 + 0.04, y, z, 0.12, 1.3, d - 0.8, glass);
+  }
+  for (const side of [-1, 1]) box(x + side * w / 6, 0, z + d / 2 + 0.09, 0.24, h, 0.18, wall);
+  box(x, 0, z + d / 2, w * 0.7, 0.22, 2.2, 0xaaa69f);
+}
