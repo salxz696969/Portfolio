@@ -159,10 +159,25 @@
 }
 
 .customDot {
-  background:
-    radial-gradient(circle, var(--surface) 32%, transparent 35%),
-    conic-gradient(#db2777 60deg, #ea580c 60deg 120deg, #ca8a04 120deg 180deg,
-      #047857 180deg 240deg, #0a74d1 240deg 300deg, #4f46e5 300deg);
+  background-color: var(--surface);
+  background-image: conic-gradient(
+    #f43f5e,
+    #f97316,
+    #facc15,
+    #22c55e,
+    #38bdf8,
+    #6366f1,
+    #d946ef,
+    #f43f5e
+  );
+}
+
+.customDot::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  background-color: inherit;
 }
 
 .name {

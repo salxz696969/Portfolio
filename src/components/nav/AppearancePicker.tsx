@@ -112,8 +112,8 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
               onClick={() => setCustomAccent(customColor ?? ACCENT_SWATCH[DEFAULT_ACCENT])}
             >
               <span
-                className={`${styles.chip} ${styles.dot}${customColor ? "" : ` ${styles.customDot}`}`}
-                style={{ background: customColor }}
+                className={`${styles.chip} ${styles.dot} ${styles.customDot}`}
+                style={{ backgroundColor: customColor }}
               />
               <span className={styles.name}>{copy.accents.custom}</span>
             </button>
