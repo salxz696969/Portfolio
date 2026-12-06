@@ -225,6 +225,8 @@ export const en: Dictionary = {
   experience: {
     title: "Experience",
     current: "now",
+    arriving: "Arriving",
+    stopOf: "Stop {n} of {total}",
     entries: {
       cadt: {
         org: "Cambodia Academy of Digital Technology",

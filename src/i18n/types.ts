@@ -134,6 +134,10 @@ export interface Dictionary {
   experience: {
     title: string;
     current: string;
+    /** The sat-nav banner's heading over each stop on the map. */
+    arriving: string;
+    /** "Stop {n} of {total}", counting the experience stops. */
+    stopOf: string;
     entries: Record<ExperienceId, ExperienceCopy>;
   };
   contact: {

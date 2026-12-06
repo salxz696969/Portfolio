@@ -6,6 +6,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { Car } from "./Car";
 import type { FaceStyle } from "./FaceScreen";
 import { AFTERNOON, EVENING, MORNING, NIGHT, daylightAt, type Daylight, type DaylightKey } from "./daylight";
+import { CHAPTER_EVENT, type ChapterDetail } from "./chapter";
 import { distanceAt, planDrive, type DrivePlan } from "./drivePath";
 import { CORNER_RADIUS, ROUTE, ROUTE_START } from "./townLayout";
 import { TownMap } from "./TownMap";
@@ -302,7 +303,6 @@ export class Tour {
     about: { x: 0, y: 0, height: 1 },
     contact: { x: 0, y: 0, height: 1 },
   };
-  private cardSizes: { width: number; height: number }[] = [];
   private navHeight = 76;
 
   // Smoothed state carried between frames.
@@ -368,6 +368,8 @@ export class Tour {
   private waveNow = 0;
   /** Whether the map is on screen (html[data-drive]). */
   private driving = false;
+  /** The last part announced to the nav (`CHAPTER_EVENT`). */
+  private chapter = "";
   /** Whether the robot was in its seat last frame, to bounce the car as it lands or leaves. */
   private wasSeated: boolean | null = null;
   private bubbleMessage = "";
@@ -737,10 +739,6 @@ export class Tour {
       about: box(this.dom.anchors.about),
       contact: box(this.dom.anchors.contact),
     };
-    this.cardSizes = this.dom.cards.map((card) => ({
-      width: card.offsetWidth,
-      height: card.offsetHeight,
-    }));
     this.navHeight = this.dom.nav.offsetHeight;
     this.viewDistance = VIEW_DISTANCE * clamp(1.1 / this.stage.aspect, 1, 1.7);
   };
@@ -886,8 +884,17 @@ export class Tour {
   }
 
   /** The tech-stack hologram panels glide right to left with the scroll, without stopping. */
+  /** Tells the nav which part of a pinned section is showing, when it changes. */
+  private announce(section: ChapterDetail["section"], index: number) {
+    const key = `${section}:${index}`;
+    if (key === this.chapter) return;
+    this.chapter = key;
+    window.dispatchEvent(new CustomEvent<ChapterDetail>(CHAPTER_EVENT, { detail: { section, index } }));
+  }
+
   private updateDeck(dt: number, time: number) {
     const target = deckPosition(this.stackTrigger.progress, this.deck.count);
+    if (this.stackTrigger.isActive) this.announce("stack", clamp(Math.round(target), 0, this.deck.count - 1));
     const previous = this.deckPos;
     this.deckPos = damp(this.deckPos, target, 6, dt);
     this.deckSpeed = damp(this.deckSpeed, dt > 0 ? (this.deckPos - previous) / dt : 0, 8, dt);
@@ -1449,9 +1456,15 @@ export class Tour {
     const { width, height } = this.stage;
     const mobile = width < 760;
     const sectionTop = this.dom.experience.getBoundingClientRect().top;
+    if (this.driveTrigger.isActive) {
+      let reached = -1;
+      this.dom.cards.forEach((_, i) => {
+        if (this.carS > this.map.signDistance(i) - CARD_BEFORE) reached = i;
+      });
+      this.announce("experience", reached);
+    }
 
     this.dom.cards.forEach((card, i) => {
-      const size = this.cardSizes[i] ?? { width: 440, height: 480 };
       // rel < 0: the sign is ahead of the car (in road distance).
       const rel = this.carS - this.map.signDistance(i);
       const wanted = presence > 0.6 && rel > -CARD_BEFORE && rel < CARD_AFTER;
@@ -1473,26 +1486,11 @@ export class Tour {
       card.toggleAttribute("data-live", wanted && pop > 0.6);
       if (opacity <= 0.01) return;
 
-      let x: number;
-      let y: number;
-      let scale = 1;
-      if (mobile) {
-        x = width / 2;
-        y = this.navHeight + 90 + size.height;
-      } else {
-        // Over its own landmark, standing on the far kerb: the road and
-        // the car below it stay clear.
-        this.map.signBase(i, this.v2);
-        this.stage.worldToScreen(this.v2, this.point);
-        const margin = Math.max(24, width * 0.04);
-        const bottom = Math.min(this.point.y - 10, height - 32);
-        scale = clamp(Math.min((bottom - this.navHeight - 12) / size.height, (width * 0.42) / size.width, 1), 0.45, 1);
-        const halfW = (size.width * scale) / 2;
-        // Clear of the section rail down the left edge (shown above 900px).
-        const left = width > 900 ? Math.max(margin, 96) : margin;
-        x = clamp(this.point.x, left + halfW, width - margin - halfW);
-        y = bottom;
-      }
+      // A sat-nav banner docked at the bottom centre, below the car, so the
+      // road ahead and the landmark stay in view. Its width is set in CSS.
+      const x = width / 2;
+      const y = height - (mobile ? 14 : 24);
+      const scale = 1;
       card.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + rise - sectionTop).toFixed(1)}px, 0) translate(-50%, -100%) scale(${(scale * grow).toFixed(3)})`;
     });
   }

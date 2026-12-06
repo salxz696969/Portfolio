@@ -237,26 +237,149 @@
   pointer-events: auto;
 }
 
-/* A little stem pointing down at the sign, in the panel's colour. */
-:global(html[data-tour="on"]) .card::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -7px;
-  width: 16px;
-  height: 16px;
-  border-radius: 3px;
-  background: inherit;
-  transform: translateX(-50%) rotate(45deg);
+/* The banner's parts, only on the map. */
+.arriving,
+.route {
+  display: none;
 }
 
-/* Over the bright map the title sits on a frosted backing, without its rule. */
-:global(html[data-drive]) .head h2 {
-  width: fit-content;
-  padding: 8px 16px;
+/* On the map each card is a sat-nav arrival banner, docked at the bottom
+   centre (the scene places it): the photo on the left, then "Arriving",
+   the place and its details, and the stop's place along the route. */
+:global(html[data-tour="on"]) .card {
+  width: min(760px, 100vw - 32px);
+  border-radius: 18px;
+  background: rgb(7 20 38 / 0.92);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.45);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+:global(html[data-tour="on"]) .card article {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px;
+}
+
+:global(html[data-tour="on"]) .photo {
+  aspect-ratio: 4 / 3;
+  align-self: start;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  backdrop-filter: blur(10px);
+}
+
+:global(html[data-tour="on"]) .body {
+  padding: 2px 4px 0 0;
+}
+
+:global(html[data-tour="on"]) .arriving {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 2px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:global(html[data-tour="on"]) .arriving span + span {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+:global(html[data-tour="on"]) .org {
+  margin-top: 4px;
+}
+
+:global(html[data-tour="on"]) .summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 4px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+:global(html[data-tour="on"]) .roles {
+  margin-top: 10px;
+  gap: 6px;
+}
+
+:global(html[data-tour="on"]) .roles li {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+/* The route: one dot per stop, lit up to this one, joined by a line. */
+:global(html[data-tour="on"]) .route {
+  display: flex;
+  align-items: center;
+  margin: 12px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-tour="on"]) .route li {
+  position: relative;
+  flex: 1;
+  height: 3px;
+  background: rgb(255 255 255 / 0.14);
+}
+
+:global(html[data-tour="on"]) .route li::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2a3a52;
+  transform: translate(50%, -50%);
+}
+
+:global(html[data-tour="on"]) .route li[data-passed],
+:global(html[data-tour="on"]) .route li[data-passed]::after {
+  background: var(--accent);
+}
+
+:global(html[data-tour="on"]) .route li:last-child {
+  margin-right: 5px;
+}
+
+@media (max-width: 640px) {
+  :global(html[data-tour="on"]) .card article {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px;
+  }
+
+  :global(html[data-tour="on"]) .summary {
+    -webkit-line-clamp: 3;
+  }
+
+  :global(html[data-tour="on"]) .roles {
+    display: none;
+  }
+}
+
+/* Over the bright map the title has no box: white, lifted by a soft shadow. */
+:global(html[data-drive]) .head h2 {
+  color: #fff;
+  text-shadow:
+    0 0 2px rgb(3 10 23 / 0.8),
+    0 1px 3px rgb(3 10 23 / 0.7),
+    0 2px 16px rgb(3 10 23 / 0.5);
+}
+
+:global(html[data-drive]) .head h2 > span {
+  color: #fff;
+  opacity: 0.85;
 }
 
 :global(html[data-drive]) .head h2::after {

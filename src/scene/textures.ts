@@ -70,12 +70,11 @@ export function facadeTextures(
   return { map, glow };
 }
 
-/** The route's dashed centre line: one dash per 4 units of road. */
+/** The road's dashed centre line, white paint: one dash per 4 units of road. */
 export function routeTexture() {
-  const { accent } = scenePalette();
   const texture = canvasTexture(16, 64, (c) => {
     c.clearRect(0, 0, 16, 64);
-    c.fillStyle = accent;
+    c.fillStyle = "#ffffff";
     c.fillRect(0, 8, 16, 40);
   });
   texture.wrapT = RepeatWrapping;

@@ -217,6 +217,8 @@ export const km: Dictionary = {
   experience: {
     title: "បទពិសោធន៍",
     current: "បច្ចុប្បន្ន",
+    arriving: "កំពុងមកដល់",
+    stopOf: "ចំណុចទី {n} នៃ {total}",
     entries: {
       cadt: {
         org: "បណ្ឌិត្យសភាបច្ចេកវិទ្យាឌីជីថលកម្ពុជា (CADT)",

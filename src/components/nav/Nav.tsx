@@ -6,6 +6,10 @@ import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
 import type { Locale } from "@/i18n/config";
 import { profile } from "@/content/profile";
+import { experience } from "@/content/experience";
+import { projects } from "@/content/projects";
+import { stack } from "@/content/stack";
+import { CHAPTER_EVENT, type ChapterDetail } from "@/scene/chapter";
 import { Code, EnvelopeSimple, FileText, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
 import styles from "./Nav.module.css";
@@ -27,14 +31,17 @@ const SECTIONS: readonly { id: "home" | "about" | "stack" | "projects" | "experi
 
 /**
  * The top bar (name and the terminal version on the left; language and CV on
- * the right) and the
- * section links, which run down the left edge.
+ * the right) and the section links, which run down the left edge. The name
+ * is a path that follows the page: `~/sao-visal/<section>/<part>`, the part
+ * being the stack group, project folder or experience stop in view.
  */
 export function Nav({ dict }: { dict: Dictionary }) {
   const { locale, setLocale } = useLocale();
   const openOverlay = useOpenOverlay();
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<string | null>(null);
+  /** The part of each section in view, by section id. */
+  const [parts, setParts] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -53,9 +60,32 @@ export function Nav({ dict }: { dict: Dictionary }) {
       if (section) observer.observe(section);
     }
 
+    // Projects scroll past normally: the one crossing the middle is the part.
+    const items = [...document.querySelectorAll("[data-tour-project]")];
+    const projectObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const project = projects[items.indexOf(entry.target)];
+          if (entry.isIntersecting && project) setParts((p) => ({ ...p, projects: project.folder }));
+        }
+      },
+      { rootMargin: "-50% 0px -50% 0px" },
+    );
+    for (const item of items) projectObserver.observe(item);
+
+    // The pinned sections' parts come from the scene.
+    const onChapter = (event: Event) => {
+      const { section, index } = (event as CustomEvent<ChapterDetail>).detail;
+      const part = section === "stack" ? stack[index]?.id : experience[index]?.id;
+      setParts((p) => ({ ...p, [section]: part ?? "" }));
+    };
+    window.addEventListener(CHAPTER_EVENT, onChapter);
+
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener(CHAPTER_EVENT, onChapter);
       observer.disconnect();
+      projectObserver.disconnect();
     };
   }, []);
 
@@ -88,6 +118,12 @@ export function Nav({ dict }: { dict: Dictionary }) {
           <a className={styles.brand} href="#home" aria-label={dict.person.name}>
             <span className={styles.prompt}>~/</span>
             {dict.nav.brand}
+            {active && active !== "home" && (
+              <span className={styles.crumb}>
+                /<b>{active}</b>
+                {parts[active] && <span className={styles.part}>/{parts[active]}</span>}
+              </span>
+            )}
             <span className={styles.cursor}>_</span>
           </a>
           {/* The terminal version of the portfolio, in a new tab. */}

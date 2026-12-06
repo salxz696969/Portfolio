@@ -154,7 +154,8 @@ export class TownMap {
     const road = new Mesh(ribbon(path, STREET, 0.01, 1), kit.solid(0x50555e));
     const line = new Mesh(
       ribbon(path, LINE_WIDTH, 0.02, DASH_LENGTH),
-      kit.track(new MeshBasicMaterial({ map: routeTexture(), alphaTest: 0.5, toneMapped: false })),
+      // Paint, lit like the road (it dims at night).
+      kit.track(new MeshLambertMaterial({ map: routeTexture(), alphaTest: 0.5, color: 0xf4f3ee })),
     );
     this.group.add(grass, pavement, road, line);
   }
@@ -419,12 +420,6 @@ export class TownMap {
   signAnchor(index: number, out: Vector3) {
     const landmark = this.landmarks[index + 1];
     return landmark ? landmark.anchor.getWorldPosition(out) : out.set(0, -1e4, 0);
-  }
-
-  /** World position of the kerb in front of experience stop `index`'s landmark (the far pavement's back edge). */
-  signBase(index: number, out: Vector3) {
-    const landmark = this.landmarks[index + 1];
-    return landmark ? landmark.group.getWorldPosition(out) : out.set(0, -1e4, 0);
   }
 
   dispose() {

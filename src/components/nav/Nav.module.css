@@ -306,25 +306,72 @@
 }
 
 /* On the experience map (the tour sets html[data-drive]) the bright scene
-   runs under the rail: a frosted backing keeps its icons readable. */
-.rail ol {
-  border-radius: 14px;
-  transition:
-    background-color 0.3s ease,
-    backdrop-filter 0.3s ease;
+   runs under the rail: no box, but white icons, ticks and names lifted by a
+   dark halo, and the current section's icon on a solid blue chip, which reads
+   on grass, road and buildings alike (the pale accent blends into daylight). */
+:global(html[data-drive]) .rail a {
+  color: #fff;
+  filter: drop-shadow(0 0 1px rgb(3 10 23 / 0.9)) drop-shadow(0 1px 2px rgb(3 10 23 / 0.75)) drop-shadow(0 0 10px rgb(3 10 23 / 0.45));
 }
 
-:global(html[data-drive]) .rail ol {
-  margin-left: -10px;
-  padding: 6px 10px;
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  backdrop-filter: blur(10px);
+/* A touch bolder than the outline weight, so the thin strokes hold up. */
+:global(html[data-drive]) .rail a svg,
+:global(html[data-drive]) .rail .tick {
+  stroke: currentColor;
+  stroke-width: 6px;
 }
 
-:global(html[data-drive]) .rail a:not([aria-current]):not(:hover) {
-  color: var(--muted);
+:global(html[data-drive]) .rail .tick {
+  stroke: none;
+  height: 2px;
+  background: currentColor;
+}
+
+:global(html[data-drive]) .rail a:hover,
+:global(html[data-drive]) .rail a:focus-visible {
+  color: #fff;
+}
+
+/* The current one stays white too (a blue line or name sinks into the map);
+   its icon's blue chip and its longer tick mark it. */
+:global(html[data-drive]) .rail a[aria-current] {
+  color: #fff;
+}
+
+:global(html[data-drive]) .rail .label {
+  font-weight: 600;
+}
+
+:global(html[data-drive]) .rail a[aria-current] svg {
+  box-sizing: content-box;
+  padding: 6px;
+  margin: -6px;
+  border-radius: 9px;
+  background: var(--button);
+  color: #fff;
 }
 
 :global(html[data-drive]) .bar::before {
   opacity: 1;
+}
+
+/* The path in the wordmark: ~/sao-visal/<section>/<part>. */
+.crumb b {
+  font-weight: inherit;
+}
+
+.crumb .part {
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .crumb .part {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .crumb {
+    display: none;
+  }
 }
