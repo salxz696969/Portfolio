@@ -27,7 +27,7 @@ export const MODEL_SCALE = 7;
 /** KayKit's city pieces: one 2-unit tile is a building's 8-unit plot. */
 export const KAYKIT_SCALE = 4;
 /** People (about 3.75 tall in their pack) come out 2 tall: a little big, so they read from the camera. */
-const PERSON_SCALE = 0.54;
+export const PERSON_SCALE = 0.54;
 
 /**
  * Low-poly pieces for the experience map, and the landmark at each stop.

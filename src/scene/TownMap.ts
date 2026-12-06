@@ -14,7 +14,7 @@ import {
   Vector3,
 } from "three";
 import { disposeTree } from "./dispose";
-import { KAYKIT_SCALE, Kit, MODEL_SCALE, SHAPES, buildLandmark, placeSign, type Landmark } from "./landmarks";
+import { KAYKIT_SCALE, Kit, MODEL_SCALE, PERSON_SCALE, SHAPES, buildLandmark, placeSign, type Landmark } from "./landmarks";
 import type { TownModels } from "./townModels";
 import { CITY_START, MAP_STOPS, PAVEMENT, STREET, zoneAt } from "./townLayout";
 import { distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad, type RoadPath } from "./roadPath";
@@ -197,7 +197,8 @@ export class TownMap {
       const dx = x - nearest.x;
       const dz = z - nearest.z;
       const away = Math.hypot(dx, dz);
-      return dz > -0.3 * away ? Math.max(0, (away - edge) * 0.38) : Infinity;
+      // The camera looks down about 32° (a rise of 0.62 a unit), at a car in the near lane.
+      return dz > -0.3 * away ? Math.max(0, (away - 1.6) * 0.5) : Infinity;
     };
     const has = (key: string) => Boolean(models?.parts(key).length);
     const size = (key: string, scale: number) => {
@@ -214,6 +215,20 @@ export class TownMap {
     const lowBuildings = buildings.filter((key) => size(key, KAYKIT_SCALE).h < 7.5);
     const cars = models?.keys("kk-car-").filter(has) ?? [];
     const trees = ["tree-large", "tree-small"].filter(has);
+    const walkers = models?.keys("stand-").filter(has) ?? [];
+    const streetProps = ["kk-bench", "kk-bush", "kk-firehydrant", "kk-trash", "kk-bush"].filter(has);
+
+    /** Something small on the pavement or the verge, `out` from the road's middle, facing the road. */
+    const prop = (keys: string[], scale: number, px: number, pz: number, rx: number, rz: number, out: number, along: number) => {
+      if (!keys.length) return;
+      const key = kit.pick(keys);
+      const x = px + rx * out + Math.sin(point.heading) * along;
+      const z = pz + rz * out - Math.cos(point.heading) * along;
+      if (size(key, scale).h > headroom(x, z)) return;
+      if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.radius + 0.8)) return;
+      taken.push({ x, z, radius: 0.8 });
+      placeModel(key, x, z, Math.atan2(-rx, -rz) + (random() - 0.5) * 0.6, scale);
+    };
     const palms = ["palm-tall", "palm", "palm-bend"].filter(has);
 
     /** A building facing the road, `back` behind the pavement, if it fits under the sight line. */
@@ -277,18 +292,26 @@ export class TownMap {
         // The camera looks from the south.
         const near = rz > 0.5;
         const { x: px, z: pz } = point;
+        const pavement = STREET / 2 + PAVEMENT * 0.55;
+        if (zone === "city" || zone === "town") {
+          if (random() < 0.6) prop(streetProps, KAYKIT_SCALE, px, pz, rx, rz, pavement, (random() - 0.5) * 6);
+          if (random() < (zone === "city" ? 0.6 : 0.35)) prop(walkers, PERSON_SCALE, px, pz, rx, rz, pavement + (random() - 0.5) * 0.8, (random() - 0.5) * 7);
+        } else if (random() < 0.12) {
+          prop(walkers, PERSON_SCALE, px, pz, rx, rz, edge + 1 + random() * 3, (random() - 0.5) * 7);
+        }
+        if (zone !== "city" && random() < 0.5) prop(["kk-bush"].filter(has), KAYKIT_SCALE * (1 + random()), px, pz, rx, rz, edge + 1 + random() * 6, (random() - 0.5) * 8);
         if (zone === "country") {
           if (random() < 0.5) field(px, pz, rx, rz, 1 + random() * 3, (random() - 0.5) * 4);
           if (random() < (near ? 0.15 : 0.3)) farmhouse(px, pz, rx, rz, 24 + random() * 10);
           for (let k = 0; k < 2; k++) plant(palms, px, pz, rx, rz, 3 + random() * 50, (random() - 0.5) * 9);
         } else if (zone === "city") {
           // A closed row on the far side, a second taller row behind; low ones set back on the near side.
-          building(near ? lowBuildings : buildings, px, pz, rx, rz, near ? 14 : 0.6);
+          building(near ? lowBuildings : buildings, px, pz, rx, rz, near ? 9.5 : 0.6);
           if (!near) building(buildings, px, pz, rx, rz, 11);
           if (random() < 0.5) plant(trees, px, pz, rx, rz, near ? 3 : 25, (random() - 0.5) * 6);
         } else {
           const town = zone === "town";
-          if (random() < (town ? 0.55 : 0.2)) building(near ? lowBuildings : buildings, px, pz, rx, rz, near ? 14 : 1);
+          if (random() < (town ? 0.55 : 0.25)) building(near ? lowBuildings : buildings, px, pz, rx, rz, near ? 9.5 : 1);
           for (let k = 0; k < (town ? 2 : 3); k++)
             plant(random() < 0.3 ? palms : trees, px, pz, rx, rz, 3 + random() * 45, (random() - 0.5) * 9);
         }
