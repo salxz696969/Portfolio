@@ -1,84 +1,133 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
-import { hexToHsl, hslToHex, isHexColor, type Hsl } from "@/lib/accent";
+import { cssColorToHex, hexToHsv, hsvToHex, type Hsv } from "@/lib/accent";
 import { setCustomAccent } from "@/lib/theme";
 import styles from "./CustomColorPicker.module.css";
 
-const CHANNELS = [
-  { name: "hue", index: 0, max: 360 },
-  { name: "saturation", index: 1, max: 100 },
-  { name: "lightness", index: 2, max: 100 },
-] as const;
+const unit = (value: number) => Math.max(0, Math.min(value, 1));
 
 export function CustomColorPicker({
+  active,
   color,
   labels,
+  children,
 }: {
+  active: boolean;
   color: string;
   labels: Dictionary["nav"]["appearance"]["customColor"];
+  children: ReactNode;
 }) {
-  const [hsl, setHsl] = useState(() => hexToHsl(color));
-  const [hex, setHex] = useState(() => color.toUpperCase());
-  const [hue, saturation, lightness] = CHANNELS.map(({ index, max }) => Math.round(hsl[index] * max));
-  const tracks = [
-    "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)",
-    `linear-gradient(to right, hsl(${hue} 0% ${lightness}%), hsl(${hue} 100% ${lightness}%))`,
-    `linear-gradient(to right, #000, hsl(${hue} ${saturation}% 50%), #fff)`,
-  ];
+  const [[hue, saturation, brightness], setHsv] = useState(() => hexToHsv(color));
+  const [draft, setDraft] = useState<{ value: string; valid: boolean } | null>(null);
+  const context = useRef<CanvasRenderingContext2D | null>(null);
+  const errorId = useId();
+  const hueColor = `hsl(${hue * 360} 100% 50%)`;
+  const invalid = draft?.valid === false;
 
-  function updateChannel(index: 0 | 1 | 2, normalized: number) {
-    const next: Hsl = [...hsl];
-    next[index] = normalized;
-    setHsl(next);
-    const newColor = hslToHex(next);
-    setHex(newColor.toUpperCase());
-    setCustomAccent(newColor);
+  function updatePicker(next: Hsv) {
+    setHsv(next);
+    setDraft(null);
+    setCustomAccent(hsvToHex(next));
+  }
+
+  function updateText(value: string) {
+    if (!context.current) {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      context.current = canvas.getContext("2d", { willReadFrequently: true });
+    }
+    const hex = context.current && cssColorToHex(value, context.current);
+    setDraft({ value, valid: Boolean(hex) });
+    if (!hex) return;
+    const [nextHue, nextSaturation, nextBrightness] = hexToHsv(hex);
+    setHsv([nextSaturation === 0 ? hue : nextHue, nextSaturation, nextBrightness]);
+    setCustomAccent(hex);
+  }
+
+  function updatePlane(event: PointerEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const nextSaturation = unit((event.clientX - rect.left) / rect.width);
+    const nextBrightness = 1 - unit((event.clientY - rect.top) / rect.height);
+    updatePicker([hue, nextSaturation, nextBrightness]);
   }
 
   return (
-    <div className={styles.picker}>
-      <label className={styles.hexRow}>
-        <span className={styles.preview} style={{ background: color }} aria-hidden="true" />
-        <span>HEX</span>
-        <input
-          className={styles.hex}
-          type="text"
-          maxLength={7}
-          value={hex}
-          spellCheck={false}
-          autoComplete="off"
-          onChange={(event) => {
-            const draft = event.target.value;
-            const value = draft.startsWith("#") ? draft : `#${draft}`;
-            setHex(draft);
-            if (isHexColor(value)) {
-              setHsl(hexToHsl(value));
-              setCustomAccent(value.toLowerCase());
-            }
-          }}
-          onBlur={() => setHex(color.toUpperCase())}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") event.currentTarget.blur();
-          }}
-        />
-      </label>
-      {CHANNELS.map(({ name, index, max }) => (
-        <label key={name} className={styles.channel}>
-          <span>{labels[name]}</span>
-          <span className={styles.slider}>
-            <span className={styles.track} style={{ background: tracks[index] }} aria-hidden="true" />
+    <>
+      {active && (
+        <div className={styles.colorRow}>
+          <span className={styles.preview} style={{ backgroundColor: color }} aria-hidden="true" />
+          <label className={styles.field}>
+            <span>{labels.color}</span>
             <input
-              className={styles.range}
-              type="range"
-              max={max}
-              value={Math.round(hsl[index] * max)}
-              onChange={(event) => updateChannel(index, event.target.valueAsNumber / max)}
+              className={styles.colorInput}
+              type="text"
+              value={draft?.value ?? color.toUpperCase()}
+              placeholder="#52C2FF, rgb(), hsl()…"
+              spellCheck={false}
+              autoComplete="off"
+              aria-invalid={invalid || undefined}
+              aria-describedby={invalid ? errorId : undefined}
+              onChange={(event) => updateText(event.target.value)}
+              onBlur={() => setDraft(null)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !invalid) event.currentTarget.blur();
+              }}
             />
-          </span>
-        </label>
-      ))}
-    </div>
+          </label>
+          {invalid && <span id={errorId} className={styles.error}>{labels.invalid}</span>}
+        </div>
+      )}
+      {children}
+      {active && (
+        <div className={styles.controls}>
+          <div
+            className={styles.plane}
+            style={{ backgroundColor: hueColor }}
+            onPointerDown={(event) => {
+              if (!event.isPrimary || event.button !== 0) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              updatePlane(event);
+            }}
+            onPointerMove={(event) => {
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) updatePlane(event);
+            }}
+          >
+            <span
+              className={styles.marker}
+              aria-hidden="true"
+              style={{ left: `${saturation * 100}%`, top: `${(1 - brightness) * 100}%`, backgroundColor: color }}
+            />
+            <input
+              className="sr-only"
+              type="range"
+              aria-label={labels.saturation}
+              value={Math.round(saturation * 100)}
+              onChange={(event) => updatePicker([hue, event.currentTarget.valueAsNumber / 100, brightness])}
+            />
+            <input
+              className="sr-only"
+              type="range"
+              aria-label={labels.brightness}
+              value={Math.round(brightness * 100)}
+              onChange={(event) => updatePicker([hue, saturation, event.currentTarget.valueAsNumber / 100])}
+            />
+          </div>
+
+          <div className={styles.hueControl}>
+            <input
+              className={styles.hue}
+              type="range"
+              aria-label={labels.hue}
+              max={360}
+              value={Math.round(hue * 360)}
+              style={{ color: hueColor }}
+              onChange={(event) => updatePicker([event.currentTarget.valueAsNumber / 360, saturation, brightness])}
+            />
+          </div>
+        </div>
+      )}
+    </>
   );
 }

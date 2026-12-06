@@ -41,7 +41,13 @@ export const en: Dictionary = {
         emerald: "Emerald",
         custom: "Custom",
       },
-      customColor: { hue: "Hue", saturation: "Saturation", lightness: "Lightness" },
+      customColor: {
+        color: "Color",
+        hue: "Hue",
+        saturation: "Saturation",
+        brightness: "Brightness",
+        invalid: "Enter a valid CSS color.",
+      },
     },
   },
   social: {

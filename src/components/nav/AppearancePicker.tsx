@@ -92,39 +92,39 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
             ))}
           </div>
           <p className={styles.heading}>{copy.accent}</p>
-          <div className={`${styles.grid} ${styles.accents}`}>
-            {ACCENTS.map((id) => (
+          <CustomColorPicker
+            active={accent === "custom" && Boolean(customColor)}
+            color={customColor ?? ACCENT_SWATCH[DEFAULT_ACCENT]}
+            labels={copy.customColor}
+          >
+            <div className={`${styles.grid} ${styles.accents}`}>
+              {ACCENTS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={styles.choice}
+                  aria-pressed={accent === id}
+                  onClick={() => setAccent(id)}
+                >
+                  <span className={`${styles.chip} ${styles.dot}`} style={{ background: ACCENT_SWATCH[id] }} />
+                  <span className={styles.name}>{copy.accents[id]}</span>
+                </button>
+              ))}
               <button
-                key={id}
                 type="button"
                 className={styles.choice}
-                aria-pressed={accent === id}
-                onClick={() => setAccent(id)}
+                aria-pressed={accent === "custom"}
+                onClick={() => setCustomAccent(customColor ?? ACCENT_SWATCH[DEFAULT_ACCENT])}
               >
-                <span className={`${styles.chip} ${styles.dot}`} style={{ background: ACCENT_SWATCH[id] }} />
-                <span className={styles.name}>{copy.accents[id]}</span>
+                <span
+                  className={`${styles.chip} ${styles.dot} ${styles.customDot}`}
+                  style={{ backgroundColor: customColor }}
+                  data-filled={customColor ? "" : undefined}
+                />
+                <span className={styles.name}>{copy.accents.custom}</span>
               </button>
-            ))}
-            <button
-              type="button"
-              className={styles.choice}
-              aria-pressed={accent === "custom"}
-              onClick={() => setCustomAccent(customColor ?? ACCENT_SWATCH[DEFAULT_ACCENT])}
-            >
-              <span
-                className={`${styles.chip} ${styles.dot} ${styles.customDot}`}
-                style={{ backgroundColor: customColor }}
-              />
-              <span className={styles.name}>{copy.accents.custom}</span>
-            </button>
-          </div>
-          {accent === "custom" && customColor && (
-            <div className={styles.customReveal}>
-              <div>
-                <CustomColorPicker color={customColor} labels={copy.customColor} />
-              </div>
             </div>
-          )}
+          </CustomColorPicker>
         </div>
       )}
     </div>

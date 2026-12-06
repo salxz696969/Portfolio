@@ -43,24 +43,6 @@
   }
 }
 
-.customReveal {
-  display: grid;
-  grid-template-rows: 1fr;
-  animation: custom-in 200ms ease-out;
-}
-
-.customReveal > div {
-  min-height: 0;
-  overflow: hidden;
-}
-
-@keyframes custom-in {
-  from {
-    grid-template-rows: 0fr;
-    opacity: 0;
-  }
-}
-
 .heading {
   margin: 0 0 8px;
   color: var(--muted);
@@ -159,7 +141,6 @@
 }
 
 .customDot {
-  background-color: var(--surface);
   background-image: conic-gradient(
     #f43f5e,
     #f97316,
@@ -172,12 +153,22 @@
   );
 }
 
-.customDot::after {
+.customDot[data-filled]::after {
   content: "";
   position: absolute;
-  inset: 3px;
+  inset: 2px;
+  border: 2px solid var(--surface);
   border-radius: inherit;
   background-color: inherit;
+  background-clip: padding-box;
+}
+
+.choice[aria-pressed="true"] .customDot {
+  outline: none;
+}
+
+.choice[aria-pressed="true"]:has(.customDot) {
+  background: var(--fill);
 }
 
 .name {

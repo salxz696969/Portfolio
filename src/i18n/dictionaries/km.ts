@@ -41,7 +41,13 @@ export const km: Dictionary = {
         emerald: "មរកត",
         custom: "កំណត់ផ្ទាល់",
       },
-      customColor: { hue: "ពណ៌", saturation: "ភាពឆ្អែតនៃពណ៌", lightness: "ភាពភ្លឺ" },
+      customColor: {
+        color: "ពណ៌",
+        hue: "សម្បុរពណ៌",
+        saturation: "ភាពឆ្អែតនៃពណ៌",
+        brightness: "ភាពភ្លឺ",
+        invalid: "បញ្ចូលតម្លៃពណ៌ CSS ត្រឹមត្រូវ។",
+      },
     },
   },
   social: {

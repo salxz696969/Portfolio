@@ -42,7 +42,13 @@ export const ja: Dictionary = {
         emerald: "エメラルド",
         custom: "カスタム",
       },
-      customColor: { hue: "色相", saturation: "彩度", lightness: "明度" },
+      customColor: {
+        color: "色",
+        hue: "色相",
+        saturation: "彩度",
+        brightness: "明るさ",
+        invalid: "有効なCSSの色を入力してください。",
+      },
     },
   },
   social: {

@@ -9,6 +9,7 @@
  */
 
 export type Hsl = [h: number, s: number, l: number];
+export type Hsv = [h: number, s: number, v: number];
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = Number.parseInt(hex.replace("#", ""), 16);
@@ -40,6 +41,46 @@ const toTriplet = (rgb: [number, number, number]) => rgb.join(" ");
 
 export const hexToHsl = (hex: string) => rgbToHsl(hexToRgb(hex));
 export const hslToHex = (hsl: Hsl) => toHex(hslToRgb(hsl));
+
+export function hexToHsv(hex: string): Hsv {
+  const [h, s, l] = hexToHsl(hex);
+  const v = l + s * Math.min(l, 1 - l);
+  return [h, v === 0 ? 0 : 2 * (1 - l / v), v];
+}
+
+export function hsvToHex([h, s, v]: Hsv): string {
+  const l = v * (1 - s / 2);
+  const hslSaturation = l === 0 || l === 1 ? 0 : (v - l) / Math.min(l, 1 - l);
+  return hslToHex([h, hslSaturation, l]);
+}
+
+/** Resolves a CSS color to the opaque sRGB hex the site theme uses. */
+export function cssColorToHex(input: string, context: CanvasRenderingContext2D): string | undefined {
+  const value = input.trim();
+  const color = /^(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(value) ? `#${value}` : value;
+
+  // Invalid canvas colors leave the previous fill in place. Check against two
+  // different fills so a valid black input still passes.
+  context.fillStyle = "#000000";
+  context.fillStyle = color;
+  if (context.fillStyle === "#000000") {
+    context.fillStyle = "#ffffff";
+    context.fillStyle = color;
+    if (context.fillStyle === "#ffffff") return;
+  }
+
+  const parsed = String(context.fillStyle);
+  if (parsed.startsWith("rgba(")) {
+    context.fillStyle = `rgb(${parsed.slice(5).split(",").slice(0, 3).join(",")})`;
+  } else if (!isHexColor(parsed)) {
+    context.fillStyle = `color(from ${parsed} srgb r g b / 1)`;
+  }
+
+  context.clearRect(0, 0, 1, 1);
+  context.fillRect(0, 0, 1, 1);
+  const pixel = context.getImageData(0, 0, 1, 1).data;
+  return toHex([pixel[0]!, pixel[1]!, pixel[2]!]);
+}
 
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 

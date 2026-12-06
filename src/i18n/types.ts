@@ -70,7 +70,7 @@ export interface Dictionary {
       /** The accent group's heading and each colour's name. */
       accent: string;
       accents: Record<Accent, string>;
-      customColor: { hue: string; saturation: string; lightness: string };
+      customColor: { color: string; hue: string; saturation: string; brightness: string; invalid: string };
     };
   };
   social: Record<SocialId, string> & { listLabel: string };

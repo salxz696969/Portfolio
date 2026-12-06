@@ -1,89 +1,137 @@
-.picker {
+.controls {
   display: grid;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-sunk);
-  color: var(--muted);
-  font-size: 12px;
+  gap: 12px;
+  padding: 4px 7px 6px;
 }
 
-.hexRow {
+.colorRow {
   display: grid;
-  grid-template-columns: 24px max-content minmax(0, 1fr);
+  grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
+  margin: 8px 7px 12px;
 }
 
 .preview {
-  width: 24px;
-  height: 24px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--line);
-  border-radius: 50%;
+  border-radius: 12px;
 }
 
-.hex {
+.field {
+  position: relative;
+  min-width: 0;
+}
+
+.field > span {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  padding: 0 4px;
+  transform: translateY(-50%);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.colorInput {
   width: 100%;
-  height: 32px;
-  padding: 0 9px;
+  height: 40px;
+  padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--surface);
+  background: transparent;
   color: var(--text);
   font: 13px var(--mono);
 }
 
-.channel {
-  display: grid;
-  gap: 2px;
+.colorInput::placeholder,
+.error {
+  color: var(--muted);
 }
 
-.slider {
-  display: grid;
-  align-items: center;
-  --thumb-fill: linear-gradient(var(--button-ink), var(--button-ink)) center / 2px 7px no-repeat var(--button);
+.error {
+  grid-column: 2;
+  font-size: 11px;
+  line-height: 1.25;
 }
 
-.track,
-.range {
-  grid-area: 1 / 1;
+.plane {
+  position: relative;
+  aspect-ratio: 2.5;
+  max-height: 165px;
+  border-radius: 8px;
+  background-image: linear-gradient(to top, black, transparent), linear-gradient(to right, white, transparent);
+  cursor: crosshair;
+  touch-action: none;
 }
 
-.track {
-  height: 10px;
-  border-radius: 999px;
+.plane:focus-within,
+.hue:focus-visible,
+.colorInput:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.marker {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45);
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
-.range {
+.hueControl {
+  position: relative;
+  display: grid;
+  align-items: center;
+}
+
+.hueControl::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  pointer-events: none;
+}
+
+.hue {
+  position: relative;
   appearance: none;
   width: 100%;
   height: 24px;
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: 999px;
   background: transparent;
   cursor: pointer;
 }
 
-.range::-webkit-slider-thumb {
+.hue::-webkit-slider-thumb {
   appearance: none;
   box-sizing: border-box;
-  width: 16px;
-  height: 20px;
-  border: 1px solid var(--surface);
-  border-radius: 6px;
-  background: var(--thumb-fill);
-  box-shadow: var(--shadow-soft);
+  width: 18px;
+  height: 18px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45);
 }
 
-.range::-moz-range-thumb {
+.hue::-moz-range-thumb {
   box-sizing: border-box;
-  width: 16px;
-  height: 20px;
-  border: 1px solid var(--surface);
-  border-radius: 6px;
-  background: var(--thumb-fill);
-  box-shadow: var(--shadow-soft);
+  width: 18px;
+  height: 18px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45);
 }
