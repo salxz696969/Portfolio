@@ -140,7 +140,7 @@ export class TownMap {
   private places = { home: "", city: "" };
 
   /** Without `models` the town is built from plain shapes. */
-  constructor(path: RoadPath, monoFont: string, models?: TownModels) {
+  constructor(path: RoadPath, fonts: { sans: string; mono: string }, models?: TownModels) {
     this.kit = new Kit(models);
     const kit = this.kit;
     const point = newRoadPoint();
@@ -156,7 +156,7 @@ export class TownMap {
       sampleRoad(path, s, point);
       const rx = Math.cos(point.heading) * stop.side;
       const rz = Math.sin(point.heading) * stop.side;
-      const landmark = buildLandmark(stop.kind, kit, monoFont);
+      const landmark = buildLandmark(stop.kind, kit, fonts);
       landmark.group.position.set(point.x + rx * edge, 0.01, point.z + rz * edge);
       landmark.group.rotation.y = Math.atan2(-rx, -rz);
       this.group.add(landmark.group);
@@ -168,7 +168,7 @@ export class TownMap {
       });
     }
 
-    this.buildTown(path, taken, monoFont);
+    this.buildTown(path, taken, fonts.sans);
     this.buildLamps(path);
     this.buildMovers(path);
     this.updateWalkers = this.buildWalkers(path);
@@ -263,7 +263,7 @@ export class TownMap {
    * so on that side everything stays under its line of sight to the car:
    * the further from the road, the taller it may be.
    */
-  private buildTown(path: RoadPath, taken: Footprint[], monoFont: string) {
+  private buildTown(path: RoadPath, taken: Footprint[], signFont: string) {
     const kit = this.kit;
     const random = kit.random;
     const models = kit.models;
@@ -434,7 +434,7 @@ export class TownMap {
     sampleRoad(path, nearestDistance(path, CITY_START, 0), point);
     const sx = Math.cos(point.heading);
     const sz = Math.sin(point.heading);
-    this.citySign = placeSign(kit, this.group, monoFont, point.x - sx * (edge - 0.6), point.z - sz * (edge - 0.6), Math.atan2(sx, sz), 6.5);
+    this.citySign = placeSign(kit, this.group, "city", signFont, point.x - sx * (edge - 0.6), point.z - sz * (edge - 0.6), Math.atan2(sx, sz));
 
     for (const [key, batch] of placed) {
       for (const part of models!.parts(key)) this.group.add(batch.build(part.geometry, kit.convert(part.material)));

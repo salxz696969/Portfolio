@@ -1,5 +1,6 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import { rgba, scenePalette } from "./palette";
+import { ROAD_PLACES } from "./townLayout";
 
 function canvasTexture(
   width: number,
@@ -121,18 +122,26 @@ export function classroomBoardTexture() {
   });
 }
 
-/** A blue road sign with a place's name, white on blue like Cambodia's, `width` by 128. */
-export function placeSignTexture(name: string, monoFont: string, width = 384) {
-  return canvasTexture(width, 128, (c) => {
-    c.fillStyle = "#1d5fae";
-    c.fillRect(0, 0, width, 128);
-    c.strokeStyle = "#ffffff";
-    c.lineWidth = 6;
-    c.strokeRect(10, 10, width - 20, 108);
-    c.fillStyle = "#ffffff";
-    c.font = `600 54px ${monoFont}`;
+/** Khmer above the translated name, as on Cambodia's boundary and built-up area signs. */
+export function placeSignTexture(place: keyof typeof ROAD_PLACES, name: string, font: string) {
+  const { khmer, latin } = ROAD_PLACES[place];
+  const city = place === "city";
+  const width = 480;
+  const height = 198;
+  return canvasTexture(width, height, (c) => {
+    c.fillStyle = city ? "#f7f4ed" : "#234e85";
+    c.fillRect(0, 0, width, height);
+    c.strokeStyle = city ? "#bd3b35" : "#f6f5ef";
+    c.lineWidth = city ? 13 : 5;
+    c.beginPath();
+    c.roundRect(11, 11, width - 22, height - 22, 10);
+    c.stroke();
+    c.fillStyle = city ? "#212b33" : "#ffffff";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(name, width / 2, 66, width - 48);
+    c.font = `600 64px ${font}`;
+    c.fillText(khmer, width / 2, 72, width - 65);
+    c.font = `600 45px ${font}`;
+    c.fillText(!name || name === khmer ? latin : name.toUpperCase(), width / 2, 140, width - 66);
   });
 }

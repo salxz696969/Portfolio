@@ -78,6 +78,12 @@ export function zoneAt(x: number): Zone {
 /** Where the city begins, for its name sign. */
 export const CITY_START = ZONES[1]!.from;
 
+/** The Khmer and Latin names printed on the Cambodian roadside signs. */
+export const ROAD_PLACES = {
+  home: { khmer: "តាកែវ", latin: "TAKEO" },
+  city: { khmer: "ភ្នំពេញ", latin: "PHNOM PENH" },
+} as const;
+
 /** Small deterministic random numbers, so the town is the same on every visit. */
 export function seeded(seed: number) {
   let state = seed >>> 0;

@@ -206,7 +206,7 @@
 }
 
 .rail::before {
-  bottom: 0;
+  height: var(--rail-end, 0px);
   background: linear-gradient(
     transparent,
     rgb(var(--line) / 0.16) 4%,
@@ -215,9 +215,9 @@
   );
 }
 
-/* --rail (0..1) is set by the scene: the line lights up down to the robot. */
+/* The line lights up down to the robot and ends just past the last station. */
 .fill {
-  height: calc(var(--rail, 0) * 100%);
+  height: var(--rail-lit, 0px);
   background: linear-gradient(transparent, rgb(var(--line)) 80px);
 }
 

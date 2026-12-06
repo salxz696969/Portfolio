@@ -8,6 +8,7 @@
 //              head and their clothes recoloured, so a few poses make a crowd.
 //   actor-*    Quaternius Man and Woman Casual (CC0), rigged for animation.
 //   the rest   Kenney (CC0): trees, sugar palms, furniture, pizza.
+//              sign-post is road-sign-empty from https://kenney.nl/assets/city-kit-roads.
 //
 // Kenney's furniture is unlit in its kit; it is made lit so the time of day
 // reaches it.
@@ -56,6 +57,7 @@ const models = [
   ["pizza-box", glb("food-kit", "pizza-box")],
   ["pizza", glb("food-kit", "pizza")],
   ["soda-can", glb("food-kit", "soda-can")],
+  ["sign-post", glb("city-kit-roads", "road-sign-empty")],
 ];
 
 // People: pose file, hairstyle file, then one colour set per copy

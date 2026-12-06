@@ -1,4 +1,5 @@
-import { Be_Vietnam_Pro, DM_Mono, Kantumruy_Pro, Noto_Sans_JP } from "next/font/google";
+import { Be_Vietnam_Pro, DM_Mono, Noto_Sans_JP } from "next/font/google";
+import localFont from "next/font/local";
 
 export const sans = Be_Vietnam_Pro({
   subsets: ["latin"],
@@ -14,12 +15,14 @@ export const mono = DM_Mono({
   display: "swap",
 });
 
-// Be Vietnam Pro has no Khmer glyphs; Khmer text falls through to Kantumruy Pro.
-export const khmer = Kantumruy_Pro({
-  subsets: ["khmer"],
+// The Kantumruy Pro 1.002 master used by NexTask, encoded as WOFF2.
+export const khmer = localFont({
+  src: "./fonts/KantumruyPro.woff2",
+  weight: "100 700",
   variable: "--font-khmer",
   display: "swap",
   preload: false,
+  adjustFontFallback: false,
 });
 
 // Japanese text falls through to Noto Sans JP. Google splits it into many

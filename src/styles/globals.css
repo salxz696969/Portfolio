@@ -126,6 +126,7 @@ html[data-theme="light"] [data-light-mark] {
 
 /* Khmer needs taller lines for stacked vowels and subscripts, and no negative tracking. */
 html[data-locale="km"] {
+  --font: var(--font-khmer), var(--font-sans), var(--font-ja), Inter, system-ui, sans-serif;
   --leading: 1.95;
   --leading-tight: 1.45;
   --tracking-tight: 0;

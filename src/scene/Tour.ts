@@ -8,7 +8,7 @@ import type { FaceStyle } from "./FaceScreen";
 import { AFTERNOON, EVENING, MORNING, NIGHT, daylightAt, type Daylight, type DaylightKey } from "./daylight";
 import { CHAPTER_EVENT, type ChapterDetail } from "./chapter";
 import { distanceAt, planDrive, type DrivePlan } from "./drivePath";
-import { CORNER_RADIUS, ROUTE, ROUTE_START } from "./townLayout";
+import { CORNER_RADIUS, ROAD_PLACES, ROUTE, ROUTE_START } from "./townLayout";
 import { TownMap } from "./TownMap";
 import { TownModels } from "./townModels";
 import { cornerRoad, newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
@@ -455,7 +455,7 @@ export class Tour {
     this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "drum");
     this.cardPop = this.dom.cards.map(() => 0);
     this.path = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
-    this.map = new TownMap(this.path, fonts.mono, townModels(options.townModel));
+    this.map = new TownMap(this.path, fonts, townModels(options.townModel));
     this.map.setPlaces(options.copy.places);
     const signs = Array.from({ length: Math.min(this.map.stops, this.dom.cards.length) }, (_, i) =>
       this.map.signDistance(i),
@@ -810,7 +810,7 @@ export class Tour {
   /** Repaints canvas text once the web fonts (including Khmer glyphs) are in. */
   private redrawWhenFontsLoad() {
     const { places } = this.copy;
-    const sample = [...this.copy.stack.map((group) => group.title), places.home, places.city].join(" ");
+    const sample = [...this.copy.stack.map((group) => group.title), places.home, places.city, ROAD_PLACES.home.khmer, ROAD_PLACES.city.khmer].join(" ");
     void Promise.all([
       document.fonts.load(`700 40px ${this.fonts.sans}`, sample),
       document.fonts.load(`500 30px ${this.fonts.mono}`),
@@ -975,15 +975,19 @@ export class Tour {
     // A station lights once the line's lit part (down to robotY) reaches it;
     // --reach (how far past it the lit part runs) lets the CSS light the
     // line's green stretch round it down to the same point.
+    const railElement = this.dom.anchors.rail;
+    const rail = railElement.getBoundingClientRect();
+    const lastTick = this.dom.ticks.at(-1)?.getBoundingClientRect();
+    const endY = lastTick ? Math.min(lastTick.top + lastTick.height / 2 + 36, rail.bottom) : rail.bottom;
+    const litY = Math.min(robotY, endY);
     this.dom.ticks.forEach((tick) => {
       const rect = tick.getBoundingClientRect();
-      const reach = Math.round(robotY - (rect.top + rect.height / 2));
+      const reach = Math.round(litY - (rect.top + rect.height / 2));
       tick.toggleAttribute("data-done", reach > 0);
       tick.style.setProperty("--reach", `${clamp(reach, -400, 400)}px`);
     });
-    const rail = this.dom.anchors.rail.getBoundingClientRect();
-    const along = rail.height > 0 ? clamp((robotY - rail.top) / rail.height) : 0;
-    this.dom.anchors.rail.style.setProperty("--rail", along.toFixed(4));
+    railElement.style.setProperty("--rail-end", `${Math.max(0, endY - rail.top)}px`);
+    railElement.style.setProperty("--rail-lit", `${Math.max(0, litY - rail.top)}px`);
 
     // On narrow screens the line runs down the left edge with everything to
     // its right: the robot stays on the line, turned to the right.
