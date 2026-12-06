@@ -46,7 +46,6 @@
   --pdf-bg: color-mix(in srgb, var(--robot-accent) 12%, #232b2f);
   --bubble: rgb(0 18 48 / 0.9);
   --shadow-bubble: 0 16px 40px -18px rgb(0 0 0 / 0.8);
-  --dots: rgb(178 187 207 / 0.09);
   --scrollbar: rgb(255 255 255 / 0.13);
   /* Bash's green, for the projects' `cd` prompts and stations ("r g b"). */
   --term: 74 222 128;
@@ -127,7 +126,6 @@ html[data-theme="light"] {
   --pdf-bg: color-mix(in srgb, var(--robot-accent) 6%, #dfe4e8);
   --bubble: rgb(255 255 255 / 0.95);
   --shadow-bubble: 0 16px 40px -18px rgb(15 30 40 / 0.45);
-  --dots: rgb(15 30 40 / 0.08);
   --scrollbar: rgb(15 30 40 / 0.2);
   --term: 21 128 61;
   --mark-light: #0b1216;
@@ -496,33 +494,8 @@ body {
   font-family: var(--font);
   font-size: 17px;
   line-height: var(--leading);
-  background:
-    radial-gradient(
-      1100px 620px at 88% -8%,
-      rgb(var(--accent-rgb) / calc(0.03 + 0.08 * var(--glow))),
-      transparent 62%
-    ),
-    radial-gradient(
-      900px 520px at -12% 38%,
-      rgb(var(--accent-rgb) / calc(0.02 + 0.06 * var(--glow))),
-      transparent 60%
-    ),
-    var(--bg);
-  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
-}
-
-/* Faint blueprint dots behind everything. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: radial-gradient(var(--dots) 1px, transparent 1.2px);
-  background-size: 30px 30px;
-  mask-image: radial-gradient(ellipse at 50% 40%, #000 30%, transparent 85%);
 }
 
 ::selection {
