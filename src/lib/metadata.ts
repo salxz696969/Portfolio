@@ -16,6 +16,9 @@ export function buildMetadata(): Metadata {
     description: dict.meta.description,
     authors: [{ name: "Sao Visal", url: siteUrl }],
     alternates: { canonical: "/" },
+    ...(process.env.NODE_ENV === "development" && {
+      icons: { icon: "/dev-robot-icon.png", apple: "/dev-robot-icon.png" },
+    }),
     openGraph: {
       type: "website",
       url: "/",
