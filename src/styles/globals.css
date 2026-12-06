@@ -786,6 +786,20 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
   font-size: 0.8125rem;
 }
 
+/* On touch screens a small button still looks 32px tall but takes taps over
+   44px, iOS's minimum target, through an invisible ring round it (narrower
+   at the sides, so neighbours 6px apart don't overlap). */
+@media (pointer: coarse) {
+  .btn-small {
+    position: relative;
+  }
+  .btn-small::after {
+    content: "";
+    position: absolute;
+    inset: -6px -3px;
+  }
+}
+
 /* ── Entrance animation (CSS only, works without JS) ────── */
 
 [data-reveal] {

@@ -110,8 +110,19 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
     }
 
     let cancelled = false;
-    import("@/scene")
-      .then(async ({ createTour }) => {
+    // The hero's title is the page's largest paint and fades in (data-reveal).
+    // Building the scene holds the main thread for a long while on slow
+    // phones, which kept the title invisible until the robot was built, so
+    // the scene's code downloads at once but the build waits for the fade
+    // (at most 1.2s).
+    const heroShown = new Promise<void>((resolve) => {
+      const title = document.getElementById("hero-title");
+      if (!title || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return resolve();
+      title.addEventListener("animationend", () => resolve(), { once: true });
+      setTimeout(resolve, 1200);
+    });
+    Promise.all([import("@/scene"), heroShown])
+      .then(async ([{ createTour }]) => {
         if (cancelled) return;
         setTourLoading({ engine: true });
         const startCopy = copyRef.current;
