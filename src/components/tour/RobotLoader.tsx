@@ -6,7 +6,7 @@ import { loadingProgress, useTourLoading } from "./loading";
 import styles from "./RobotLoader.module.css";
 
 /**
- * The robot's head drawn in HTML and CSS (it shows before three.js and the
+ * The robot's head as a flat 2D drawing in HTML and CSS (it shows before three.js and the
  * model have arrived), standing where the robot will land, with the loading
  * log on its screen. Only shown with the tour on; it fades out as the 3D robot
  * flies in.
@@ -23,7 +23,7 @@ export function RobotLoader({ dict }: { dict: Dictionary }) {
       <div className={styles.bob}>
         <div className={styles.antenna} aria-hidden="true">
           <span className={styles.ball} />
-          <span className={styles.coil} />
+          <span className={styles.stem} />
         </div>
         <div className={styles.head}>
           <span className={styles.ear} data-side="left" aria-hidden="true" />

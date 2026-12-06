@@ -1,17 +1,16 @@
-/* The robot's head in HTML and CSS, where the 3D robot will land, with the
-   loading log on its screen. Shaped after the model's head: a white rounded
-   box, a dark screen set deep into it, grey side panels and a coiled antenna.
-   Only with the tour on. */
+/* The robot's head as a flat 2D drawing in HTML and CSS, where the 3D robot
+   will land, with the loading log on its screen. Shaped after the model's
+   head: a white rounded box, a dark screen with a grey rim, grey side panels
+   and an antenna. Flat fills only, no shading. Only with the tour on. */
 .robot {
-  --shell-hi: #fdfeff;
   --shell: #e8edf4;
-  --shell-lo: #c3ccd9;
+  --rim: #b7c1cf;
   --metal: #9aa6b7;
   display: none;
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(300px, 74%);
+  width: min(230px, 60%);
   container-type: inline-size;
   transform: translate(-50%, -50%);
   transition:
@@ -39,31 +38,25 @@
 }
 
 .antenna {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 7cqi;
-  height: 19cqi;
-  /* The stem: a thin grey rod down into the head. */
-  background: linear-gradient(90deg, transparent 44%, var(--metal) 44% 56%, transparent 56%);
+  height: 15cqi;
 }
 
 .ball {
-  width: 4.6cqi;
-  height: 4.6cqi;
+  flex: none;
+  width: 5cqi;
+  height: 5cqi;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff 0 25%, var(--shell) 55%, var(--shell-lo));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  background: var(--shell);
 }
 
-/* The spring at the foot of the antenna. */
-.coil {
-  margin-top: auto;
-  width: 3.2cqi;
-  height: 5.5cqi;
-  border-radius: 1px;
-  background: repeating-linear-gradient(180deg, #dfe5ee 0 1.5px, #6f7c8f 1.5px 3px);
+/* The stem down into the head. */
+.stem {
+  flex: 1;
+  width: 1.4cqi;
+  background: var(--metal);
 }
 
 .head {
@@ -71,73 +64,50 @@
   width: 100%;
   aspect-ratio: 1.36;
   border-radius: 13cqi;
-  background:
-    radial-gradient(130% 80% at 30% 0%, var(--shell-hi), transparent 60%),
-    linear-gradient(180deg, var(--shell-hi) 0%, var(--shell) 50%, var(--shell-lo) 100%);
-  box-shadow:
-    inset 0 2px 0 #fff,
-    inset 0 -1.2cqi 2.4cqi rgba(60, 78, 104, 0.4),
-    inset 1cqi 0 2cqi rgba(255, 255, 255, 0.5),
-    0 6cqi 12cqi -6cqi rgba(0, 0, 0, 0.85);
+  background: var(--shell);
 }
 
 /* Grey panels on the sides of the head. */
 .ear {
   position: absolute;
-  top: 30%;
-  width: 5cqi;
-  height: 34%;
+  top: 31%;
+  width: 4.5cqi;
+  height: 32%;
   border-radius: 1.2cqi;
-  background: linear-gradient(90deg, var(--shell-lo), var(--shell) 60%, var(--shell-lo));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  background: var(--metal);
 }
 
 .ear[data-side="left"] {
-  left: -3.4cqi;
+  left: -3.5cqi;
 }
 
 .ear[data-side="right"] {
-  right: -3.4cqi;
+  right: -3.5cqi;
 }
 
-/* The screen, set deep into the head behind a thin bezel. */
+/* The screen inside a grey rim. */
 .screen {
   position: absolute;
-  inset: 11% 8.5% 14%;
+  inset: 10% 7.5% 13%;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 0 6.5cqi;
+  padding: 0 6cqi;
   overflow: hidden;
-  border-radius: 7cqi;
-  background:
-    repeating-linear-gradient(0deg, rgb(var(--accent-rgb) / 0.04) 0 1px, transparent 1px 3px),
-    radial-gradient(110% 90% at 50% 20%, rgb(var(--accent-rgb) / 0.09), transparent 70%),
-    #030915;
-  box-shadow:
-    0 0 0 1cqi #b7c1cf,
-    0 -0.6cqi 0 1cqi rgba(60, 78, 104, 0.45),
-    inset 0 1.6cqi 3cqi rgba(0, 0, 0, 0.85);
+  border: 1.2cqi solid var(--rim);
+  border-radius: 8cqi;
+  background: #030915;
   color: var(--accent);
   font-family: var(--mono);
-  font-size: clamp(9px, 4cqi, 12.5px);
-  line-height: 1.55;
-}
-
-/* Glass: a faint sheen across the top left. */
-.screen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(150deg, rgba(255, 255, 255, 0.09), transparent 38%);
+  font-size: clamp(8.5px, 4.2cqi, 11px);
+  line-height: 1.5;
 }
 
 .neck {
   width: 22%;
   height: 4cqi;
   border-radius: 0 0 1.5cqi 1.5cqi;
-  background: linear-gradient(90deg, var(--metal), var(--shell) 45%, var(--metal));
+  background: var(--metal);
 }
 
 .title {
