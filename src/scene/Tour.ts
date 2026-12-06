@@ -124,6 +124,8 @@ const SEATED_SCALE = 0.56 * CAR_SCALE;
 const LOOK_AHEAD = 1;
 /** How far past the last landmark the drive ends. */
 const DRIVE_TAIL = 40;
+/** World units driven per viewport height of scrolling. */
+const DRIVE_UNITS_PER_SCREEN = 106;
 /** The camera looks down on the map at 32°… */
 const DRIVE_TILT = 0.56;
 /** …from a little west of south, so the road runs left to right and slightly away. */
@@ -526,8 +528,7 @@ export class Tour {
     this.driveTrigger = ScrollTrigger.create({
       trigger: this.dom.experience,
       start: "top top",
-      // One screen more than the cards, for the drive through the city.
-      end: () => `+=${vh() * (this.dom.cards.length + 2) * 0.9}`,
+      end: () => `+=${vh() * distanceAt(this.plan, 1) / DRIVE_UNITS_PER_SCREEN}`,
       pin: true,
       anticipatePin: 1,
       invalidateOnRefresh: true,

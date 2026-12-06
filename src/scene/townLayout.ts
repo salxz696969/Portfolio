@@ -28,16 +28,20 @@ export const PAVEMENT = 1.8;
 /** Radius the road's corners are rounded with. */
 export const CORNER_RADIUS = 9;
 
+/** The drive starts at x = 0 in Takeo, with 135 units of countryside before Phnom Penh. */
+export const CITY_START = 135;
+export const CITY_END = CITY_START + 155;
+
 /** The road, corner by corner: east, with a jog to the north and back between stops. */
 export const ROUTE: readonly { x: number; z: number }[] = [
   { x: -150, z: 0 },
-  { x: 215, z: 0 },
-  { x: 215, z: -30 },
-  { x: 420, z: -30 },
-  { x: 420, z: 0 },
-  { x: 510, z: 0 },
-  { x: 510, z: -30 },
-  { x: 900, z: -30 },
+  { x: CITY_END + 15, z: 0 },
+  { x: CITY_END + 15, z: -30 },
+  { x: CITY_END + 220, z: -30 },
+  { x: CITY_END + 220, z: 0 },
+  { x: CITY_END + 310, z: 0 },
+  { x: CITY_END + 310, z: -30 },
+  { x: CITY_END + 700, z: -30 },
 ];
 
 /** Road distance of the first route point: home, at (0, 0), is distance 0. */
@@ -46,11 +50,11 @@ export const ROUTE_START = -150;
 /** Home first (no card), then one stop per experience, oldest first; all on the north side. */
 export const MAP_STOPS: readonly MapStop[] = [
   { kind: "home", x: 0, z: 0, side: -1 },
-  { kind: "school", x: 265, z: -30, side: -1 },
-  { kind: "tutor", x: 335, z: -30, side: -1 },
-  { kind: "office", x: 390, z: -30, side: -1 },
-  { kind: "mentor", x: 465, z: 0, side: -1 },
-  { kind: "party", x: 560, z: -30, side: -1 },
+  { kind: "school", x: CITY_END + 65, z: -30, side: -1 },
+  { kind: "tutor", x: CITY_END + 135, z: -30, side: -1 },
+  { kind: "office", x: CITY_END + 190, z: -30, side: -1 },
+  { kind: "mentor", x: CITY_END + 265, z: 0, side: -1 },
+  { kind: "party", x: CITY_END + 360, z: -30, side: -1 },
 ];
 
 /**
@@ -63,9 +67,9 @@ export type Zone = "country" | "city" | "outskirts" | "town";
 /** Where each zone starts, going east; the first one also covers everything west of it. */
 export const ZONES: readonly { from: number; zone: Zone }[] = [
   { from: -Infinity, zone: "country" },
-  { from: 45, zone: "city" },
-  { from: 200, zone: "outskirts" },
-  { from: 305, zone: "town" },
+  { from: CITY_START, zone: "city" },
+  { from: CITY_END, zone: "outskirts" },
+  { from: CITY_END + 105, zone: "town" },
 ];
 
 /** The zone at east-west position `x`. */
@@ -74,9 +78,6 @@ export function zoneAt(x: number): Zone {
   for (const z of ZONES) if (x >= z.from) zone = z.zone;
   return zone;
 }
-
-/** Where the city begins, for its name sign. */
-export const CITY_START = ZONES[1]!.from;
 
 /** The Khmer and Latin names printed on the Cambodian roadside signs. */
 export const ROAD_PLACES = {

@@ -327,7 +327,7 @@
    padding is taken back by the margin, so the icons stay where they are. */
 :global(html[data-drive]) .rail ol {
   margin-left: -12px;
-  padding: 4px 12px;
+  padding: 10px 12px;
   background: var(--cap-bg);
   box-shadow: var(--cap-shadow);
   backdrop-filter: var(--cap-blur);

@@ -1,4 +1,4 @@
-import { CITY_START, PAVEMENT, STREET, ZONES, seeded } from "./townLayout";
+import { CITY_END, CITY_START, PAVEMENT, STREET, seeded } from "./townLayout";
 
 type Box = (x: number, y: number, z: number, width: number, height: number, depth: number, color: number) => void;
 
@@ -8,8 +8,7 @@ const WHITE = 0xf4f3ee;
 const GLASS = [0x537687, 0x6c8898, 0x45637a, 0x607981];
 const PLASTER = [0xd9c8b4, 0xe8dec8, 0xc2d0ca, 0xc1aaa1, 0xd3cec4, 0xd5c3a0];
 const AWNING = [0x476b68, 0xb75c46, 0x466783, 0xb0894b, 0xf0e2ca];
-const CROSS_STREETS = [84, 124, 166] as const;
-const CITY_END = ZONES[2]!.from;
+const CROSS_STREETS = [39, 79, 121].map((offset) => CITY_START + offset);
 const SIDE_STREET = 7;
 const CURB = STREET / 2;
 

@@ -531,7 +531,8 @@ export class TownMap {
     const radius = 0.3;
     const turnLength = Math.PI * radius;
     const cycleLength = 2 * (stretch + turnLength);
-    for (let s = 47, i = 0; s < this.distances.at(-1)! + 60; s += 18, i++) {
+    const cityDistance = nearestDistance(path, CITY_START, 0);
+    for (let s = cityDistance + 2, i = 0; s < this.distances.at(-1)! + 60; s += 18, i++) {
       sampleRoad(path, s, start);
       sampleRoad(path, s + stretch + radius, point);
       const zone = zoneAt(start.x);

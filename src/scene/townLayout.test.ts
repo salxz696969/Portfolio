@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CORNER_RADIUS, MAP_STOPS, ROUTE, ROUTE_START, STREET, zoneAt } from "./townLayout";
+import { CITY_START, CORNER_RADIUS, MAP_STOPS, ROUTE, ROUTE_START, STREET, zoneAt } from "./townLayout";
 import { cornerRoad, distanceToRoad, nearestDistance, newRoadPoint, sampleRoad } from "./roadPath";
 
 const road = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
@@ -18,6 +18,13 @@ describe("route", () => {
     const home = MAP_STOPS[0]!;
     expect(home.kind).toBe("home");
     expect(nearestDistance(road, home.x, home.z)).toBeCloseTo(0, 6);
+  });
+
+  it("drives through 135 units of countryside before reaching Phnom Penh", () => {
+    const cityDistance = nearestDistance(road, CITY_START, 0);
+    expect(cityDistance).toBeCloseTo(135, 6);
+    expect(zoneAt(sampleRoad(road, cityDistance - 1, newRoadPoint()).x)).toBe("country");
+    expect(zoneAt(sampleRoad(road, cityDistance + 1, newRoadPoint()).x)).toBe("city");
   });
 
   it("passes every stop in order, each on a straight", () => {
