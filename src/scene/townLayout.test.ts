@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { CORNER_RADIUS, MAP_STOPS, ROUTE, ROUTE_START, STREET } from "./townLayout";
+import { cornerRoad, distanceToRoad, nearestDistance, newRoadPoint, sampleRoad } from "./roadPath";
+
+const road = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
+
+describe("route", () => {
+  it("runs east, with only right-angle jogs", () => {
+    for (let i = 1; i < ROUTE.length; i++) {
+      const a = ROUTE[i - 1]!;
+      const b = ROUTE[i]!;
+      expect(a.x === b.x || a.z === b.z).toBe(true);
+      expect(b.x).toBeGreaterThanOrEqual(a.x);
+    }
+  });
+
+  it("starts at home, at distance 0", () => {
+    const home = MAP_STOPS[0]!;
+    expect(home.kind).toBe("home");
+    expect(nearestDistance(road, home.x, home.z)).toBeCloseTo(0, 6);
+  });
+
+  it("passes every stop in order, each on a straight", () => {
+    let previous = -Infinity;
+    const point = newRoadPoint();
+    for (const stop of MAP_STOPS) {
+      expect(distanceToRoad(road, stop.x, stop.z, 1)).toBeLessThan(0.3);
+      const s = nearestDistance(road, stop.x, stop.z);
+      expect(s).toBeGreaterThan(previous);
+      previous = s;
+      for (const ds of [-12, 12]) {
+        expect(sampleRoad(road, s + ds, point).heading).toBeCloseTo(Math.PI / 2, 6);
+      }
+    }
+  });
+
+  it("keeps the landmarks clear of the road elsewhere", () => {
+    for (const stop of MAP_STOPS) {
+      // The middle of the landmark's plot, on the north side.
+      const z = stop.z - STREET / 2 - 14;
+      expect(distanceToRoad(road, stop.x, z, 1)).toBeGreaterThan(12);
+    }
+  });
+});

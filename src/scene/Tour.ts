@@ -7,8 +7,8 @@ import { Car } from "./Car";
 import type { FaceStyle } from "./FaceScreen";
 import { AFTERNOON, EVENING, MORNING, NIGHT, daylightAt, type Daylight, type DaylightKey } from "./daylight";
 import { distanceAt, planDrive, type DrivePlan } from "./drivePath";
-import { CORNER_RADIUS, ROUTE, ROUTE_START } from "./mazeLayout";
-import { MazeMap } from "./MazeMap";
+import { CORNER_RADIUS, ROUTE, ROUTE_START } from "./townLayout";
+import { TownMap } from "./TownMap";
 import { cornerRoad, newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
 import {
   approach,
@@ -106,10 +106,10 @@ const SEATED_SCALE = 0.56 * CAR_SCALE;
 const LOOK_AHEAD = 1;
 /** How far past the last landmark the drive ends. */
 const DRIVE_TAIL = 40;
-/** The camera looks down on the map at 45°… */
-const DRIVE_TILT = Math.PI / 4;
-/** …turned 45° to its streets, from the south-west. */
-const MAP_YAW = Math.PI / 4;
+/** The camera looks down on the map at 32°… */
+const DRIVE_TILT = 0.56;
+/** …from a little west of south, so the road runs left to right and slightly away. */
+const MAP_YAW = 0.3;
 /** Camera distance from the car on a wide screen (further on narrow ones). */
 const VIEW_DISTANCE = 36;
 /** Where the car sits below the centre of the frame, as a share of half the frame height. */
@@ -218,7 +218,7 @@ export class Tour {
   private readonly stage: Stage;
   private readonly robot: TourRobot;
   private readonly deck: HoloDeck;
-  private readonly map: MazeMap;
+  private readonly map: TownMap;
   private readonly car: Car;
   /** Holds the map and the car; moved and turned so the camera keeps up with the car. */
   private readonly world = new Group();
@@ -431,7 +431,7 @@ export class Tour {
     this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "drum");
     this.cardPop = this.dom.cards.map(() => 0);
     this.path = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
-    this.map = new MazeMap(this.path, fonts.mono);
+    this.map = new TownMap(this.path, fonts.mono);
     const signs = Array.from({ length: Math.min(this.map.stops, this.dom.cards.length) }, (_, i) =>
       this.map.signDistance(i),
     );

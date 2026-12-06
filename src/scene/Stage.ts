@@ -34,6 +34,8 @@ const BASE_SKY = 1.1;
 const BASE_KEY = 2.2;
 const FOG_NEAR = 32;
 const FOG_FAR = 96;
+const DRIVE_FOG_NEAR = 60;
+const DRIVE_FOG_FAR = 170;
 
 /**
  * Renderer, camera and lights. The canvas covers the viewport, so viewport
@@ -159,6 +161,9 @@ export class Stage {
     this.key.intensity = BASE_KEY + (light.sunIntensity - BASE_KEY) * k;
     this.key.position.set(...light.sun).lerp(base.keyAt, 1 - k);
     this.fog.color.copy(base.fog).lerp(color.setHex(light.fog), k);
+    // The map is seen from further off than the page's scenes: only its far end hazes over.
+    this.fog.near = FOG_NEAR + (DRIVE_FOG_NEAR - FOG_NEAR) * k;
+    this.fog.far = FOG_FAR + (DRIVE_FOG_FAR - FOG_FAR) * k;
     this.scene.environmentIntensity = 1 + (light.environment - 1) * k;
   }
 

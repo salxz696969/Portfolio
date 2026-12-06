@@ -16,8 +16,8 @@ import {
   type Texture,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import type { LandmarkKind } from "./mazeLayout";
-import { seeded } from "./mazeLayout";
+import type { LandmarkKind } from "./townLayout";
+import { seeded } from "./townLayout";
 import { facadeTextures, radialGlow, slideTexture } from "./textures";
 
 /**
@@ -187,7 +187,7 @@ export interface Landmark {
   group: Group;
   /** Where the stop's card hangs, in the landmark's frame. */
   anchor: Object3D;
-  /** How far the landmark reaches into its block, to keep other buildings clear. */
+  /** How far the landmark reaches back from the road, to keep other buildings clear. */
   depth: number;
 }
 
