@@ -27,7 +27,7 @@
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(0, 15, 46, 0.62);
+  background: rgb(var(--glass-rgb) / 0.62);
   color: var(--text);
   font: inherit;
   font-size: 0.95rem;
@@ -142,7 +142,7 @@
 }
 
 .panel .field [aria-invalid="true"] {
-  box-shadow: 0 0 0 2px rgb(255 107 138 / 0.7);
+  box-shadow: 0 0 0 2px rgb(var(--danger-rgb) / 0.7);
 }
 
 .panel .actions {

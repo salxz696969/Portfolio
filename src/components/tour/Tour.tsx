@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
 import { DEFAULT_PALETTE, paletteById } from "@/scene/palette";
+import { currentTheme, subscribeTheme } from "@/lib/theme";
 import type { DeckDesign } from "@/scene/deckLayouts";
 import { setTourLoading, unlockScroll } from "./loading";
 import styles from "./Tour.module.css";
@@ -38,6 +39,9 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
     copyRef.current = copy;
     handleRef.current?.setCopy(copy);
   }, [copy]);
+
+  // Light or dark mode: the running scene's fog and lighting follow the page.
+  useEffect(() => subscribeTheme((theme) => handleRef.current?.setTheme(theme)), []);
 
   useEffect(() => {
     const container = stageRef.current;
@@ -98,6 +102,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
           return;
         }
         handleRef.current = handle;
+        handle.setTheme(currentTheme());
         setTourLoading({ models: 1, ready: true });
         unlockScroll();
         // The language changed while the model loaded.

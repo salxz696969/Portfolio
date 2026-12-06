@@ -26,6 +26,35 @@
   --button-ink: #fff;
   --fill: #1a2335;
   --fill-strong: #3d4a60;
+  --fill-hover: #26344e;
+  /* Surfaces: pop-ups and cards, the dark well behind photos, and glass
+     ("r g b" so each use sets its own alpha). */
+  --surface: #0a1324;
+  --surface-sunk: #06152e;
+  --glass-rgb: 0 15 46;
+  --backdrop: rgb(1 5 13 / 0.8);
+  --shadow-panel: 0 30px 90px rgb(0 0 0 / 0.6);
+  --shadow-soft: 0 6px 18px rgb(0 0 0 / 0.35);
+  --danger-rgb: 255 107 138;
+  /* The experience banner's route bar, its dots, the PDF's backdrop, the speech bubble. */
+  --track: rgb(255 255 255 / 0.14);
+  --track-dot: #2a3a52;
+  --banner: rgb(7 20 38 / 0.92);
+  --shadow-banner: 0 18px 50px rgb(0 0 0 / 0.45);
+  --pdf-bg: #2a3242;
+  --bubble: rgb(0 18 48 / 0.9);
+  --shadow-bubble: 0 16px 40px -18px rgb(0 0 0 / 0.8);
+  --dots: rgb(178 187 207 / 0.09);
+  --scrollbar: rgb(255 255 255 / 0.13);
+  /* Bash's green, for the projects' `cd` prompts and stations ("r g b"). */
+  --term: 74 222 128;
+  /* The robot's own screens keep the azure in both themes. */
+  --robot-accent: #52c2ff;
+  /* White logo marks (and their tag tint), dark in light mode. */
+  --mark-light: #ffffff;
+  /* NexTask's tooltips: the dark theme's light slate, the light theme's dark slate. */
+  --tip-bg: #94a3b8;
+  --tip-ink: #0f172a;
   --radius: 16px;
   --font: var(--font-sans), var(--font-khmer), var(--font-ja), Inter, system-ui, sans-serif;
   --mono: var(--font-mono), var(--font-khmer), var(--font-ja), ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -43,6 +72,56 @@
   --z-nav: 20;
   /* The robot's own canvas and its drag handle, over everything. */
   --z-robot: 30;
+  color-scheme: dark;
+}
+
+/* Light mode (html[data-theme="light"], set before paint by the boot script in
+   site/Document.tsx and switched by nav/ThemeToggle.tsx): the same azure on
+   cool paper white. Buttons keep their deep azure with white text; the 3D
+   scene follows through TourHandle.setTheme. */
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f8fc;
+  --bg-deep: #e9eff6;
+  --bg-raise: #ffffff;
+  --panel: rgb(255 255 255 / 0.85);
+  --line: rgb(15 35 70 / 0.12);
+  --accent-rgb: 10 111 196;
+  --accent: #0a6fc4;
+  --accent-dim: #075aa3;
+  --accent-ink: #ffffff;
+  --text: #0b1a30;
+  --muted: #46566e;
+  --muted-2: #5f6e86;
+  --danger: #c8243f;
+  --danger-rgb: 200 36 63;
+  --fill: #e6ebf2;
+  --fill-strong: #c7d0dc;
+  --fill-hover: #d9e0ea;
+  --surface: #ffffff;
+  --surface-sunk: #e9eff6;
+  --glass-rgb: 255 255 255;
+  --backdrop: rgb(15 23 42 / 0.45);
+  --shadow-panel: 0 0 0 1px rgb(15 35 70 / 0.06), 0 24px 64px rgb(15 35 70 / 0.16);
+  --shadow-soft: 0 6px 18px rgb(15 35 70 / 0.18);
+  --track: rgb(15 35 70 / 0.12);
+  --track-dot: #c7d0dc;
+  --banner: rgb(255 255 255 / 0.94);
+  --shadow-banner: 0 0 0 1px rgb(15 35 70 / 0.06), 0 18px 50px rgb(15 35 70 / 0.22);
+  --pdf-bg: #dfe5ee;
+  --bubble: rgb(255 255 255 / 0.95);
+  --shadow-bubble: 0 16px 40px -18px rgb(15 35 70 / 0.45);
+  --dots: rgb(15 35 70 / 0.08);
+  --scrollbar: rgb(15 35 70 / 0.2);
+  --term: 21 128 61;
+  --mark-light: #0b1a30;
+  --tip-bg: #1e293b;
+  --tip-ink: #ffffff;
+}
+
+/* White logo marks turn near-black on the light page. */
+html[data-theme="light"] [data-light-mark] {
+  filter: invert(1) brightness(0.3);
 }
 
 /* Khmer needs taller lines for stacked vowels and subscripts, and no negative tracking. */
@@ -80,6 +159,9 @@ html[data-drive] {
   --cap-current: #0a74d1;
   --cap-fold: #eef1f5;
   --cap-fold-blend: lighten;
+  /* Tooltips over the bright map are NexTask's light-theme ones, in both themes. */
+  --tip-bg: #1e293b;
+  --tip-ink: #ffffff;
 }
 
 *,
@@ -152,7 +234,7 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: radial-gradient(rgba(178, 187, 207, 0.09) 1px, transparent 1.2px);
+  background-image: radial-gradient(var(--dots) 1px, transparent 1.2px);
   background-size: 30px 30px;
   mask-image: radial-gradient(ellipse at 50% 40%, #000 30%, transparent 85%);
 }
@@ -165,7 +247,7 @@ body::before {
   width: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #fff2;
+  background: var(--scrollbar);
   border-radius: 8px;
 }
 ::-webkit-scrollbar-track {

@@ -25,6 +25,8 @@ export const ja: Dictionary = {
     language: "言語",
     tui: "Terminal",
     tuiHint: "ターミナル版を開く",
+    toLight: "ライトモードに切り替え",
+    toDark: "ダークモードに切り替え",
   },
   social: {
     listLabel: "SNSと連絡先",

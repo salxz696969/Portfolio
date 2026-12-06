@@ -107,6 +107,19 @@ export const PALETTES = [
 
 export type PaletteId = (typeof PALETTES)[number]["id"];
 
+/**
+ * The page behind the scene in light mode (globals.css, html[data-theme="light"]):
+ * the scene keeps its palette's accent and screens, and only its fog and the
+ * sky light's ground colour follow the page (`Stage.setBackdrop`).
+ */
+export const LIGHT_BACKDROP = { bg: "#f5f8fc", bgRaise: "#ffffff" } as const;
+
+/** The fog and ground colours for the page behind the scene. */
+export function sceneBackdrop(palette: Palette, theme: "light" | "dark") {
+  const page = theme === "light" ? LIGHT_BACKDROP : palette;
+  return { fog: page.bgRaise, ground: page.bg };
+}
+
 /** The site's colours (keep src/styles/globals.css in step with it). */
 export const DEFAULT_PALETTE: PaletteId = "azure";
 

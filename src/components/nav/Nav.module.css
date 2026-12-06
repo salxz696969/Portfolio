@@ -155,6 +155,12 @@
   opacity: 0.6;
 }
 
+/* The light/dark button: an icon alone, square like the small buttons are tall. */
+.theme {
+  width: 32px;
+  padding: 0;
+}
+
 /* Phones: the CV button keeps only its icon, with no label to match. */
 @media (max-width: 520px) {
   .cv {

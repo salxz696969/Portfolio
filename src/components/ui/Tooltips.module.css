@@ -1,4 +1,5 @@
-/* NexTask's dark Material tooltip surface. */
+/* NexTask's Material tooltip surface: --tip-bg and --tip-ink (globals.css)
+   follow the theme, and over the experience map are always the light theme's. */
 .tooltip {
   position: fixed;
   z-index: calc(var(--z-robot) + 1);
@@ -6,8 +7,8 @@
   max-width: min(360px, calc(100vw - 16px));
   padding: 4px 8px;
   border-radius: 4px;
-  background: #94a3b8;
-  color: #0f172a;
+  background: var(--tip-bg);
+  color: var(--tip-ink);
   font-family: var(--font);
   font-size: 12px;
   font-weight: 400;

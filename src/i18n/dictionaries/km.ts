@@ -24,6 +24,8 @@ export const km: Dictionary = {
     language: "ភាសា",
     tui: "Terminal",
     tuiHint: "បើកកំណែ terminal",
+    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
+    toDark: "ប្ដូរទៅរបៀបងងឹត",
   },
   social: {
     listLabel: "បណ្តាញសង្គម និងទំនាក់ទំនង",

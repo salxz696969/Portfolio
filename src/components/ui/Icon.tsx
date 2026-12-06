@@ -27,9 +27,14 @@ const SYMBOLS: Partial<Record<string, typeof EnvelopeSimple>> = {
   automation: CursorClick,
 };
 
-/** A logo's brand colour; undefined for a Phosphor symbol (CSS falls back to the accent). */
+/**
+ * A logo's brand colour; undefined for a Phosphor symbol (CSS falls back to
+ * the accent). A white mark's is --mark-light, which turns dark in light mode.
+ */
 export function logoColor(name: string): string | undefined {
-  return Object.hasOwn(SYMBOLS, name) ? undefined : getIcon(name).color;
+  if (Object.hasOwn(SYMBOLS, name)) return undefined;
+  const icon = getIcon(name);
+  return icon.lightMark ? "var(--mark-light)" : icon.color;
 }
 
 interface IconProps {
@@ -55,6 +60,8 @@ export function Icon({ name, size = 20, brand = false, inline = false, className
   }
 
   const icon = getIcon(name);
+  // A white mark in its brand colour: light mode inverts it (globals.css).
+  const lightMark = brand && icon.lightMark ? "" : undefined;
   if (brand && icon.stackAsset) {
     return (
       <svg
@@ -64,6 +71,7 @@ export function Icon({ name, size = 20, brand = false, inline = false, className
         className={className}
         aria-hidden="true"
         focusable="false"
+        data-light-mark={lightMark}
       >
         <image href={icon.stackAsset} width="24" height="24" />
       </svg>
@@ -85,6 +93,7 @@ export function Icon({ name, size = 20, brand = false, inline = false, className
       aria-hidden="true"
       focusable="false"
       className={[ink && inline && "btn-logo", className].filter(Boolean).join(" ") || undefined}
+      data-light-mark={lightMark}
     >
       {linkedInBlue && <rect x="2" y="2" width="20" height="20" fill="#ffffff" />}
       <path

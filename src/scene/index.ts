@@ -18,6 +18,8 @@ export type { DeckDesign } from "./deckLayouts";
 export interface TourHandle {
   /** Switches the robot's lines and the panels' labels, e.g. after a language change. */
   setCopy(copy: TourCopy): void;
+  /** Matches the scene's fog and lighting to the page's light or dark mode. */
+  setTheme(theme: "light" | "dark"): void;
   /** Switches how the tech-stack panels slide. */
   setDeckDesign(design: DeckDesign): void;
   destroy(): void;

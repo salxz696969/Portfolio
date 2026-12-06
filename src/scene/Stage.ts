@@ -214,6 +214,16 @@ export class Stage {
     this.camera.getWorldPosition(this.haze.position);
   }
 
+  /**
+   * Matches the page's background (light or dark mode): the fog and the
+   * horizon haze take `fog`, and the sky light's ground colour `ground`.
+   * `setDaylight`, which runs every frame, blends from these.
+   */
+  setBackdrop({ fog, ground }: { fog: string; ground: string }) {
+    this.base.fog.set(fog);
+    this.base.ground.set(ground);
+  }
+
   /** Half the visible height, in world units, at `distance` in front of the camera. */
   halfHeightAt(distance: number) {
     return distance * this.tanHalfFov;

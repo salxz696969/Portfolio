@@ -11,7 +11,6 @@
      colour, not the accent) for the stations, the stretch of line round each
      (from --glow-above above it to --glow-below below it) and the `cd` prompt beside it. */
   --line: var(--accent-rgb);
-  --term: 74 222 128;
   --station: var(--term);
   --station-core: #eafff0;
   --glow-above: 100px;

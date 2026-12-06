@@ -24,8 +24,8 @@
 .card {
   position: relative;
   border-radius: 20px;
-  background: #0a1324;
-  box-shadow: 0 30px 90px rgb(0 0 0 / 0.6);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
 }
 
 /* ── Photos: edge to edge across the top, sliding on in turn ── */
@@ -35,7 +35,7 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 20px 20px 0 0;
-  background: #06152e;
+  background: var(--surface-sunk);
 }
 
 .strip {
@@ -75,7 +75,7 @@
   font-size: 13px;
   font-weight: 500;
   line-height: 1;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  box-shadow: var(--shadow-soft);
 }
 
 /* The project galleries' dots: dark glass, so they show on light photos too. */
@@ -249,8 +249,8 @@
 :global(html[data-tour="on"]) .card {
   width: min(760px, 100vw - 32px);
   border-radius: 18px;
-  background: rgb(7 20 38 / 0.92);
-  box-shadow: 0 18px 50px rgb(0 0 0 / 0.45);
+  background: var(--banner);
+  box-shadow: var(--shadow-banner);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
@@ -328,7 +328,7 @@
   position: relative;
   flex: 1;
   height: 3px;
-  background: rgb(255 255 255 / 0.14);
+  background: var(--track);
 }
 
 :global(html[data-tour="on"]) .route li::after {
@@ -339,7 +339,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #2a3a52;
+  background: var(--track-dot);
   transform: translate(50%, -50%);
 }
 

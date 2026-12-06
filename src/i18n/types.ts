@@ -59,6 +59,9 @@ export interface Dictionary {
     tui: string;
     /** Its tooltip, and its name where only the icon shows. */
     tuiHint: string;
+    /** The light/dark button's name and tooltip, by the theme it switches to. */
+    toLight: string;
+    toDark: string;
   };
   social: Record<SocialId, string> & { listLabel: string };
   hero: {

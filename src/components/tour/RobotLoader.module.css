@@ -87,6 +87,12 @@
 
 /* The screen inside a grey rim. */
 .screen {
+  /* The robot's screen is dark in both themes, so its text keeps the dark theme's colours. */
+  --text: #e6eef9;
+  --muted: #a6b2c8;
+  --muted-2: #6f7f9d;
+  --accent: var(--robot-accent);
+  --accent-rgb: 82 194 255;
   position: absolute;
   inset: 10% 7.5% 13%;
   display: flex;
@@ -97,7 +103,7 @@
   border: 1.2cqi solid var(--rim);
   border-radius: 8cqi;
   background: #030915;
-  color: var(--accent);
+  color: var(--robot-accent);
   font-family: var(--mono);
   font-size: clamp(8.5px, 4.2cqi, 11px);
   line-height: 1.5;

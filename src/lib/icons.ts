@@ -60,6 +60,8 @@ export interface Icon {
   ink?: Ink;
   /** The path's cut-outs need fill-rule evenodd. */
   evenOdd?: boolean;
+  /** A white mark made for dark backgrounds: light mode turns it dark (globals.css `[data-light-mark]`). */
+  lightMark?: boolean;
 }
 
 /** Ink boxes of the brand icons used in buttons. */
@@ -176,6 +178,7 @@ for (const icon of brand) {
     path: icon.path,
     color: LIGHT_MARKS.has(icon.slug) ? "#ffffff" : `#${icon.hex}`,
     ink: BRAND_INK[icon.slug],
+    lightMark: LIGHT_MARKS.has(icon.slug) || undefined,
   });
 }
 for (const [key, icon] of Object.entries(custom)) table.set(key, icon);

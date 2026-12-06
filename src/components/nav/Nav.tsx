@@ -12,6 +12,7 @@ import { stack } from "@/content/stack";
 import { CHAPTER_EVENT, type ChapterDetail } from "@/scene/chapter";
 import { Code, EnvelopeSimple, FileText, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
+import { ThemeToggle } from "./ThemeToggle";
 import styles from "./Nav.module.css";
 
 /** Each language's name, written in that language. */
@@ -143,6 +144,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
           </a>
         </div>
         <div className={styles.actions}>
+          <ThemeToggle dict={dict} className={styles.theme} />
           {/* An iOS segmented control: the thumb slides under the current language. */}
           <div className={styles.segmented} role="group" aria-label={dict.nav.language} data-current={locale}>
             {LANGUAGES.map(({ id, label }) => (

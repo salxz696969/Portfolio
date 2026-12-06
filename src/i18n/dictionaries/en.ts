@@ -24,6 +24,8 @@ export const en: Dictionary = {
     language: "Language",
     tui: "Terminal",
     tuiHint: "Open the terminal version",
+    toLight: "Switch to light mode",
+    toDark: "Switch to dark mode",
   },
   social: {
     listLabel: "Social and contact links",

@@ -51,8 +51,8 @@
   padding: 10px 14px;
   border: 1px solid var(--line-strong);
   border-radius: 14px 14px 14px 4px;
-  background: rgba(0, 18, 48, 0.9);
-  box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.8);
+  background: var(--bubble);
+  box-shadow: var(--shadow-bubble);
   color: var(--text);
   font-size: 0.9rem;
   line-height: 1.45;

@@ -5,7 +5,7 @@
   aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: 14px;
-  background: #06152e;
+  background: var(--surface-sunk);
   box-shadow:
     0 0 0 1px var(--line),
     0 30px 60px -40px rgba(0, 0, 0, 0.9);

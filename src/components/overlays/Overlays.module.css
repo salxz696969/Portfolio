@@ -19,7 +19,7 @@
 }
 
 .dialog::backdrop {
-  background: rgb(1 5 13 / 0.8);
+  background: var(--backdrop);
 }
 
 .panel {
@@ -30,8 +30,8 @@
   max-height: calc(100dvh - 32px);
   overflow: hidden;
   border-radius: 20px;
-  background: #0a1324;
-  box-shadow: 0 30px 90px rgb(0 0 0 / 0.6);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
   animation: pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -70,7 +70,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #1c283e;
+  background: var(--fill);
   color: var(--muted);
   cursor: pointer;
   transition:
@@ -86,7 +86,7 @@
 }
 
 .close:hover {
-  background: #26344e;
+  background: var(--fill-hover);
   color: var(--text);
 }
 
@@ -132,7 +132,7 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  background: #2a3242;
+  background: var(--pdf-bg);
 }
 
 .pdfScroll {
@@ -178,7 +178,7 @@
   overflow: hidden;
   background: rgb(255 255 255 / 0.3);
   border-radius: 12px;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  box-shadow: var(--shadow-soft);
 }
 
 .pdfZoom :global(.btn) {
@@ -201,7 +201,7 @@
   gap: 10px;
   margin: 18px 0 0;
   padding: 18px 0 0;
-  border-top: 0.5px solid rgb(123 137 168 / 0.28);
+  border-top: 0.5px solid var(--line);
   list-style: none;
 }
 

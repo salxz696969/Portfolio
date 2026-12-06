@@ -61,7 +61,7 @@
 }
 
 .form [aria-invalid="true"] {
-  box-shadow: 0 0 0 2px rgb(255 107 138 / 0.7);
+  box-shadow: 0 0 0 2px rgb(var(--danger-rgb) / 0.7);
 }
 
 /* ── Links: gray buttons like the hero's, two to a row ── */
