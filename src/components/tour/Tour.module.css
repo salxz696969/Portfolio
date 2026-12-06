@@ -145,13 +145,15 @@
   }
 }
 
-/* Pill: a compact capsule in the button colour, white text. */
+/* Pill (the default, set by the boot script): a compact capsule in the
+   button colour, white text. */
 :global(html[data-bubble="pill"]) .bubble {
   padding: 8px 16px;
   border: 0;
   border-radius: 999px;
   background: var(--button);
-  box-shadow: 0 10px 24px -10px rgb(var(--accent-rgb) / 0.7);
+  /* A plain soft shadow, no coloured glow. */
+  box-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.3);
   color: var(--button-ink);
   font-size: 0.85rem;
   font-weight: 500;

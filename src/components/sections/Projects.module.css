@@ -97,6 +97,79 @@
   font-size: 0.95rem;
 }
 
+/* ── Project text styles (html[data-project-text], picked in
+   nav/AppearancePicker.tsx; "terminal" is the one above: mono meta line with
+   a rule, mono accent role) ── */
+
+/* Clean: no mono and no rule; quiet sans meta and role, so the name leads. */
+:global(html[data-project-text="clean"]) .label,
+:global(html[data-project-text="clean"]) .role {
+  font-family: var(--font);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+:global(html[data-project-text="clean"]) .label {
+  gap: 6px;
+}
+:global(html[data-project-text="clean"]) .rule {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--muted-2);
+}
+
+/* Tags: the year and kind as small gray tags, the role as plain text. */
+:global(html[data-project-text="tags"]) .label {
+  gap: 6px;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+}
+:global(html[data-project-text="tags"]) .label > span:not(.rule) {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--text);
+}
+:global(html[data-project-text="tags"]) .rule {
+  display: none;
+}
+:global(html[data-project-text="tags"]) .role {
+  font-family: var(--font);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* Editorial: the kind as a small tracked caps label, the year after the role. */
+:global(html[data-project-text="editorial"]) .info {
+  display: flex;
+  flex-direction: column;
+}
+:global(html[data-project-text="editorial"]) .label {
+  font-family: var(--font);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+:global(html[data-project-text="editorial"]) .label > span:first-child,
+:global(html[data-project-text="editorial"]) .rule {
+  display: none;
+}
+:global(html[data-project-text="editorial"]) .role {
+  font-family: var(--font);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+:global(html[data-project-text="editorial"]) .role::after {
+  content: " · " attr(data-year);
+}
+
 /* The stack: each tool's logo and name, in a pill tinted with the logo's
    colour (--tag, set per pill; the accent for a symbol). */
 .tags {
@@ -131,10 +204,18 @@
   color: var(--accent);
 }
 
+/* Sized to the tag's text like every icon beside text (globals.css --ico). */
 .mark svg {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: var(--ico);
+  height: var(--ico);
+}
+
+:global(html[data-icons="tiles"]) .mark svg {
+  box-sizing: content-box;
+  padding: 0.2em;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.6);
 }
 
 .links {

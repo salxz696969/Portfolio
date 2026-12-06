@@ -8,8 +8,17 @@ import {
   BUBBLES,
   currentAccent,
   currentBubble,
+  currentIconStyle,
   DEFAULT_BUBBLE,
+  DEFAULT_ICON_STYLE,
+  ICON_STYLES,
+  LAYOUT_CHOICES,
+  currentLayout,
+  setLayout,
+  type LayoutChoice,
+  type LayoutOption,
   setBubble,
+  setIconStyle,
   currentLightStyle,
   currentTheme,
   DEFAULT_ACCENT,
@@ -31,6 +40,10 @@ const STYLE_SWATCH: Record<LightStyle, [page: string, card: string]> = {
   paper: ["#f3eee5", "#fbf8f2"],
   gray: ["#e5e6e9", "#f7f7f8"],
   dusk: ["#c3cddb", "#d5dde8"],
+  sage: ["#dfe6dc", "#eef2ec"],
+  lavender: ["#e4e1ef", "#f0eef7"],
+  sky: ["#d9e8f3", "#eaf3f9"],
+  blush: ["#f0e2e1", "#f8efee"],
 };
 
 /** Each accent's button fill, for its swatch (globals.css, html[data-accent]). */
@@ -42,6 +55,39 @@ const ACCENT_SWATCH: Record<Accent, string> = {
   rose: "#e11d48",
   teal: "#0f766e",
 };
+
+/** A layout choice (lib/theme.ts LAYOUT_CHOICES) as a row of named buttons. */
+function LayoutGroup<C extends LayoutChoice>({
+  choice,
+  copy,
+}: {
+  choice: C;
+  copy: { heading: string; options: Record<LayoutOption<C>, string> };
+}) {
+  const current = useSyncExternalStore(
+    subscribeTheme,
+    () => currentLayout(choice),
+    () => LAYOUT_CHOICES[choice].options[0] as LayoutOption<C>,
+  );
+  return (
+    <>
+      <p className={styles.heading}>{copy.heading}</p>
+      <div className={styles.words}>
+        {(LAYOUT_CHOICES[choice].options as readonly LayoutOption<C>[]).map((option) => (
+          <button
+            key={option}
+            type="button"
+            className={styles.word}
+            aria-pressed={current === option}
+            onClick={() => setLayout(choice, option)}
+          >
+            {copy.options[option]}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
 
 /**
  * The colours button in the top bar: a small pop-up to pick dark mode or one
@@ -57,6 +103,7 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
   const light = useSyncExternalStore(subscribeTheme, currentLightStyle, () => DEFAULT_LIGHT_STYLE);
   const accent = useSyncExternalStore(subscribeTheme, currentAccent, () => DEFAULT_ACCENT);
   const bubble = useSyncExternalStore(subscribeTheme, currentBubble, () => DEFAULT_BUBBLE);
+  const icons = useSyncExternalStore(subscribeTheme, currentIconStyle, () => DEFAULT_ICON_STYLE);
 
   // Closes on a click outside or Escape.
   useEffect(() => {
@@ -141,6 +188,26 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
               </button>
             ))}
           </div>
+          <p className={styles.heading}>{copy.icons}</p>
+          <div className={`${styles.grid} ${styles.grid4}`}>
+            {ICON_STYLES.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={styles.choice}
+                aria-pressed={icons === id}
+                onClick={() => setIconStyle(id)}
+              >
+                <span className={`${styles.chip} ${styles.iconChip}`} data-sample={id} aria-hidden="true">
+                  <Palette />
+                  Aa
+                </span>
+                <span className={styles.name}>{copy.iconStyles[id]}</span>
+              </button>
+            ))}
+          </div>
+          <LayoutGroup choice="titles" copy={copy.layouts.titles} />
+          <LayoutGroup choice="projectText" copy={copy.layouts.projectText} />
           <p className={styles.heading}>{copy.bubble}</p>
           <div className={styles.grid}>
             {BUBBLES.map((id) => (

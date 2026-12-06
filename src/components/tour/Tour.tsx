@@ -23,8 +23,8 @@ const DECK_DESIGN: DeckDesign = "drum";
 
 /**
  * The default palette in the visitor's accent colour: the robot's colours from
- * globals.css (html[data-accent]), read once as the scene is built, so a new
- * accent reaches the 3D scene on the next page load.
+ * globals.css (html[data-accent]), read as the scene is built and again
+ * whenever the visitor picks another accent.
  */
 function scenePaletteFromPage(): Palette {
   const base = paletteById(DEFAULT_PALETTE);
@@ -35,6 +35,9 @@ function scenePaletteFromPage(): Palette {
     accent: pick("--robot-accent", base.accent),
     accentDim: pick("--robot-accent-dim", base.accentDim),
     tint: pick("--robot-tint", base.tint),
+    bg: pick("--robot-bg", base.bg),
+    bgDeep: pick("--robot-bg-deep", base.bgDeep),
+    bgRaise: pick("--robot-bg-raise", base.bgRaise),
   };
 }
 
@@ -56,8 +59,21 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
     handleRef.current?.setCopy(copy);
   }, [copy]);
 
-  // Light or dark mode: the running scene's fog and lighting follow the page.
-  useEffect(() => subscribeTheme((theme) => handleRef.current?.setTheme(theme, currentLightStyle())), []);
+  // Light or dark mode: the running scene's fog and lighting follow the page,
+  // and a new accent recolours the robot and the drum at once.
+  useEffect(() => {
+    let accent = "";
+    return subscribeTheme((theme) => {
+      const handle = handleRef.current;
+      if (!handle) return;
+      handle.setTheme(theme, currentLightStyle());
+      const colors = scenePaletteFromPage();
+      if (colors.accent !== accent) {
+        accent = colors.accent;
+        handle.setAccent(colors);
+      }
+    });
+  }, []);
 
   useEffect(() => {
     const container = stageRef.current;

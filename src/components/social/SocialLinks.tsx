@@ -53,7 +53,7 @@ export function SocialLinks({ dict, variant, only, className }: SocialLinksProps
               {panel === "contact" ? (
                 <Mail
                   size={variant === "icons" ? 20 : 17}
-                  className={variant === "buttons" ? "btn-glyph solid-mail" : "solid-mail"}
+                  className={variant === "icons" ? "solid-mail" : "btn-glyph solid-mail"}
                   aria-hidden="true"
                 />
               ) : (
@@ -61,8 +61,7 @@ export function SocialLinks({ dict, variant, only, className }: SocialLinksProps
                   name={link.icon}
                   size={variant === "icons" ? 20 : 17}
                   brand={link.id === "linkedin"}
-                  inline={variant === "buttons"}
-                  className={variant === "buttons" && link.id === "github" ? styles.githubLogo : undefined}
+                  inline={variant !== "icons"}
                 />
               )}
               {variant !== "icons" && <span>{label}</span>}

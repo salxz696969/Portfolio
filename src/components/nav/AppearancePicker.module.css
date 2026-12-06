@@ -118,6 +118,76 @@
   color: #fff;
 }
 
+/* Layout choices: named buttons that wrap. */
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.word {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.word:hover {
+  background: var(--fill-hover);
+}
+
+.word[aria-pressed="true"] {
+  background: var(--button);
+  color: var(--button-ink);
+}
+
+.grid4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* A sample of each icon style: an icon beside "Aa", at that style's --ico. */
+.iconChip {
+  display: flex;
+  gap: 3px;
+  width: 52px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--fill);
+  box-shadow: none;
+}
+
+.iconChip svg {
+  flex: none;
+  width: var(--sample-ico, 1.385em);
+  height: var(--sample-ico, 1.385em);
+  color: var(--accent);
+}
+
+.iconChip[data-sample="compact"] {
+  --sample-ico: 1.15em;
+}
+
+.iconChip[data-sample="large"] {
+  --sample-ico: 1.6em;
+}
+
+.iconChip[data-sample="tiles"] svg {
+  box-sizing: content-box;
+  width: 1.1em;
+  height: 1.1em;
+  padding: 0.2em;
+  border-radius: 0.35em;
+  background: rgb(var(--accent-rgb) / 0.16);
+}
+
 /* A tiny sample of each speech bubble style. */
 .bubbleChip {
   width: 44px;

@@ -8,7 +8,7 @@
 export type Theme = "light" | "dark";
 
 /** The light mode's page colours (globals.css, html[data-light]). */
-export const LIGHT_STYLES = ["white", "mist", "paper", "gray", "dusk"] as const;
+export const LIGHT_STYLES = ["white", "mist", "paper", "gray", "dusk", "sage", "lavender", "sky", "blush"] as const;
 export type LightStyle = (typeof LIGHT_STYLES)[number];
 
 /** Accent colours (globals.css, html[data-accent]). Azure is the default. */
@@ -21,7 +21,7 @@ export type Bubble = (typeof BUBBLES)[number];
 
 export const DEFAULT_LIGHT_STYLE: LightStyle = "white";
 export const DEFAULT_ACCENT: Accent = "azure";
-export const DEFAULT_BUBBLE: Bubble = "classic";
+export const DEFAULT_BUBBLE: Bubble = "pill";
 
 /** localStorage keys that remember the visitor's choices. */
 export const THEME_STORAGE_KEY = "theme";
@@ -29,7 +29,68 @@ export const LIGHT_STYLE_STORAGE_KEY = "light-style";
 export const ACCENT_STORAGE_KEY = "accent";
 export const BUBBLE_STORAGE_KEY = "bubble";
 
-export const isBubble = (value: unknown): value is Bubble => (BUBBLES as readonly unknown[]).includes(value);
+/**
+ * Layout choices with no colours of their own, each kept on an <html> data
+ * attribute (`attr`, as a dataset key) and in localStorage (`key`); the first
+ * option is the default. The boot script in site/Document.tsx applies them.
+ * - titles: the section headings (ui/SectionTitle.module.css);
+ * - projectText: the text beside each project (sections/Projects.module.css).
+ */
+export const LAYOUT_CHOICES = {
+  titles: { key: "titles", attr: "titles", options: ["rule", "eyebrow", "numeral", "underline", "plain"] },
+  projectText: { key: "project-text", attr: "projectText", options: ["terminal", "clean", "tags", "editorial"] },
+} as const;
+
+export type LayoutChoice = keyof typeof LAYOUT_CHOICES;
+export type LayoutOption<C extends LayoutChoice> = (typeof LAYOUT_CHOICES)[C]["options"][number];
+
+/** The option on the page now for a layout choice. */
+export function currentLayout<C extends LayoutChoice>(choice: C): LayoutOption<C> {
+  const { attr, options } = LAYOUT_CHOICES[choice];
+  const value = typeof document === "undefined" ? undefined : document.documentElement.dataset[attr];
+  return ((options as readonly string[]).includes(value ?? "") ? value : options[0]) as LayoutOption<C>;
+}
+
+/** Picks an option for a layout choice and remembers it. */
+export function setLayout<C extends LayoutChoice>(choice: C, option: LayoutOption<C>) {
+  const { key, attr } = LAYOUT_CHOICES[choice];
+  try {
+    localStorage.setItem(key, option);
+  } catch {
+    // Storage disabled: the choice just won't be remembered.
+  }
+  document.documentElement.dataset[attr] = option;
+  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: currentTheme() }));
+}
+
+/** How icons sit beside text (globals.css, html[data-icons]). */
+export const ICON_STYLES = ["balanced", "compact", "large", "tiles"] as const;
+export type IconStyle = (typeof ICON_STYLES)[number];
+export const DEFAULT_ICON_STYLE: IconStyle = "balanced";
+export const ICON_STORAGE_KEY = "icons";
+
+export const isIconStyle = (value: unknown): value is IconStyle =>
+  (ICON_STYLES as readonly unknown[]).includes(value);
+
+/** The icon style on the page now. */
+export function currentIconStyle(): IconStyle {
+  if (typeof document === "undefined") return DEFAULT_ICON_STYLE;
+  const style = document.documentElement.dataset.icons;
+  return isIconStyle(style) ? style : DEFAULT_ICON_STYLE;
+}
+
+/** Picks the icon style and remembers it. */
+export function setIconStyle(style: IconStyle) {
+  try {
+    localStorage.setItem(ICON_STORAGE_KEY, style);
+  } catch {
+    // Storage disabled: the choice just won't be remembered.
+  }
+  document.documentElement.dataset.icons = style;
+  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: currentTheme() }));
+}
+
+export const isBubble =(value: unknown): value is Bubble => (BUBBLES as readonly unknown[]).includes(value);
 
 /** The speech bubble style on the page now. */
 export function currentBubble(): Bubble {

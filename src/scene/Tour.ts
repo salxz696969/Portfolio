@@ -35,7 +35,7 @@ import { HoloDeck, type DeckGroup, type HandTablet, type SceneFonts } from "./Ho
 import { ModelRobot } from "./ModelRobot";
 import { Robot } from "./Robot";
 import { Stage, TAN_HALF_FOV, TOP_LAYER, type ScreenPoint } from "./Stage";
-import { sceneBackdrop, scenePalette, type LightBackdrop } from "./palette";
+import { sceneBackdrop, scenePalette, setSceneAccent, type LightBackdrop, type Palette } from "./palette";
 import { ROBOT_CENTER_Y, ROBOT_HEIGHT, type TourRobot } from "./TourRobot";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -567,10 +567,25 @@ export class Tour {
   }
 
   /** Matches the scene's fog and lighting to the page's light or dark mode. */
+  private theme: "light" | "dark" = "dark";
+  private lightStyle: LightBackdrop | undefined;
+
   setTheme(theme: "light" | "dark", light?: LightBackdrop) {
     if (this.destroyed) return;
+    this.theme = theme;
+    this.lightStyle = light;
     this.stage.setBackdrop(sceneBackdrop(scenePalette(), theme, light));
     this.deck.setTheme(theme);
+  }
+
+  /** Recolours the scene's accent live: the robot's face and rings, the drum and the tablets. */
+  setAccent(colors: Partial<Palette>) {
+    if (this.destroyed) return;
+    setSceneAccent(colors);
+    this.robot.setAccent?.();
+    this.deck.redraw();
+    // The dark page's hue follows the accent: so do the fog and ground.
+    this.setTheme(this.theme, this.lightStyle);
   }
 
   /** Switches how the tech-stack panels slide. */

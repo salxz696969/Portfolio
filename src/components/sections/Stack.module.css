@@ -53,6 +53,13 @@
   font-size: 0.82rem;
 }
 
+/* Sized to the text like every icon beside text (globals.css --ico). */
+.group li svg {
+  flex: none;
+  width: var(--ico);
+  height: var(--ico);
+}
+
 /* ── Tour layout: pinned full-screen stage ─────────────── */
 
 :global(html[data-tour="on"]) .stack {

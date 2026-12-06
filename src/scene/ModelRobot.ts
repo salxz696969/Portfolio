@@ -143,7 +143,7 @@ export class ModelRobot implements TourRobot {
   private readonly hoverGlow: Mesh<CircleGeometry, MeshBasicMaterial>;
   /** Neon strength of the hover field (see Palette.glow). */
   private readonly glow = scenePalette().glow;
-  private readonly accent = hexNumber(scenePalette().accent);
+  private accent = hexNumber(scenePalette().accent);
   private readonly thrusterLight = new PointLight(this.accent, 0, 3.2, 2);
   private readonly q = new Quaternion();
   private readonly v = new Vector3();
@@ -266,6 +266,9 @@ export class ModelRobot implements TourRobot {
     }
     this.hoverGlow = new Mesh(new CircleGeometry(0.44, 48), glowMaterial(1, radialGlow()));
     this.hoverGlow.rotation.x = -Math.PI / 2;
+    // The pale disc under the rings is off by the owner's choice: the rings
+    // alone are the hover field. Kept built so turning it back on is one line.
+    this.hoverGlow.visible = false;
     this.hoverField.add(this.hoverGlow);
     this.rig.add(this.hoverField);
     this.thrusterLight.position.y = bottom - 0.3;
@@ -384,6 +387,17 @@ export class ModelRobot implements TourRobot {
 
   headTop(out: Vector3) {
     return this.headMarker.getWorldPosition(out);
+  }
+
+  /** Recolours the hover rings and thruster light (the face reads the palette as it draws). */
+  setAccent() {
+    this.accent = hexNumber(scenePalette().accent);
+    for (const ring of this.rings) ring.material.color.setHex(this.accent);
+    this.thrusterLight.color.setHex(this.accent);
+    const old = this.hoverGlow.material.map;
+    this.hoverGlow.material.map = radialGlow();
+    this.hoverGlow.material.needsUpdate = true;
+    old?.dispose();
   }
 
   dispose() {

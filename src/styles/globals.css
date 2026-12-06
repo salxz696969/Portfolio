@@ -236,6 +236,92 @@ html[data-theme="light"][data-light="dusk"] {
   --scrollbar: rgb(10 25 50 / 0.25);
 }
 
+/* Tinted light styles: a soft, greyed colour instead of white, muted enough
+   that every accent still reads on it. */
+html[data-theme="light"][data-light="sage"] {
+  --bg: #dfe6dc;
+  --bg-deep: #d3dcd0;
+  --bg-raise: #ebf0e8;
+  --panel: rgb(235 240 232 / 0.88);
+  --line: rgb(30 50 30 / 0.13);
+  --text: #18221a;
+  --muted: #4b5a4d;
+  --muted-2: #637264;
+  --fill: #d2dccf;
+  --fill-strong: #b6c3b2;
+  --fill-hover: #c6d2c2;
+  --surface: #eef2ec;
+  --surface-sunk: #d7dfd4;
+  --glass-rgb: 238 242 236;
+  --track-dot: #b6c3b2;
+  --banner: rgb(238 242 236 / 0.94);
+  --pdf-bg: #d0dacd;
+  --bubble: rgb(238 242 236 / 0.95);
+  --mark-light: #18221a;
+}
+html[data-theme="light"][data-light="lavender"] {
+  --bg: #e4e1ef;
+  --bg-deep: #d9d5e7;
+  --bg-raise: #eeecf6;
+  --panel: rgb(238 236 246 / 0.88);
+  --line: rgb(40 30 70 / 0.13);
+  --text: #1c1830;
+  --muted: #514b68;
+  --muted-2: #6a6481;
+  --fill: #d8d4e6;
+  --fill-strong: #bdb7d1;
+  --fill-hover: #ccc7de;
+  --surface: #f0eef7;
+  --surface-sunk: #dcd8e9;
+  --glass-rgb: 240 238 247;
+  --track-dot: #bdb7d1;
+  --banner: rgb(240 238 247 / 0.94);
+  --pdf-bg: #d6d2e4;
+  --bubble: rgb(240 238 247 / 0.95);
+  --mark-light: #1c1830;
+}
+html[data-theme="light"][data-light="sky"] {
+  --bg: #d9e8f3;
+  --bg-deep: #cddeec;
+  --bg-raise: #e7f1f8;
+  --panel: rgb(231 241 248 / 0.88);
+  --line: rgb(15 45 75 / 0.13);
+  --text: #0d1f30;
+  --muted: #40576c;
+  --muted-2: #587086;
+  --fill: #cadbe8;
+  --fill-strong: #adc2d4;
+  --fill-hover: #bed1e0;
+  --surface: #eaf3f9;
+  --surface-sunk: #d1e1ee;
+  --glass-rgb: 234 243 249;
+  --track-dot: #adc2d4;
+  --banner: rgb(234 243 249 / 0.94);
+  --pdf-bg: #c9dae8;
+  --bubble: rgb(234 243 249 / 0.95);
+}
+html[data-theme="light"][data-light="blush"] {
+  --bg: #f0e2e1;
+  --bg-deep: #e7d6d5;
+  --bg-raise: #f7eded;
+  --panel: rgb(247 237 237 / 0.88);
+  --line: rgb(70 30 30 / 0.13);
+  --text: #2a1a1a;
+  --muted: #64504f;
+  --muted-2: #7d6867;
+  --fill: #e4d3d2;
+  --fill-strong: #cdb7b6;
+  --fill-hover: #dac8c7;
+  --surface: #f8efee;
+  --surface-sunk: #e9dad9;
+  --glass-rgb: 248 239 238;
+  --track-dot: #cdb7b6;
+  --banner: rgb(248 239 238 / 0.94);
+  --pdf-bg: #e2d1d0;
+  --bubble: rgb(248 239 238 / 0.95);
+  --mark-light: #2a1a1a;
+}
+
 /* Accent colours (html[data-accent], picked in nav/AppearancePicker.tsx).
    Azure is :root's. Each sets the dark theme's accent, the button fill (white
    text reads on it) and the robot's colours; the second rule sets the deeper
@@ -295,6 +381,110 @@ html[data-accent="teal"] {
   --robot-accent-dim: #14b8a6;
   --robot-tint: #ccfbf1;
 }
+/* Dark mode follows the accent's hue, as azure's dark page is navy: each
+   accent has its own near-black page and surfaces. --robot-bg* carry the same
+   colours to the 3D scene's fog and ground (components/tour/Tour.tsx). */
+:root {
+  --robot-bg: #030a17;
+  --robot-bg-deep: #020711;
+  --robot-bg-raise: #061022;
+}
+html[data-accent="violet"] {
+  --robot-bg: #0b0618;
+  --robot-bg-deep: #07040f;
+  --robot-bg-raise: #110a24;
+}
+html[data-accent="emerald"] {
+  --robot-bg: #03110c;
+  --robot-bg-deep: #020b08;
+  --robot-bg-raise: #061a13;
+}
+html[data-accent="amber"] {
+  --robot-bg: #120c03;
+  --robot-bg-deep: #0b0702;
+  --robot-bg-raise: #1a1206;
+}
+html[data-accent="rose"] {
+  --robot-bg: #14060b;
+  --robot-bg-deep: #0d0407;
+  --robot-bg-raise: #1c0a11;
+}
+html[data-accent="teal"] {
+  --robot-bg: #031213;
+  --robot-bg-deep: #020c0d;
+  --robot-bg-raise: #061a1c;
+}
+html[data-theme="dark"][data-accent="violet"] {
+  --bg: #0b0618;
+  --bg-deep: #07040f;
+  --bg-raise: #110a24;
+  --panel: rgb(24 10 56 / 0.8);
+  --surface: #150d2a;
+  --surface-sunk: #0f0820;
+  --glass-rgb: 18 8 46;
+  --fill: #211a35;
+  --fill-hover: #2c2347;
+  --fill-strong: #463d60;
+  --banner: rgb(22 12 44 / 0.92);
+  --bubble: rgb(24 10 56 / 0.9);
+}
+html[data-theme="dark"][data-accent="emerald"] {
+  --bg: #03110c;
+  --bg-deep: #020b08;
+  --bg-raise: #061a13;
+  --panel: rgb(0 40 26 / 0.8);
+  --surface: #0a1f18;
+  --surface-sunk: #061712;
+  --glass-rgb: 0 30 20;
+  --fill: #15261f;
+  --fill-hover: #1e352c;
+  --fill-strong: #3a5148;
+  --banner: rgb(8 30 22 / 0.92);
+  --bubble: rgb(0 40 26 / 0.9);
+}
+html[data-theme="dark"][data-accent="amber"] {
+  --bg: #120c03;
+  --bg-deep: #0b0702;
+  --bg-raise: #1a1206;
+  --panel: rgb(46 30 4 / 0.8);
+  --surface: #1f160a;
+  --surface-sunk: #171005;
+  --glass-rgb: 40 26 4;
+  --fill: #2a2216;
+  --fill-hover: #382e1f;
+  --fill-strong: #54483a;
+  --banner: rgb(36 26 10 / 0.92);
+  --bubble: rgb(46 30 4 / 0.9);
+}
+html[data-theme="dark"][data-accent="rose"] {
+  --bg: #14060b;
+  --bg-deep: #0d0407;
+  --bg-raise: #1c0a11;
+  --panel: rgb(52 10 26 / 0.8);
+  --surface: #220d15;
+  --surface-sunk: #19080f;
+  --glass-rgb: 46 10 22;
+  --fill: #2e1a22;
+  --fill-hover: #3c232d;
+  --fill-strong: #5a3e48;
+  --banner: rgb(40 14 24 / 0.92);
+  --bubble: rgb(52 10 26 / 0.9);
+}
+html[data-theme="dark"][data-accent="teal"] {
+  --bg: #031213;
+  --bg-deep: #020c0d;
+  --bg-raise: #061a1c;
+  --panel: rgb(0 42 44 / 0.8);
+  --surface: #0a2022;
+  --surface-sunk: #061719;
+  --glass-rgb: 0 34 36;
+  --fill: #15272a;
+  --fill-hover: #1e3538;
+  --fill-strong: #3a5154;
+  --banner: rgb(8 32 34 / 0.92);
+  --bubble: rgb(0 42 44 / 0.9);
+}
+
 html[data-theme="light"][data-accent="violet"] {
   --accent: #6d28d9;
   --accent-dim: #5b21b6;
@@ -594,10 +784,42 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
    align-items), so the two read as one size.
    .btn-glyph, a Phosphor icon (ui/icons.tsx), in its full box.
    .btn-logo, a brand logo (`inline` on Icon): cut to its own drawing. */
-.btn-glyph {
+/* One rule for every icon beside text (buttons, tags, labels, contact
+   links): its box is --ico, a multiple of the text's size, so icon and text
+   always keep the same proportion. A Phosphor drawing fills 208/256 of its
+   box; a logo (.btn-logo, .ico-logo) is drawn at that same size inside the
+   same footprint, so a logo and a symbol beside the same text match.
+   The styles (html[data-icons], picked in nav/AppearancePicker.tsx):
+   balanced (default), compact, large, and tiles (each icon on a soft square). */
+:root {
+  --ico: 1.385em;
+}
+html[data-icons="compact"] {
+  --ico: 1.15em;
+}
+html[data-icons="large"] {
+  --ico: 1.6em;
+}
+html[data-icons="tiles"] {
+  --ico: 1.1em;
+}
+
+.btn-glyph,
+.ico {
   flex: none;
-  width: 1.385em;
-  height: 1.385em;
+  width: var(--ico);
+  height: var(--ico);
+}
+
+html[data-icons="tiles"] :is(.btn-glyph, .btn-logo, .ico, .ico-logo) {
+  box-sizing: content-box;
+  padding: 0.24em;
+  border-radius: 0.42em;
+  background: rgb(var(--accent-rgb) / 0.14);
+}
+
+html[data-icons="tiles"] .btn-primary :is(.btn-glyph, .btn-logo) {
+  background: rgb(255 255 255 / 0.2);
 }
 
 /* Keep the fold visible through Lucide's filled envelope body. */
@@ -624,10 +846,13 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
   --mail-fold: var(--fill);
 }
 
-.btn-logo {
+.btn-logo,
+.ico-logo {
   flex: none;
-  width: auto;
-  height: 1.25em;
+  width: calc(var(--ico) * 0.8125);
+  height: calc(var(--ico) * 0.8125);
+  margin: calc(var(--ico) * 0.09375);
+  object-fit: contain;
   overflow: visible;
 }
 .btn-primary {

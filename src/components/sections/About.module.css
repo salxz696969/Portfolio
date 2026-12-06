@@ -76,12 +76,22 @@
   line-height: 1.4;
 }
 
-/* Each viewBox fits the drawing's height, so all four icons draw at the same
-   size: as big as on the project tags, centred on the label. */
+/* Sized to the label like every icon beside text (globals.css --ico). */
 .label svg {
   flex: none;
-  width: 1.5em;
-  height: 1.125em;
+  width: var(--ico);
+  height: var(--ico);
+}
+
+:global(html[data-icons="tiles"]) .label svg {
+  box-sizing: content-box;
+  padding: 0.24em;
+  border-radius: 0.42em;
+  background: rgb(var(--accent-rgb) / 0.14);
+}
+
+:global(html[data-icons="tiles"]) .now .label svg {
+  background: rgb(255 255 255 / 0.2);
 }
 
 .now .label,

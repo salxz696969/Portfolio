@@ -32,7 +32,7 @@ export const ja: Dictionary = {
       lightStyle: "ページ",
       dark: "ダーク",
       accent: "アクセント",
-      styles: { white: "ホワイト", mist: "ミスト", paper: "ペーパー", gray: "グレー", dusk: "ダスク" },
+      styles: { white: "ホワイト", mist: "ミスト", paper: "ペーパー", gray: "グレー", dusk: "ダスク", sage: "セージ", lavender: "ラベンダー", sky: "スカイ", blush: "ブラッシュ" },
       accents: {
         azure: "アジュール",
         violet: "バイオレット",
@@ -43,6 +43,18 @@ export const ja: Dictionary = {
       },
       bubble: "ロボットの吹き出し",
       bubbles: { classic: "クラシック", comic: "コミック", terminal: "ターミナル", pill: "ピル", glass: "ガラス" },
+      icons: "アイコン",
+      iconStyles: { balanced: "標準", compact: "小さめ", large: "大きめ", tiles: "タイル" },
+      layouts: {
+        titles: {
+          heading: "セクション見出し",
+          options: { rule: "ライン", eyebrow: "アイブロウ", numeral: "数字", underline: "下線", plain: "シンプル" },
+        },
+        projectText: {
+          heading: "プロジェクト説明",
+          options: { terminal: "ターミナル", clean: "クリーン", tags: "タグ", editorial: "エディトリアル" },
+        },
+      },
     },
   },
   social: {

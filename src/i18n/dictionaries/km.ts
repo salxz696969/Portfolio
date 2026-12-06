@@ -31,7 +31,7 @@ export const km: Dictionary = {
       lightStyle: "ទំព័រ",
       dark: "ងងឹត",
       accent: "ពណ៌សំខាន់",
-      styles: { white: "ស", mist: "អ័ព្ទ", paper: "ក្រដាស", gray: "ប្រផេះ", dusk: "ព្រលប់" },
+      styles: { white: "ស", mist: "អ័ព្ទ", paper: "ក្រដាស", gray: "ប្រផេះ", dusk: "ព្រលប់", sage: "បៃតងស្រាល", lavender: "ស្វាយស្រាល", sky: "មេឃ", blush: "ផ្កាឈូកស្រាល" },
       accents: {
         azure: "ខៀវ",
         violet: "ស្វាយ",
@@ -42,6 +42,18 @@ export const km: Dictionary = {
       },
       bubble: "សម្ដីរ៉ូបូត",
       bubbles: { classic: "បុរាណ", comic: "កំប្លែង", terminal: "Terminal", pill: "គ្រាប់", glass: "កញ្ចក់" },
+      icons: "រូបតំណាង",
+      iconStyles: { balanced: "សមល្មម", compact: "តូច", large: "ធំ", tiles: "ប្រអប់" },
+      layouts: {
+        titles: {
+          heading: "ចំណងជើងផ្នែក",
+          options: { rule: "បន្ទាត់", eyebrow: "ស្លាកលើ", numeral: "លេខធំ", underline: "គូសក្រោម", plain: "ធម្មតា" },
+        },
+        projectText: {
+          heading: "អត្ថបទគម្រោង",
+          options: { terminal: "Terminal", clean: "ស្អាត", tags: "ស្លាក", editorial: "ទស្សនាវដ្ដី" },
+        },
+      },
     },
   },
   social: {

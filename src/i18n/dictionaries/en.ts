@@ -31,7 +31,7 @@ export const en: Dictionary = {
       lightStyle: "Page",
       dark: "Dark",
       accent: "Accent",
-      styles: { white: "White", mist: "Mist", paper: "Paper", gray: "Gray", dusk: "Dusk" },
+      styles: { white: "White", mist: "Mist", paper: "Paper", gray: "Gray", dusk: "Dusk", sage: "Sage", lavender: "Lavender", sky: "Sky", blush: "Blush" },
       accents: {
         azure: "Azure",
         violet: "Violet",
@@ -42,6 +42,18 @@ export const en: Dictionary = {
       },
       bubble: "Robot's speech",
       bubbles: { classic: "Classic", comic: "Comic", terminal: "Terminal", pill: "Pill", glass: "Glass" },
+      icons: "Icons",
+      iconStyles: { balanced: "Balanced", compact: "Compact", large: "Large", tiles: "Tiles" },
+      layouts: {
+        titles: {
+          heading: "Section titles",
+          options: { rule: "Line", eyebrow: "Eyebrow", numeral: "Numeral", underline: "Underline", plain: "Plain" },
+        },
+        projectText: {
+          heading: "Project text",
+          options: { terminal: "Terminal", clean: "Clean", tags: "Tags", editorial: "Editorial" },
+        },
+      },
     },
   },
   social: {

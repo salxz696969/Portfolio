@@ -18,6 +18,8 @@ export interface TourHandle {
   setCopy(copy: TourCopy): void;
   /** Matches the scene's fog and lighting to the page's light or dark mode (and light style). */
   setTheme(theme: "light" | "dark", light?: LightBackdrop): void;
+  /** Recolours the scene's accent live (the robot, the drum, the tablets). */
+  setAccent(colors: Partial<Palette>): void;
   /** Switches how the tech-stack panels slide. */
   setDeckDesign(design: DeckDesign): void;
   destroy(): void;

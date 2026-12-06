@@ -118,6 +118,10 @@ export const LIGHT_BACKDROPS = {
   paper: { bg: "#f3eee5", bgRaise: "#faf7f1" },
   gray: { bg: "#e5e6e9", bgRaise: "#f4f4f6" },
   dusk: { bg: "#c3cddb", bgRaise: "#d2dae5" },
+  sage: { bg: "#dfe6dc", bgRaise: "#ebf0e8" },
+  lavender: { bg: "#e4e1ef", bgRaise: "#eeecf6" },
+  sky: { bg: "#d9e8f3", bgRaise: "#e7f1f8" },
+  blush: { bg: "#f0e2e1", bgRaise: "#f7eded" },
 } as const;
 
 export type LightBackdrop = keyof typeof LIGHT_BACKDROPS;
@@ -172,6 +176,11 @@ let current: Palette = paletteById(DEFAULT_PALETTE);
 
 /** The palette the scene builds with. */
 export const scenePalette = (): Palette => current;
+
+/** Swaps in a new accent; what draws from the palette each frame picks it up at once. */
+export function setSceneAccent(colors: Partial<Palette>) {
+  current = { ...current, ...colors };
+}
 
 /** Sets the palette for scene objects built from now on. */
 export function setScenePalette(palette: Palette) {

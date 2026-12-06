@@ -2,7 +2,7 @@ import type { ExperienceId } from "@/content/experience";
 import type { SocialId } from "@/content/profile";
 import type { ProjectId } from "@/content/projects";
 import type { StackGroupId } from "@/content/stack";
-import type { Accent, Bubble, LightStyle } from "@/lib/theme";
+import type { Accent, Bubble, IconStyle, LayoutChoice, LayoutOption, LightStyle } from "@/lib/theme";
 
 export interface ProjectCopy {
   name: string;
@@ -74,6 +74,10 @@ export interface Dictionary {
       accents: Record<Accent, string>;
       bubble: string;
       bubbles: Record<Bubble, string>;
+      icons: string;
+      iconStyles: Record<IconStyle, string>;
+      /** Headings and names for the layout choices (lib/theme.ts LAYOUT_CHOICES). */
+      layouts: { [C in LayoutChoice]: { heading: string; options: Record<LayoutOption<C>, string> } };
     };
   };
   social: Record<SocialId, string> & { listLabel: string };
