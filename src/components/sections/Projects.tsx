@@ -1,3 +1,4 @@
+import ArrowUpRight from "lucide-react/icons/arrow-up-right";
 import { TAG_ICONS, projects } from "@/content/projects";
 import type { Dictionary } from "@/i18n";
 import { Icon, logoColor } from "@/components/ui/Icon";
@@ -86,24 +87,26 @@ export function Projects({ dict }: { dict: Dictionary }) {
                     <div className={styles.links}>
                       {project.live && (
                         <a
-                          className="btn btn-small btn-primary"
+                          className="btn btn-primary"
                           href={project.live}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
                           <Globe weight="regular" className="btn-glyph" />
                           {copy.live}
+                          <ArrowUpRight className={styles.external} aria-hidden="true" />
                         </a>
                       )}
                       {project.code && (
                         <a
-                          className="btn btn-small btn-ghost"
+                          className={`btn ${styles.codeLink}`}
                           href={project.code}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
                           <Icon name="github" inline />
                           {copy.code}
+                          <ArrowUpRight className={styles.external} aria-hidden="true" />
                         </a>
                       )}
                     </div>
