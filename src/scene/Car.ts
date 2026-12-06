@@ -181,8 +181,11 @@ export class Car {
     const accel = dt > 0 ? (speed - this.lastSpeed) / dt : 0;
     this.lastSpeed = speed;
     this.accel = damp(this.accel, accel, 4, dt);
-    springTo(this.pitchSpring, clamp(this.accel * 0.003, -0.035, 0.035), 6, dt);
-    this.roll = damp(this.roll, clamp(turn * 0.09, -0.08, 0.08), 6, dt);
+    springTo(this.pitchSpring, clamp(this.accel * 0.003, -0.02, 0.02), 6, dt);
+    // A slight lean out of the bend, by the bend's curve (not how fast the car
+    // turns, which grows with a fast scroll) and small: the low-poly arches
+    // sit close over the tyres.
+    this.roll = damp(this.roll, clamp(curve * 0.25, -0.025, 0.025), 6, dt);
 
     // Suspension: a well-damped spring the robot's landing knocks down.
     this.sinkVelocity += (-60 * this.sink - 11 * this.sinkVelocity) * dt;
@@ -193,7 +196,10 @@ export class Car {
     const road = Math.sin(time * 6.5) * 0.004 * moving;
     this.body.rotation.x = this.pitchSpring.x;
     this.body.rotation.z = this.roll;
-    this.body.position.y = road + this.sink;
+    // Tilting lowers one corner of the body: lift it by as much, so an arch
+    // never comes down over its tyre.
+    const tilt = Math.abs(this.roll) * 0.5 + Math.abs(this.pitchSpring.x) * MODEL_LENGTH * 0.5;
+    this.body.position.y = road + Math.max(0, tilt) + this.sink;
   }
 
   /**

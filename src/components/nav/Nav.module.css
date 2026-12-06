@@ -316,11 +316,9 @@
 }
 
 /* On the experience map (the tour sets html[data-drive]) the bright scene
-   runs under the rail, so it sits on a dark glass capsule: white icons, ticks
-   and names, and the current section's icon on a solid blue chip. Hover works
-   as elsewhere (the tick stretches and the name appears on it), and the
-   capsule grows with the tick. Its padding is taken back by the margin, so
-   the icons stay where they are on the other sections. */
+   runs under the rail, so the same rail, styled and animated as on every other
+   section, sits on a dark glass capsule that grows with its hover names. Its
+   padding is taken back by the margin, so the icons stay where they are. */
 :global(html[data-drive]) .rail ol {
   margin-left: -12px;
   padding: 4px 12px;
@@ -331,48 +329,6 @@
   backdrop-filter: blur(14px) saturate(1.3);
   -webkit-backdrop-filter: blur(14px) saturate(1.3);
 }
-
-:global(html[data-drive]) .rail a {
-  color: #fff;
-}
-
-/* A touch bolder than the outline weight, so the thin strokes hold up. */
-:global(html[data-drive]) .rail a svg,
-:global(html[data-drive]) .rail .tick {
-  stroke: currentColor;
-  stroke-width: 6px;
-}
-
-:global(html[data-drive]) .rail .tick {
-  stroke: none;
-  height: 2px;
-  background: currentColor;
-}
-
-:global(html[data-drive]) .rail a:hover,
-:global(html[data-drive]) .rail a:focus-visible {
-  color: #fff;
-}
-
-/* The current one stays white too (a blue line or name sinks into the map);
-   its icon's blue chip and its longer tick mark it. */
-:global(html[data-drive]) .rail a[aria-current] {
-  color: #fff;
-}
-
-:global(html[data-drive]) .rail .label {
-  font-weight: 600;
-}
-
-:global(html[data-drive]) .rail a[aria-current] svg {
-  box-sizing: content-box;
-  padding: 6px;
-  margin: -6px;
-  border-radius: 9px;
-  background: var(--button);
-  color: #fff;
-}
-
 :global(html[data-drive]) .bar::before {
   opacity: 1;
 }
