@@ -107,29 +107,27 @@ export const PALETTES = [
 
 export type PaletteId = (typeof PALETTES)[number]["id"];
 
+const channels = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+
+/** Blends two "#rrggbb" colours: `t` 0 is `a`, 1 is `b` (CSS `color-mix(in srgb, …)`). */
+export function mixHex(a: string, b: string, t: number): string {
+  const x = channels(a);
+  const y = channels(b);
+  return `#${x.map((v, i) => Math.round(v + (y[i]! - v) * t).toString(16).padStart(2, "0")).join("")}`;
+}
+
 /**
- * The page behind the scene in each light style (globals.css, html[data-light]):
- * the scene keeps its palette's accent and screens, and only its fog and the
- * sky light's ground colour follow the page (`Stage.setBackdrop`).
+ * The fog and ground colours for the page behind the scene: the palette's
+ * dark page, or the light page, which is white with a faint tint of the
+ * accent (globals.css, html[data-theme="light"] --bg: keep the two in step).
+ * The scene keeps its palette's accent and screens (`Stage.setBackdrop`).
  */
-export const LIGHT_BACKDROPS = {
-  white: { bg: "#f5f8fc", bgRaise: "#ffffff" },
-  mist: { bg: "#dfe6ef", bgRaise: "#eaeff5" },
-  paper: { bg: "#f3eee5", bgRaise: "#faf7f1" },
-  gray: { bg: "#e5e6e9", bgRaise: "#f4f4f6" },
-  dusk: { bg: "#c3cddb", bgRaise: "#d2dae5" },
-  sage: { bg: "#dfe6dc", bgRaise: "#ebf0e8" },
-  lavender: { bg: "#e4e1ef", bgRaise: "#eeecf6" },
-  sky: { bg: "#d9e8f3", bgRaise: "#e7f1f8" },
-  blush: { bg: "#f0e2e1", bgRaise: "#f7eded" },
-} as const;
-
-export type LightBackdrop = keyof typeof LIGHT_BACKDROPS;
-
-/** The fog and ground colours for the page behind the scene. */
-export function sceneBackdrop(palette: Palette, theme: "light" | "dark", light: LightBackdrop = "white") {
-  const page = theme === "light" ? LIGHT_BACKDROPS[light] : palette;
-  return { fog: page.bgRaise, ground: page.bg };
+export function sceneBackdrop(palette: Palette, theme: "light" | "dark") {
+  if (theme === "dark") return { fog: palette.bgRaise, ground: palette.bg };
+  return { fog: "#ffffff", ground: mixHex("#f8fafb", palette.accent, 0.04) };
 }
 
 /** The site's colours (keep src/styles/globals.css in step with it). */
@@ -177,7 +175,7 @@ let current: Palette = paletteById(DEFAULT_PALETTE);
 /** The palette the scene builds with. */
 export const scenePalette = (): Palette => current;
 
-/** Swaps in a new accent; what draws from the palette each frame picks it up at once. */
+/** Swaps in a new accent; what draws from the palette picks it up on its next draw. */
 export function setSceneAccent(colors: Partial<Palette>) {
   current = { ...current, ...colors };
 }

@@ -55,15 +55,8 @@ export function Projects({ dict }: { dict: Dictionary }) {
                   />
                 </figure>
                 <article className={styles.info} data-tour-text>
-                  <p className={styles.label}>
-                    <span>{project.year}</span>
-                    <span className={styles.rule} aria-hidden="true" />
-                    <span>{entry.kind}</span>
-                  </p>
                   <h3 className={styles.name}>{entry.name}</h3>
-                  <p className={styles.role} data-year={project.year}>
-                    {entry.role}
-                  </p>
+                  <p className={styles.role}>{entry.role}</p>
                   <p className={styles.summary}>{entry.summary}</p>
                   <ul className={styles.tags}>
                     {project.tags.map((tag) => (

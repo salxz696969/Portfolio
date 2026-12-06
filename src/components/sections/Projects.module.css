@@ -1,4 +1,4 @@
-/* Base styles are the plain version (no WebGL); the tour layout follows below. */
+﻿/* Base styles are the plain version (no WebGL); the tour layout follows below. */
 
 .projects {
   /* Width of the robot's slot on the line; the scene sizes the robot from it. */
@@ -55,24 +55,8 @@
 
 /* ── Text ───────────────────────────────────────────────── */
 
-.label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.78rem;
-}
-
-.rule {
-  width: 22px;
-  height: 1px;
-  background: var(--line-strong);
-}
-
 .name {
-  margin: 12px 0 0;
+  margin: 0;
   font-size: clamp(1.8rem, 3.2vw, 2.8rem);
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -83,11 +67,11 @@
   letter-spacing: 0;
 }
 
+/* The role, quiet sans under the name, so the name leads. */
 .role {
   margin: 8px 0 0;
-  color: var(--accent);
-  font-family: var(--mono);
-  font-size: 0.82rem;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .summary {
@@ -95,79 +79,6 @@
   margin: 14px 0 0;
   color: var(--muted);
   font-size: 0.95rem;
-}
-
-/* ── Project text styles (html[data-project-text], picked in
-   nav/AppearancePicker.tsx; "terminal" is the one above: mono meta line with
-   a rule, mono accent role) ── */
-
-/* Clean: no mono and no rule; quiet sans meta and role, so the name leads. */
-:global(html[data-project-text="clean"]) .label,
-:global(html[data-project-text="clean"]) .role {
-  font-family: var(--font);
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-:global(html[data-project-text="clean"]) .label {
-  gap: 6px;
-}
-:global(html[data-project-text="clean"]) .rule {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--muted-2);
-}
-
-/* Tags: the year and kind as small gray tags, the role as plain text. */
-:global(html[data-project-text="tags"]) .label {
-  gap: 6px;
-  font-family: var(--font);
-  font-size: 12px;
-  font-weight: 500;
-}
-:global(html[data-project-text="tags"]) .label > span:not(.rule) {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: var(--fill);
-  color: var(--text);
-}
-:global(html[data-project-text="tags"]) .rule {
-  display: none;
-}
-:global(html[data-project-text="tags"]) .role {
-  font-family: var(--font);
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--text);
-}
-
-/* Editorial: the kind as a small tracked caps label, the year after the role. */
-:global(html[data-project-text="editorial"]) .info {
-  display: flex;
-  flex-direction: column;
-}
-:global(html[data-project-text="editorial"]) .label {
-  font-family: var(--font);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-:global(html[data-project-text="editorial"]) .label > span:first-child,
-:global(html[data-project-text="editorial"]) .rule {
-  display: none;
-}
-:global(html[data-project-text="editorial"]) .role {
-  font-family: var(--font);
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-:global(html[data-project-text="editorial"]) .role::after {
-  content: " · " attr(data-year);
 }
 
 /* The stack: each tool's logo and name, in a pill tinted with the logo's

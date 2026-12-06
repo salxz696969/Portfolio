@@ -24,40 +24,13 @@ export const km: Dictionary = {
     language: "ភាសា",
     tui: "Terminal",
     tuiHint: "បើកកំណែ terminal",
-    toLight: "ប្ដូរទៅរបៀបភ្លឺ",
-    toDark: "ប្ដូរទៅរបៀបងងឹត",
     appearance: {
       button: "ពណ៌",
-      lightStyle: "ទំព័រ",
+      mode: "របៀប",
       dark: "ងងឹត",
+      light: "ភ្លឺ",
       accent: "ពណ៌សំខាន់",
-      styles: { white: "ស", mist: "អ័ព្ទ", paper: "ក្រដាស", gray: "ប្រផេះ", dusk: "ព្រលប់", sage: "បៃតងស្រាល", lavender: "ស្វាយស្រាល", sky: "មេឃ", blush: "ផ្កាឈូកស្រាល" },
-      accents: {
-        azure: "ខៀវ",
-        violet: "ស្វាយ",
-        emerald: "បៃតង",
-        amber: "លឿងទុំ",
-        rose: "ផ្កាឈូក",
-        teal: "បៃតងខៀវ",
-      },
-      layouts: {
-        bubbleSize: {
-          heading: "សម្ដីរ៉ូបូត៖ ទំហំ",
-          options: { medium: "មធ្យម", large: "ធំ", xl: "ធំណាស់" },
-        },
-        bubblePos: {
-          heading: "សម្ដីរ៉ូបូត៖ ទីតាំង",
-          options: { side: "ស្ដាំ", left: "ឆ្វេង", above: "ខាងលើ", high: "ខ្ពស់" },
-        },
-        titles: {
-          heading: "ចំណងជើងផ្នែក",
-          options: { rule: "បន្ទាត់", eyebrow: "ស្លាកលើ", numeral: "លេខធំ", underline: "គូសក្រោម", plain: "ធម្មតា" },
-        },
-        projectText: {
-          heading: "អត្ថបទគម្រោង",
-          options: { terminal: "Terminal", clean: "ស្អាត", tags: "ស្លាក", editorial: "ទស្សនាវដ្ដី" },
-        },
-      },
+      accents: { emerald: "មរកត", azure: "ខៀវផ្ទៃមេឃ", violet: "ស្វាយ", amber: "លឿងទុំ", rose: "ផ្កាឈូក", teal: "ខៀវបៃតង" },
     },
   },
   social: {

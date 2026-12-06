@@ -43,38 +43,24 @@
 }
 
 /* Speech bubble that follows the robot's head: a capsule in the button
-   colour with white text and a plain soft shadow. Its size is a choice
-   (html[data-bubble-size], nav/AppearancePicker.tsx): large by default,
-   medium and extra large. Where it sits round the head is worked out in
-   scene/Tour.ts (html[data-bubble-pos]). */
+   colour with white text and a plain soft shadow. Where it sits by the head
+   is worked out in scene/Tour.ts (updateBubble). */
 .bubble {
   position: absolute;
   left: 0;
   top: 0;
-  max-width: 320px;
-  padding: 11px 20px;
+  max-width: 300px;
+  padding: 9px 17px;
   border-radius: 1.4em;
   background: var(--button);
   box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.35);
   color: var(--button-ink);
-  font-size: 1rem;
+  font-size: 0.92rem;
   font-weight: 500;
   line-height: 1.4;
   opacity: 0;
   transition: opacity 0.25s ease;
   will-change: transform, opacity;
-}
-
-:global(html[data-bubble-size="medium"]) .bubble {
-  max-width: 280px;
-  padding: 9px 17px;
-  font-size: 0.9rem;
-}
-
-:global(html[data-bubble-size="xl"]) .bubble {
-  max-width: 360px;
-  padding: 13px 24px;
-  font-size: 1.12rem;
 }
 
 .bubble[data-visible] {

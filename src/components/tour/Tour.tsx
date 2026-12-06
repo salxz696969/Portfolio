@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
 import { DEFAULT_PALETTE, paletteById, type Palette } from "@/scene/palette";
-import { currentLightStyle, currentTheme, subscribeTheme } from "@/lib/theme";
+import { currentTheme, subscribeTheme } from "@/lib/theme";
 import type { DeckDesign } from "@/scene/deckLayouts";
 import { setTourLoading, unlockScroll } from "./loading";
 import styles from "./Tour.module.css";
@@ -60,18 +60,18 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
   }, [copy]);
 
   // Light or dark mode: the running scene's fog and lighting follow the page,
-  // and a new accent recolours the robot and the drum at once.
+  // and a new accent recolours the robot, the drum and the fog at once.
   useEffect(() => {
     let accent = "";
     return subscribeTheme((theme) => {
       const handle = handleRef.current;
       if (!handle) return;
-      handle.setTheme(theme, currentLightStyle());
       const colors = scenePaletteFromPage();
       if (colors.accent !== accent) {
         accent = colors.accent;
         handle.setAccent(colors);
       }
+      handle.setTheme(theme);
     });
   }, []);
 
@@ -134,7 +134,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
           return;
         }
         handleRef.current = handle;
-        handle.setTheme(currentTheme(), currentLightStyle());
+        handle.setTheme(currentTheme());
         setTourLoading({ models: 1, ready: true });
         unlockScroll();
         // The language changed while the model loaded.

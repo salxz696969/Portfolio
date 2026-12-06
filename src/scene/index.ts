@@ -3,7 +3,7 @@ import { profile } from "@/content/profile";
 import { loadCarModel } from "./Car";
 import { loadRobotModel } from "./ModelRobot";
 import { loadTownModels } from "./townModels";
-import { DEFAULT_PALETTE, paletteById, setScenePalette, type LightBackdrop, type Palette } from "./palette";
+import { DEFAULT_PALETTE, paletteById, setScenePalette, type Palette } from "./palette";
 import type { DeckDesign } from "./deckLayouts";
 import { preloadStackLogos } from "./holoDraw";
 import { Tour, type TourCopy, type TourOptions } from "./Tour";
@@ -16,9 +16,9 @@ export type { DeckDesign } from "./deckLayouts";
 export interface TourHandle {
   /** Switches the robot's lines and the panels' labels, e.g. after a language change. */
   setCopy(copy: TourCopy): void;
-  /** Matches the scene's fog and lighting to the page's light or dark mode (and light style). */
-  setTheme(theme: "light" | "dark", light?: LightBackdrop): void;
-  /** Recolours the scene's accent live (the robot, the drum, the tablets). */
+  /** Matches the scene's fog and lighting to the page's light or dark mode. */
+  setTheme(theme: "light" | "dark"): void;
+  /** Recolours the scene's accent live (the robot, the drum, the tablets, the fog). */
   setAccent(colors: Partial<Palette>): void;
   /** Switches how the tech-stack panels slide. */
   setDeckDesign(design: DeckDesign): void;

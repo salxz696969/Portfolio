@@ -61,7 +61,10 @@ export class HoloDrum {
   /** The inner wall's shading (see `paintLiner`). */
   private readonly liner = linerTexture();
   private linings: MeshBasicMaterial[] = [];
-  private readonly accent: string;
+  private accent: string;
+  /** The drum's rims and rim lines, recoloured on an accent change. */
+  private readonly rims: Mesh<TorusGeometry, MeshBasicMaterial>[] = [];
+  private readonly rimLines: LineBasicMaterial[] = [];
   private readonly glow: number;
   private design: DrumDesign | null = null;
   /** The glass, text and lining colours for the page's light or dark mode. */
@@ -99,7 +102,7 @@ export class HoloDrum {
     this.floor = new Mesh(
       new CircleGeometry(DRUM_RADIUS * 1.35, 64),
       new MeshBasicMaterial({
-        map: softDisc(RING_FINISH.rainbow[0]),
+        map: softDisc(RING_FINISH.rainbow[0]!),
         transparent: true,
         opacity: 0.35 + 0.3 * glow,
         depthWrite: false,
@@ -118,6 +121,8 @@ export class HoloDrum {
     this.design = design;
     disposeTree(this.parts);
     this.parts.clear();
+    this.rims.length = 0;
+    this.rimLines.length = 0;
     this.fronts = [];
     this.backs = [];
     this.linings = [];
@@ -196,8 +201,8 @@ export class HoloDrum {
       }
       return new BufferGeometry().setFromPoints(points);
     };
-    const rimMaterial = (opacity: number) =>
-      new LineBasicMaterial({
+    const rimMaterial = (opacity: number) => {
+      const material = new LineBasicMaterial({
         color: this.accent,
         transparent: true,
         opacity,
@@ -205,6 +210,9 @@ export class HoloDrum {
         blending: this.glow > 0.5 ? AdditiveBlending : NormalBlending,
         toneMapped: false,
       });
+      this.rimLines.push(material);
+      return material;
+    };
     // The smooth drum: a thin rainbow rim round the top and bottom edges.
     if (design === "drum") {
       for (const y of [DRUM_HEIGHT / 2, -DRUM_HEIGHT / 2]) {
@@ -215,6 +223,7 @@ export class HoloDrum {
         rim.position.y = y;
         rim.renderOrder = 3;
         this.parts.add(rim);
+        this.rims.push(rim);
       }
     }
     if (design === "prism") {
@@ -272,6 +281,23 @@ export class HoloDrum {
     paintLiner(this.liner.image as HTMLCanvasElement, theme);
     this.liner.needsUpdate = true;
     for (const material of this.linings) material.opacity = liningOpacity(theme);
+    this.redraw();
+  }
+
+  /** Takes up a new accent (scenePalette()): the rims, the floor light, the lines and the band. */
+  recolour() {
+    this.accent = scenePalette().accent;
+    for (const rim of this.rims) {
+      const old = rim.geometry;
+      rim.geometry = rainbowRing(DRUM_RADIUS, RING_FINISH.rimTube);
+      old.dispose();
+    }
+    for (const material of this.rimLines) material.color.set(this.accent);
+    const oldMap = this.floor.material.map;
+    this.floor.material.map = softDisc(RING_FINISH.rainbow[0]!);
+    this.floor.material.needsUpdate = true;
+    oldMap?.dispose();
+    this.finish = drumFinish(this.theme);
     this.redraw();
   }
 

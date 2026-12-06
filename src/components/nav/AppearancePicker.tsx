@@ -2,89 +2,33 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { Dictionary } from "@/i18n";
-import { Check, Moon, Palette } from "@/components/ui/icons";
+import { Check, Moon, Palette, Sun } from "@/components/ui/icons";
 import {
   ACCENTS,
   currentAccent,
-  LAYOUT_CHOICES,
-  currentLayout,
-  setLayout,
-  type LayoutChoice,
-  type LayoutOption,
-  currentLightStyle,
   currentTheme,
   DEFAULT_ACCENT,
-  DEFAULT_LIGHT_STYLE,
-  LIGHT_STYLES,
   setAccent,
-  setLightStyle,
   setTheme,
   subscribeTheme,
   type Accent,
-  type LightStyle,
 } from "@/lib/theme";
 import styles from "./AppearancePicker.module.css";
 
-/** Each light style's page and card colours, for its swatch (globals.css, html[data-light]). */
-const STYLE_SWATCH: Record<LightStyle, [page: string, card: string]> = {
-  white: ["#f5f8fc", "#ffffff"],
-  mist: ["#dfe6ef", "#edf1f6"],
-  paper: ["#f3eee5", "#fbf8f2"],
-  gray: ["#e5e6e9", "#f7f7f8"],
-  dusk: ["#c3cddb", "#d5dde8"],
-  sage: ["#dfe6dc", "#eef2ec"],
-  lavender: ["#e4e1ef", "#f0eef7"],
-  sky: ["#d9e8f3", "#eaf3f9"],
-  blush: ["#f0e2e1", "#f8efee"],
-};
-
 /** Each accent's button fill, for its swatch (globals.css, html[data-accent]). */
 const ACCENT_SWATCH: Record<Accent, string> = {
+  emerald: "#047857",
   azure: "#0a74d1",
   violet: "#7c3aed",
-  emerald: "#047857",
   amber: "#c2410c",
   rose: "#e11d48",
   teal: "#0f766e",
 };
 
-/** A layout choice (lib/theme.ts LAYOUT_CHOICES) as a row of named buttons. */
-function LayoutGroup<C extends LayoutChoice>({
-  choice,
-  copy,
-}: {
-  choice: C;
-  copy: { heading: string; options: Record<LayoutOption<C>, string> };
-}) {
-  const current = useSyncExternalStore(
-    subscribeTheme,
-    () => currentLayout(choice),
-    () => LAYOUT_CHOICES[choice].options[0] as LayoutOption<C>,
-  );
-  return (
-    <>
-      <p className={styles.heading}>{copy.heading}</p>
-      <div className={styles.words}>
-        {(LAYOUT_CHOICES[choice].options as readonly LayoutOption<C>[]).map((option) => (
-          <button
-            key={option}
-            type="button"
-            className={styles.word}
-            aria-pressed={current === option}
-            onClick={() => setLayout(choice, option)}
-          >
-            {copy.options[option]}
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
-
 /**
- * The colours button in the top bar: a small pop-up to pick dark mode or one
- * of the light mode's styles, and the accent colour. The choices are saved
- * (lib/theme.ts) and applied before paint on the next visit.
+ * The colours button in the top bar: a small pop-up with the site's two
+ * appearance choices, dark or light mode and the accent colour. They are
+ * saved (lib/theme.ts) and applied before paint on the next visit.
  */
 export function AppearancePicker({ dict, className }: { dict: Dictionary; className?: string }) {
   const copy = dict.nav.appearance;
@@ -92,7 +36,6 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "dark" as const);
-  const light = useSyncExternalStore(subscribeTheme, currentLightStyle, () => DEFAULT_LIGHT_STYLE);
   const accent = useSyncExternalStore(subscribeTheme, currentAccent, () => DEFAULT_ACCENT);
 
   // Closes on a click outside or Escape.
@@ -128,38 +71,20 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
       </button>
       {open && (
         <div id={panelId} className={styles.panel} role="group" aria-label={copy.button}>
-          <p className={styles.heading}>{copy.lightStyle}</p>
-          <div className={styles.grid}>
-            <button
-              type="button"
-              className={styles.choice}
-              aria-pressed={theme === "dark"}
-              onClick={() => setTheme("dark")}
-            >
-              <span className={`${styles.chip} ${styles.dark}`}>
-                <Moon />
-              </span>
-              <span className={styles.name}>{copy.dark}</span>
-            </button>
-            {LIGHT_STYLES.map((style) => {
-              const [page, card] = STYLE_SWATCH[style];
-              const picked = theme === "light" && light === style;
-              return (
-                <button
-                  key={style}
-                  type="button"
-                  className={styles.choice}
-                  aria-pressed={picked}
-                  onClick={() => setLightStyle(style)}
-                >
-                  <span className={styles.chip} style={{ background: page }}>
-                    <span className={styles.card} style={{ background: card }} />
-                    {picked && <Check className={styles.tick} />}
-                  </span>
-                  <span className={styles.name}>{copy.styles[style]}</span>
-                </button>
-              );
-            })}
+          <p className={styles.heading}>{copy.mode}</p>
+          <div className={`${styles.grid} ${styles.modes}`}>
+            {(["dark", "light"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={styles.choice}
+                aria-pressed={theme === mode}
+                onClick={() => setTheme(mode)}
+              >
+                <span className={`${styles.chip} ${styles[mode]}`}>{mode === "dark" ? <Moon /> : <Sun />}</span>
+                <span className={styles.name}>{copy[mode]}</span>
+              </button>
+            ))}
           </div>
           <p className={styles.heading}>{copy.accent}</p>
           <div className={styles.grid}>
@@ -172,16 +97,12 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
                 onClick={() => setAccent(id)}
               >
                 <span className={`${styles.chip} ${styles.dot}`} style={{ background: ACCENT_SWATCH[id] }}>
-                  {accent === id && <Check className={styles.tickOnColour} />}
+                  {accent === id && <Check className={styles.tick} />}
                 </span>
                 <span className={styles.name}>{copy.accents[id]}</span>
               </button>
             ))}
           </div>
-          <LayoutGroup choice="titles" copy={copy.layouts.titles} />
-          <LayoutGroup choice="projectText" copy={copy.layouts.projectText} />
-          <LayoutGroup choice="bubbleSize" copy={copy.layouts.bubbleSize} />
-          <LayoutGroup choice="bubblePos" copy={copy.layouts.bubblePos} />
         </div>
       )}
     </div>

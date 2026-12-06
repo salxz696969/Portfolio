@@ -1,4 +1,4 @@
-import gsap from "gsap";
+﻿import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { Euler, Group, Quaternion, Vector3 } from "three";
@@ -35,7 +35,7 @@ import { HoloDeck, type DeckGroup, type HandTablet, type SceneFonts } from "./Ho
 import { ModelRobot } from "./ModelRobot";
 import { Robot } from "./Robot";
 import { Stage, TAN_HALF_FOV, TOP_LAYER, type ScreenPoint } from "./Stage";
-import { sceneBackdrop, scenePalette, setSceneAccent, type LightBackdrop, type Palette } from "./palette";
+import { sceneBackdrop, scenePalette, setSceneAccent, type Palette } from "./palette";
 import { ROBOT_CENTER_Y, ROBOT_HEIGHT, type TourRobot } from "./TourRobot";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -113,6 +113,9 @@ const STATIONS = [
   "carOut",
   "contact",
 ] as const;
+
+/** Height of the speech-bubble marker over the robot's origin, in scene units (ModelRobot: the model's top plus 0.1). */
+const HEAD_MARKER_Y = 1.325;
 type Station = (typeof STATIONS)[number];
 
 const ROBOT_DISTANCE = 10;
@@ -383,8 +386,8 @@ export class Tour {
   private wasSeated: boolean | null = null;
   private bubbleMessage = "";
   private bubbleWidth = 0;
-  /** The bubble size the width was measured at (html[data-bubble-size]). */
-  private bubbleSize: string | undefined;
+  /** The robot's origin on screen, to scale the bubble's offset from its head. */
+  private readonly rootPoint: ScreenPoint = { x: 0, y: 0, visible: false };
   private readonly robotVelocity = new Vector3();
   private readonly smoothPose = newPose();
   /** Whether the robot is on the top canvas (over every element), not in the road scene. */
@@ -570,24 +573,21 @@ export class Tour {
 
   /** Matches the scene's fog and lighting to the page's light or dark mode. */
   private theme: "light" | "dark" = "dark";
-  private lightStyle: LightBackdrop | undefined;
 
-  setTheme(theme: "light" | "dark", light?: LightBackdrop) {
+  setTheme(theme: "light" | "dark") {
     if (this.destroyed) return;
     this.theme = theme;
-    this.lightStyle = light;
-    this.stage.setBackdrop(sceneBackdrop(scenePalette(), theme, light));
+    this.stage.setBackdrop(sceneBackdrop(scenePalette(), theme));
     this.deck.setTheme(theme);
   }
 
-  /** Recolours the scene's accent live: the robot's face and rings, the drum and the tablets. */
+  /** Recolours the scene's accent live: the robot's face and rings, the drum and the tablets, the fog. */
   setAccent(colors: Partial<Palette>) {
     if (this.destroyed) return;
     setSceneAccent(colors);
     this.robot.setAccent?.();
-    this.deck.redraw();
-    // The dark page's hue follows the accent: so do the fog and ground.
-    this.setTheme(this.theme, this.lightStyle);
+    this.deck.recolour();
+    this.setTheme(this.theme);
   }
 
   /** Switches how the tech-stack panels slide. */
@@ -1588,34 +1588,24 @@ export class Tour {
     this.stage.worldToScreen(this.v2, this.point);
     if (!this.point.visible) return;
 
-    // A new size (html[data-bubble-size]) changes the bubble's width.
-    const root = document.documentElement.dataset;
-    if (root.bubbleSize !== this.bubbleSize) {
-      this.bubbleSize = root.bubbleSize;
-      this.bubbleWidth = bubble.offsetWidth;
-    }
-
-    // Where it sits round the head (html[data-bubble-pos]): beside it on the
-    // right (side; flips left without room), on the left (left; flips right),
-    // centred above it (above), or beside it and higher, further out (high).
-    // Never off the screen.
+    // Just above the head's top-right corner, beside the antenna, at the
+    // robot's own scale: `unit` is one scene unit in pixels, measured from the
+    // marker over the head (HEAD_MARKER_Y above the robot's origin) down to
+    // the origin. Flips to the left side without room; never off the screen.
+    this.stage.worldToScreen(this.robot.root.getWorldPosition(this.v1), this.rootPoint);
+    const unit = clamp(
+      Math.hypot(this.rootPoint.x - this.point.x, this.rootPoint.y - this.point.y) / HEAD_MARKER_Y,
+      40,
+      400,
+    );
     const { width } = this.stage;
-    const pos = root.bubblePos ?? "side";
     const margin = 12;
     const w = this.bubbleWidth;
-    const gap = pos === "high" ? 30 : 14;
-    const fitsRight = this.point.x + gap + w <= width - margin;
-    const fitsLeft = this.point.x - gap - w >= margin;
-    let x: number;
-    let y = this.point.y;
-    if (pos === "above") {
-      x = clamp(this.point.x - w / 2, margin, width - margin - w);
-      y -= 14;
-    } else {
-      const left = pos === "left" ? fitsLeft || !fitsRight : !fitsRight && fitsLeft;
-      x = left ? this.point.x - gap - w : clamp(this.point.x + gap, margin, width - margin - w);
-      if (pos === "high") y -= 46;
-    }
+    const reach = 0.33 * unit;
+    const fitsRight = this.point.x + reach + w <= width - margin;
+    const left = !fitsRight && this.point.x - reach - w >= margin;
+    const x = left ? this.point.x - reach - w : clamp(this.point.x + reach, margin, width - margin - w);
+    let y = this.point.y + 0.45 * unit;
     y = Math.max(this.navHeight + 8, y);
     bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(0, -100%)`;
   }

@@ -1,50 +1,24 @@
+/* The section heading: the number as a small label over the title, after a
+   short accent bar (no words, so every language works). */
 .title {
   display: flex;
-  align-items: center;
-  gap: 0.55em;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25em;
   font-size: clamp(1.7rem, 3.2vw, 2.4rem);
   font-weight: 700;
   letter-spacing: var(--tracking-tight);
   line-height: var(--leading-tight);
 }
 
-.title::after {
-  content: "";
-  flex: 1;
-  min-width: 48px;
-  height: 2px;
-  margin-left: 0.4em;
-  background: linear-gradient(90deg, var(--accent), rgb(var(--accent-rgb) / 0));
-}
-
 .number {
-  font-family: var(--mono);
-  font-size: 0.62em;
-  font-weight: 400;
-  color: var(--accent);
-}
-
-/* ── Title styles (html[data-titles], picked in nav/AppearancePicker.tsx;
-   "rule" is the one above) ── */
-
-/* Eyebrow: the number as a small label over the title, no line. */
-:global(html[data-titles="eyebrow"]) .title {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25em;
-}
-:global(html[data-titles="eyebrow"]) .title::after {
-  display: none;
-}
-:global(html[data-titles="eyebrow"]) .number {
-  font-family: var(--font);
   font-size: 0.4em;
   font-weight: 600;
   letter-spacing: 0.12em;
   color: var(--muted);
 }
-/* A short accent bar before the number (no words, so every language works). */
-:global(html[data-titles="eyebrow"]) .number::before {
+
+.number::before {
   content: "";
   display: inline-block;
   width: 1.6em;
@@ -52,46 +26,4 @@
   margin-right: 0.6em;
   vertical-align: middle;
   background: var(--accent);
-}
-
-/* Numeral: a big faded number set beside the title, no line. */
-:global(html[data-titles="numeral"]) .title {
-  align-items: baseline;
-  gap: 0.3em;
-}
-:global(html[data-titles="numeral"]) .title::after {
-  display: none;
-}
-:global(html[data-titles="numeral"]) .number {
-  font-family: var(--font);
-  font-size: 1.5em;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  color: rgb(var(--accent-rgb) / 0.22);
-}
-
-/* Underline: the title over a short, thick accent bar; no number. */
-:global(html[data-titles="underline"]) .title {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35em;
-}
-:global(html[data-titles="underline"]) .number {
-  display: none;
-}
-:global(html[data-titles="underline"]) .title::after {
-  flex: none;
-  width: 1.4em;
-  min-width: 0;
-  height: 4px;
-  margin: 0;
-  border-radius: 2px;
-  background: var(--accent);
-}
-
-/* Plain: just the title. */
-:global(html[data-titles="plain"]) .title::after,
-:global(html[data-titles="plain"]) .number {
-  display: none;
 }

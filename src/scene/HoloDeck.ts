@@ -354,6 +354,12 @@ export class HoloDeck {
     this.drum.setTheme(theme);
   }
 
+  /** Takes up a new accent: the drum's rims and light, then every panel and screen. */
+  recolour() {
+    this.drum.recolour();
+    this.redraw();
+  }
+
   /** Repaints the panels, e.g. once web fonts have loaded. */
   redraw() {
     this.drum.redraw();

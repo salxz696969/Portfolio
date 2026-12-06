@@ -1,59 +1,64 @@
-/* Design tokens: deep navy + azure, Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
-   The colours match the default palette ("azure") in src/scene/palette.ts, which colours
-   the 3D scene. */
+﻿/* Design tokens: near-black green + emerald, Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
+   The 3D scene reads its colours from these (--robot-*, components/tour/Tour.tsx). */
 :root {
-  --bg: #030a17;
-  --bg-deep: #020711;
-  --bg-raise: #061022;
-  --panel: rgba(0, 18, 48, 0.8);
-  --line: rgba(123, 137, 168, 0.2);
+  --bg: #03110c;
+  --bg-deep: #020b08;
+  --bg-raise: #061a13;
+  --panel: rgb(0 40 26 / 0.8);
+  --line: rgb(130 150 155 / 0.2);
   --line-strong: rgb(var(--accent-rgb) / 0.38);
   /* The accent as "r g b", for translucent tints: rgb(var(--accent-rgb) / 0.2). */
-  --accent-rgb: 82 194 255;
+  --accent-rgb: 52 211 153;
   /* Neon strength: 1 glows, 0 is flat. Multiplies the glowing shadows' opacity. */
   --glow: 0;
-  --accent: #52c2ff;
-  --accent-dim: #1ca8fa;
-  --accent-ink: #021220;
-  --text: #e6eef9;
-  --muted: #a6b2c8;
-  --muted-2: #6f7f9d;
+  --accent: #34d399;
+  --accent-dim: #10b981;
+  --accent-ink: #022c1e;
+  /* Text and grays carry a little of the accent's hue (--robot-accent, the
+     dark theme's accent of whichever colour is picked). */
+  --text: color-mix(in srgb, var(--robot-accent) 6%, #e9eef0);
+  --muted: color-mix(in srgb, var(--robot-accent) 10%, #a6b0b5);
+  --muted-2: color-mix(in srgb, var(--robot-accent) 12%, #6c787e);
   --danger: #ff6b8a;
   /* Plain iOS-style controls (everything except the robot's own screens):
-     filled buttons in a deeper azure that white text reads on, gray fills for
-     secondary buttons, fields and the language switch. */
-  --button: #0a74d1;
+     filled buttons in a deeper emerald that white text reads on, gray fills
+     for secondary buttons, fields and the language switch. */
+  --button: #047857;
   --button-ink: #fff;
-  --fill: #1a2335;
-  --fill-strong: #3d4a60;
-  --fill-hover: #26344e;
+  --fill: #15261f;
+  --fill-strong: #3a5148;
+  --fill-hover: #1e352c;
   /* Surfaces: pop-ups and cards, the dark well behind photos, and glass
      ("r g b" so each use sets its own alpha). */
-  --surface: #0a1324;
-  --surface-sunk: #06152e;
-  --glass-rgb: 0 15 46;
-  --backdrop: rgb(1 5 13 / 0.8);
+  --surface: #0a1f18;
+  --surface-sunk: #061712;
+  --glass-rgb: 0 30 20;
+  --backdrop: rgb(1 8 5 / 0.8);
   --shadow-panel: 0 30px 90px rgb(0 0 0 / 0.6);
   --shadow-soft: 0 6px 18px rgb(0 0 0 / 0.35);
   --danger-rgb: 255 107 138;
   /* The experience banner's route bar, its dots, the PDF's backdrop, the speech bubble. */
   --track: rgb(255 255 255 / 0.14);
-  --track-dot: #2a3a52;
-  --banner: rgb(7 20 38 / 0.92);
+  --track-dot: color-mix(in srgb, var(--robot-accent) 18%, #1c2428);
+  --banner: rgb(8 30 22 / 0.92);
   --shadow-banner: 0 18px 50px rgb(0 0 0 / 0.45);
-  --pdf-bg: #2a3242;
-  --bubble: rgb(0 18 48 / 0.9);
+  --pdf-bg: color-mix(in srgb, var(--robot-accent) 12%, #232b2f);
+  --bubble: rgb(0 40 26 / 0.9);
   --shadow-bubble: 0 16px 40px -18px rgb(0 0 0 / 0.8);
   --dots: rgb(178 187 207 / 0.09);
   --scrollbar: rgb(255 255 255 / 0.13);
   /* Bash's green, for the projects' `cd` prompts and stations ("r g b"). */
   --term: 74 222 128;
   /* The robot's own screens keep the dark theme's accent in both themes; the
-     3D scene reads these when it is built (components/tour/Tour.tsx). */
-  --robot-accent: #52c2ff;
-  --robot-accent-rgb: 82 194 255;
-  --robot-accent-dim: #1ca8fa;
-  --robot-tint: #daf3ff;
+     3D scene reads these when it is built (components/tour/Tour.tsx), with
+     the dark page's colours for its fog and ground. */
+  --robot-accent: #34d399;
+  --robot-accent-rgb: 52 211 153;
+  --robot-accent-dim: #10b981;
+  --robot-tint: #d1fae5;
+  --robot-bg: #03110c;
+  --robot-bg-deep: #020b08;
+  --robot-bg-raise: #061a13;
   /* White logo marks (and their tag tint), dark in light mode. */
   --mark-light: #ffffff;
   /* NexTask's tooltips: the dark theme's light slate, the light theme's dark slate. */
@@ -80,252 +85,72 @@
 }
 
 /* Light mode (html[data-theme="light"], set before paint by the boot script in
-   site/Document.tsx and switched by nav/ThemeToggle.tsx): the same azure on
-   cool paper white. Buttons keep their deep azure with white text; the 3D
-   scene follows through TourHandle.setTheme. */
+   site/Document.tsx and switched in nav/AppearancePicker.tsx): a deeper shade
+   of the accent on white with a faint tint of it, as the dark page takes the
+   accent's hue (color-mix with --robot-accent; sceneBackdrop() in
+   scene/palette.ts mixes the same for the 3D scene: keep them in step). Buttons keep
+   their deep accent with white text; the 3D scene follows through
+   TourHandle.setTheme. */
 html[data-theme="light"] {
   color-scheme: light;
-  --bg: #f5f8fc;
-  --bg-deep: #e9eff6;
+  --bg: color-mix(in srgb, var(--robot-accent) 4%, #f8fafb);
+  --bg-deep: color-mix(in srgb, var(--robot-accent) 7%, #eef1f3);
   --bg-raise: #ffffff;
   --panel: rgb(255 255 255 / 0.85);
-  --line: rgb(15 35 70 / 0.12);
-  --accent-rgb: 10 111 196;
-  --accent: #0a6fc4;
-  --accent-dim: #075aa3;
+  --line: rgb(15 30 40 / 0.12);
+  --accent-rgb: 4 120 87;
+  --accent: #047857;
+  --accent-dim: #065f46;
   --accent-ink: #ffffff;
-  --text: #0b1a30;
-  --muted: #46566e;
-  --muted-2: #5f6e86;
+  --text: color-mix(in srgb, var(--robot-accent) 8%, #0b1216);
+  --muted: color-mix(in srgb, var(--robot-accent) 10%, #46525a);
+  --muted-2: color-mix(in srgb, var(--robot-accent) 10%, #5f6b73);
   --danger: #c8243f;
   --danger-rgb: 200 36 63;
-  --fill: #e6ebf2;
-  --fill-strong: #c7d0dc;
-  --fill-hover: #d9e0ea;
+  --fill: color-mix(in srgb, var(--robot-accent) 6%, #e8ebee);
+  --fill-strong: color-mix(in srgb, var(--robot-accent) 10%, #c4ccd3);
+  --fill-hover: color-mix(in srgb, var(--robot-accent) 7%, #dce1e5);
   --surface: #ffffff;
-  --surface-sunk: #e9eff6;
+  --surface-sunk: color-mix(in srgb, var(--robot-accent) 7%, #eef1f3);
   --glass-rgb: 255 255 255;
-  --backdrop: rgb(15 23 42 / 0.45);
-  --shadow-panel: 0 0 0 1px rgb(15 35 70 / 0.06), 0 24px 64px rgb(15 35 70 / 0.16);
-  --shadow-soft: 0 6px 18px rgb(15 35 70 / 0.18);
-  --track: rgb(15 35 70 / 0.12);
-  --track-dot: #c7d0dc;
+  --backdrop: rgb(10 20 28 / 0.45);
+  --shadow-panel: 0 0 0 1px rgb(15 30 40 / 0.06), 0 24px 64px rgb(15 30 40 / 0.16);
+  --shadow-soft: 0 6px 18px rgb(15 30 40 / 0.18);
+  --track: rgb(15 30 40 / 0.12);
+  --track-dot: color-mix(in srgb, var(--robot-accent) 10%, #c4ccd3);
   --banner: rgb(255 255 255 / 0.94);
-  --shadow-banner: 0 0 0 1px rgb(15 35 70 / 0.06), 0 18px 50px rgb(15 35 70 / 0.22);
-  --pdf-bg: #dfe5ee;
+  --shadow-banner: 0 0 0 1px rgb(15 30 40 / 0.06), 0 18px 50px rgb(15 30 40 / 0.22);
+  --pdf-bg: color-mix(in srgb, var(--robot-accent) 6%, #dfe4e8);
   --bubble: rgb(255 255 255 / 0.95);
-  --shadow-bubble: 0 16px 40px -18px rgb(15 35 70 / 0.45);
-  --dots: rgb(15 35 70 / 0.08);
-  --scrollbar: rgb(15 35 70 / 0.2);
+  --shadow-bubble: 0 16px 40px -18px rgb(15 30 40 / 0.45);
+  --dots: rgb(15 30 40 / 0.08);
+  --scrollbar: rgb(15 30 40 / 0.2);
   --term: 21 128 61;
-  --mark-light: #0b1a30;
+  --mark-light: #0b1216;
   --tip-bg: #1e293b;
   --tip-ink: #ffffff;
 }
 
-/* The light mode's other styles (html[data-light], picked in
-   nav/AppearancePicker.tsx). "white" is the block above. The 3D scene's fog
-   and ground follow LIGHT_BACKDROPS in src/scene/palette.ts: keep --bg and
-   --bg-raise in step with it. */
-
-/* Mist: a soft steel blue-gray, no bright white. */
-html[data-theme="light"][data-light="mist"] {
-  --bg: #dfe6ef;
-  --bg-deep: #d3dce7;
-  --bg-raise: #eaeff5;
-  --panel: rgb(234 239 245 / 0.88);
-  --text: #0f1d33;
-  --muted: #44546b;
-  --fill: #d0d9e4;
-  --fill-strong: #b4c0cf;
-  --fill-hover: #c4cfdb;
-  --surface: #edf1f6;
-  --surface-sunk: #d6dee8;
-  --glass-rgb: 237 241 246;
-  --track-dot: #b4c0cf;
-  --banner: rgb(237 241 246 / 0.94);
-  --pdf-bg: #cfd8e3;
-  --bubble: rgb(237 241 246 / 0.95);
-}
-
-/* Paper: warm cream and ivory, with warm charcoal text. */
-html[data-theme="light"][data-light="paper"] {
-  --bg: #f3eee5;
-  --bg-deep: #e9e2d6;
-  --bg-raise: #faf7f1;
-  --panel: rgb(250 247 241 / 0.88);
-  --line: rgb(60 45 25 / 0.14);
-  --text: #1f1b16;
-  --muted: #5b5347;
-  --muted-2: #746b5d;
-  --fill: #e8e1d4;
-  --fill-strong: #cfc5b3;
-  --fill-hover: #ddd5c6;
-  --surface: #fbf8f2;
-  --surface-sunk: #ebe4d8;
-  --glass-rgb: 251 248 242;
-  --backdrop: rgb(40 30 15 / 0.45);
-  --shadow-panel: 0 0 0 1px rgb(60 45 25 / 0.07), 0 24px 64px rgb(60 45 25 / 0.16);
-  --shadow-soft: 0 6px 18px rgb(60 45 25 / 0.16);
-  --track: rgb(60 45 25 / 0.12);
-  --track-dot: #cfc5b3;
-  --banner: rgb(251 248 242 / 0.94);
-  --shadow-banner: 0 0 0 1px rgb(60 45 25 / 0.07), 0 18px 50px rgb(60 45 25 / 0.2);
-  --pdf-bg: #e3dccf;
-  --bubble: rgb(251 248 242 / 0.95);
-  --shadow-bubble: 0 16px 40px -18px rgb(60 45 25 / 0.45);
-  --dots: rgb(60 45 25 / 0.08);
-  --scrollbar: rgb(60 45 25 / 0.22);
-  --mark-light: #1f1b16;
-}
-
-/* Gray: a plain neutral gray, like iOS grouped settings, with white cards. */
-html[data-theme="light"][data-light="gray"] {
-  --bg: #e5e6e9;
-  --bg-deep: #d9dbdf;
-  --bg-raise: #f4f4f6;
-  --panel: rgb(247 247 248 / 0.88);
-  --line: rgb(20 22 28 / 0.12);
-  --text: #16181c;
-  --muted: #50555e;
-  --muted-2: #686d77;
-  --fill: #dcdee2;
-  --fill-strong: #c2c5cb;
-  --fill-hover: #d1d3d8;
-  --surface: #f7f7f8;
-  --surface-sunk: #e1e3e6;
-  --glass-rgb: 247 247 248;
-  --backdrop: rgb(15 16 20 / 0.45);
-  --shadow-panel: 0 0 0 1px rgb(20 22 28 / 0.06), 0 24px 64px rgb(20 22 28 / 0.16);
-  --shadow-soft: 0 6px 18px rgb(20 22 28 / 0.16);
-  --track: rgb(20 22 28 / 0.12);
-  --track-dot: #c2c5cb;
-  --banner: rgb(247 247 248 / 0.94);
-  --shadow-banner: 0 0 0 1px rgb(20 22 28 / 0.06), 0 18px 50px rgb(20 22 28 / 0.2);
-  --pdf-bg: #d6d8dc;
-  --bubble: rgb(247 247 248 / 0.95);
-  --shadow-bubble: 0 16px 40px -18px rgb(20 22 28 / 0.45);
-  --dots: rgb(20 22 28 / 0.08);
-  --scrollbar: rgb(20 22 28 / 0.2);
-  --mark-light: #16181c;
-}
-
-/* Dusk: a dim slate blue between light and dark, the least glare. */
-html[data-theme="light"][data-light="dusk"] {
-  --bg: #c3cddb;
-  --bg-deep: #b6c1d0;
-  --bg-raise: #d2dae5;
-  --panel: rgb(210 218 229 / 0.9);
-  --line: rgb(10 25 50 / 0.16);
-  --text: #0a1628;
-  --muted: #34435a;
-  --muted-2: #46566e;
-  --fill: #b3bfcf;
-  --fill-strong: #96a4b8;
-  --fill-hover: #a7b4c6;
-  --surface: #d5dde8;
-  --surface-sunk: #bac5d4;
-  --glass-rgb: 213 221 232;
-  --backdrop: rgb(10 20 40 / 0.5);
-  --track: rgb(10 25 50 / 0.16);
-  --track-dot: #96a4b8;
-  --banner: rgb(213 221 232 / 0.94);
-  --pdf-bg: #b3bfcf;
-  --bubble: rgb(213 221 232 / 0.95);
-  --dots: rgb(10 25 50 / 0.1);
-  --scrollbar: rgb(10 25 50 / 0.25);
-}
-
-/* Tinted light styles: a soft, greyed colour instead of white, muted enough
-   that every accent still reads on it. */
-html[data-theme="light"][data-light="sage"] {
-  --bg: #dfe6dc;
-  --bg-deep: #d3dcd0;
-  --bg-raise: #ebf0e8;
-  --panel: rgb(235 240 232 / 0.88);
-  --line: rgb(30 50 30 / 0.13);
-  --text: #18221a;
-  --muted: #4b5a4d;
-  --muted-2: #637264;
-  --fill: #d2dccf;
-  --fill-strong: #b6c3b2;
-  --fill-hover: #c6d2c2;
-  --surface: #eef2ec;
-  --surface-sunk: #d7dfd4;
-  --glass-rgb: 238 242 236;
-  --track-dot: #b6c3b2;
-  --banner: rgb(238 242 236 / 0.94);
-  --pdf-bg: #d0dacd;
-  --bubble: rgb(238 242 236 / 0.95);
-  --mark-light: #18221a;
-}
-html[data-theme="light"][data-light="lavender"] {
-  --bg: #e4e1ef;
-  --bg-deep: #d9d5e7;
-  --bg-raise: #eeecf6;
-  --panel: rgb(238 236 246 / 0.88);
-  --line: rgb(40 30 70 / 0.13);
-  --text: #1c1830;
-  --muted: #514b68;
-  --muted-2: #6a6481;
-  --fill: #d8d4e6;
-  --fill-strong: #bdb7d1;
-  --fill-hover: #ccc7de;
-  --surface: #f0eef7;
-  --surface-sunk: #dcd8e9;
-  --glass-rgb: 240 238 247;
-  --track-dot: #bdb7d1;
-  --banner: rgb(240 238 247 / 0.94);
-  --pdf-bg: #d6d2e4;
-  --bubble: rgb(240 238 247 / 0.95);
-  --mark-light: #1c1830;
-}
-html[data-theme="light"][data-light="sky"] {
-  --bg: #d9e8f3;
-  --bg-deep: #cddeec;
-  --bg-raise: #e7f1f8;
-  --panel: rgb(231 241 248 / 0.88);
-  --line: rgb(15 45 75 / 0.13);
-  --text: #0d1f30;
-  --muted: #40576c;
-  --muted-2: #587086;
-  --fill: #cadbe8;
-  --fill-strong: #adc2d4;
-  --fill-hover: #bed1e0;
-  --surface: #eaf3f9;
-  --surface-sunk: #d1e1ee;
-  --glass-rgb: 234 243 249;
-  --track-dot: #adc2d4;
-  --banner: rgb(234 243 249 / 0.94);
-  --pdf-bg: #c9dae8;
-  --bubble: rgb(234 243 249 / 0.95);
-}
-html[data-theme="light"][data-light="blush"] {
-  --bg: #f0e2e1;
-  --bg-deep: #e7d6d5;
-  --bg-raise: #f7eded;
-  --panel: rgb(247 237 237 / 0.88);
-  --line: rgb(70 30 30 / 0.13);
-  --text: #2a1a1a;
-  --muted: #64504f;
-  --muted-2: #7d6867;
-  --fill: #e4d3d2;
-  --fill-strong: #cdb7b6;
-  --fill-hover: #dac8c7;
-  --surface: #f8efee;
-  --surface-sunk: #e9dad9;
-  --glass-rgb: 248 239 238;
-  --track-dot: #cdb7b6;
-  --banner: rgb(248 239 238 / 0.94);
-  --pdf-bg: #e2d1d0;
-  --bubble: rgb(248 239 238 / 0.95);
-  --mark-light: #2a1a1a;
-}
-
 /* Accent colours (html[data-accent], picked in nav/AppearancePicker.tsx).
-   Azure is :root's. Each sets the dark theme's accent, the button fill (white
-   text reads on it) and the robot's colours; the second rule sets the deeper
-   shade the light theme needs. */
+   Emerald is :root's. Each sets the dark theme's accent, the button fill
+   (white text reads on it) and the robot's colours (--robot-*, which also
+   tint the page's grays: color-mix above); the dark rule gives the dark page
+   the accent's hue (as emerald's is green-black, azure's navy), and the light
+   rule the deeper shade the light page needs. */
+html[data-accent="azure"] {
+  --accent: #52c2ff;
+  --accent-dim: #1ca8fa;
+  --accent-ink: #021220;
+  --accent-rgb: 82 194 255;
+  --button: #0a74d1;
+  --robot-accent: #52c2ff;
+  --robot-accent-rgb: 82 194 255;
+  --robot-accent-dim: #1ca8fa;
+  --robot-tint: #daf3ff;
+  --robot-bg: #030a17;
+  --robot-bg-deep: #020711;
+  --robot-bg-raise: #061022;
+}
 html[data-accent="violet"] {
   --accent: #a78bfa;
   --accent-dim: #8b5cf6;
@@ -336,17 +161,9 @@ html[data-accent="violet"] {
   --robot-accent-rgb: 167 139 250;
   --robot-accent-dim: #8b5cf6;
   --robot-tint: #ede9fe;
-}
-html[data-accent="emerald"] {
-  --accent: #34d399;
-  --accent-dim: #10b981;
-  --accent-ink: #022c1e;
-  --accent-rgb: 52 211 153;
-  --button: #047857;
-  --robot-accent: #34d399;
-  --robot-accent-rgb: 52 211 153;
-  --robot-accent-dim: #10b981;
-  --robot-tint: #d1fae5;
+  --robot-bg: #0b0618;
+  --robot-bg-deep: #07040f;
+  --robot-bg-raise: #110a24;
 }
 html[data-accent="amber"] {
   --accent: #fbbf24;
@@ -358,6 +175,9 @@ html[data-accent="amber"] {
   --robot-accent-rgb: 251 191 36;
   --robot-accent-dim: #f59e0b;
   --robot-tint: #fef3c7;
+  --robot-bg: #120c03;
+  --robot-bg-deep: #0b0702;
+  --robot-bg-raise: #1a1206;
 }
 html[data-accent="rose"] {
   --accent: #fb7185;
@@ -369,6 +189,9 @@ html[data-accent="rose"] {
   --robot-accent-rgb: 251 113 133;
   --robot-accent-dim: #f43f5e;
   --robot-tint: #ffe4e6;
+  --robot-bg: #14060b;
+  --robot-bg-deep: #0d0407;
+  --robot-bg-raise: #1c0a11;
 }
 html[data-accent="teal"] {
   --accent: #2dd4bf;
@@ -380,39 +203,23 @@ html[data-accent="teal"] {
   --robot-accent-rgb: 45 212 191;
   --robot-accent-dim: #14b8a6;
   --robot-tint: #ccfbf1;
-}
-/* Dark mode follows the accent's hue, as azure's dark page is navy: each
-   accent has its own near-black page and surfaces. --robot-bg* carry the same
-   colours to the 3D scene's fog and ground (components/tour/Tour.tsx). */
-:root {
-  --robot-bg: #030a17;
-  --robot-bg-deep: #020711;
-  --robot-bg-raise: #061022;
-}
-html[data-accent="violet"] {
-  --robot-bg: #0b0618;
-  --robot-bg-deep: #07040f;
-  --robot-bg-raise: #110a24;
-}
-html[data-accent="emerald"] {
-  --robot-bg: #03110c;
-  --robot-bg-deep: #020b08;
-  --robot-bg-raise: #061a13;
-}
-html[data-accent="amber"] {
-  --robot-bg: #120c03;
-  --robot-bg-deep: #0b0702;
-  --robot-bg-raise: #1a1206;
-}
-html[data-accent="rose"] {
-  --robot-bg: #14060b;
-  --robot-bg-deep: #0d0407;
-  --robot-bg-raise: #1c0a11;
-}
-html[data-accent="teal"] {
   --robot-bg: #031213;
   --robot-bg-deep: #020c0d;
   --robot-bg-raise: #061a1c;
+}
+html[data-theme="dark"][data-accent="azure"] {
+  --bg: #030a17;
+  --bg-deep: #020711;
+  --bg-raise: #061022;
+  --panel: rgb(0 18 48 / 0.8);
+  --surface: #0a1324;
+  --surface-sunk: #06152e;
+  --glass-rgb: 0 15 46;
+  --fill: #1a2335;
+  --fill-hover: #26344e;
+  --fill-strong: #3d4a60;
+  --banner: rgb(7 20 38 / 0.92);
+  --bubble: rgb(0 18 48 / 0.9);
 }
 html[data-theme="dark"][data-accent="violet"] {
   --bg: #0b0618;
@@ -427,20 +234,6 @@ html[data-theme="dark"][data-accent="violet"] {
   --fill-strong: #463d60;
   --banner: rgb(22 12 44 / 0.92);
   --bubble: rgb(24 10 56 / 0.9);
-}
-html[data-theme="dark"][data-accent="emerald"] {
-  --bg: #03110c;
-  --bg-deep: #020b08;
-  --bg-raise: #061a13;
-  --panel: rgb(0 40 26 / 0.8);
-  --surface: #0a1f18;
-  --surface-sunk: #061712;
-  --glass-rgb: 0 30 20;
-  --fill: #15261f;
-  --fill-hover: #1e352c;
-  --fill-strong: #3a5148;
-  --banner: rgb(8 30 22 / 0.92);
-  --bubble: rgb(0 40 26 / 0.9);
 }
 html[data-theme="dark"][data-accent="amber"] {
   --bg: #120c03;
@@ -484,18 +277,17 @@ html[data-theme="dark"][data-accent="teal"] {
   --banner: rgb(8 32 34 / 0.92);
   --bubble: rgb(0 42 44 / 0.9);
 }
-
+html[data-theme="light"][data-accent="azure"] {
+  --accent: #0a6fc4;
+  --accent-dim: #075aa3;
+  --accent-ink: #ffffff;
+  --accent-rgb: 10 111 196;
+}
 html[data-theme="light"][data-accent="violet"] {
   --accent: #6d28d9;
   --accent-dim: #5b21b6;
   --accent-ink: #ffffff;
   --accent-rgb: 109 40 217;
-}
-html[data-theme="light"][data-accent="emerald"] {
-  --accent: #047857;
-  --accent-dim: #065f46;
-  --accent-ink: #ffffff;
-  --accent-rgb: 4 120 87;
 }
 html[data-theme="light"][data-accent="amber"] {
   --accent: #b45309;
@@ -515,7 +307,6 @@ html[data-theme="light"][data-accent="teal"] {
   --accent-ink: #ffffff;
   --accent-rgb: 15 118 110;
 }
-
 /* White logo marks turn near-black on the light page. */
 html[data-theme="light"] [data-light-mark] {
   filter: invert(1) brightness(0.3);

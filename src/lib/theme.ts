@@ -1,74 +1,46 @@
-/**
- * Appearance: light or dark mode, the light mode's style and the accent colour.
- * They live on <html data-theme data-light data-accent>, which the boot script
- * in site/Document.tsx sets before paint by the same rules as `preferredTheme()`,
- * `savedLightStyle()` and `savedAccent()`; keep them in sync. CSS keys off the
- * attributes (globals.css) and the tour follows `THEME_EVENT`.
+﻿/**
+ * Appearance: light or dark mode and the accent colour, the two choices in
+ * the colours pop-up (nav/AppearancePicker.tsx). They live on
+ * <html data-theme data-accent>, which the boot script in site/Document.tsx
+ * sets before paint by the same rules as `preferredTheme()` and
+ * `currentAccent()`; keep them in sync. CSS keys off the attributes
+ * (globals.css) and the tour follows `THEME_EVENT`.
  */
 export type Theme = "light" | "dark";
 
-/** The light mode's page colours (globals.css, html[data-light]). */
-export const LIGHT_STYLES = ["white", "mist", "paper", "gray", "dusk", "sage", "lavender", "sky", "blush"] as const;
-export type LightStyle = (typeof LIGHT_STYLES)[number];
-
-/** Accent colours (globals.css, html[data-accent]). Azure is the default. */
-export const ACCENTS = ["azure", "violet", "emerald", "amber", "rose", "teal"] as const;
+/** Accent colours (globals.css, html[data-accent]). Emerald, the first, is :root's. */
+export const ACCENTS = ["emerald", "azure", "violet", "amber", "rose", "teal"] as const;
 export type Accent = (typeof ACCENTS)[number];
 
-
-export const DEFAULT_LIGHT_STYLE: LightStyle = "white";
-export const DEFAULT_ACCENT: Accent = "azure";
+export const DEFAULT_ACCENT: Accent = "emerald";
 
 /** localStorage keys that remember the visitor's choices. */
 export const THEME_STORAGE_KEY = "theme";
-export const LIGHT_STYLE_STORAGE_KEY = "light-style";
 export const ACCENT_STORAGE_KEY = "accent";
 
-/**
- * Layout choices with no colours of their own, each kept on an <html> data
- * attribute (`attr`, as a dataset key) and in localStorage (`key`); the first
- * option is the default. The boot script in site/Document.tsx applies them.
- * - titles: the section headings (ui/SectionTitle.module.css);
- * - projectText: the text beside each project (sections/Projects.module.css);
- * - bubbleSize, bubblePos: the robot's speech bubble, a pill
- *   (tour/Tour.module.css; the position is worked out in scene/Tour.ts).
- */
-export const LAYOUT_CHOICES = {
-  titles: { key: "titles", attr: "titles", options: ["rule", "eyebrow", "numeral", "underline", "plain"] },
-  projectText: { key: "project-text", attr: "projectText", options: ["terminal", "clean", "tags", "editorial"] },
-  bubbleSize: { key: "bubble-size", attr: "bubbleSize", options: ["large", "medium", "xl"] },
-  bubblePos: { key: "bubble-pos", attr: "bubblePos", options: ["side", "above", "left", "high"] },
-} as const;
-
-export type LayoutChoice = keyof typeof LAYOUT_CHOICES;
-export type LayoutOption<C extends LayoutChoice> = (typeof LAYOUT_CHOICES)[C]["options"][number];
-
-/** The option on the page now for a layout choice. */
-export function currentLayout<C extends LayoutChoice>(choice: C): LayoutOption<C> {
-  const { attr, options } = LAYOUT_CHOICES[choice];
-  const value = typeof document === "undefined" ? undefined : document.documentElement.dataset[attr];
-  return ((options as readonly string[]).includes(value ?? "") ? value : options[0]) as LayoutOption<C>;
-}
-
-/** Picks an option for a layout choice and remembers it. */
-export function setLayout<C extends LayoutChoice>(choice: C, option: LayoutOption<C>) {
-  const { key, attr } = LAYOUT_CHOICES[choice];
-  try {
-    localStorage.setItem(key, option);
-  } catch {
-    // Storage disabled: the choice just won't be remembered.
-  }
-  document.documentElement.dataset[attr] = option;
-  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: currentTheme() }));
-}
-
-/** Fired on window whenever the theme, light style or accent changes. */
+/** Fired on window whenever the theme or accent changes. */
 export const THEME_EVENT = "site:theme";
 
 export const isTheme = (value: unknown): value is Theme => value === "light" || value === "dark";
-export const isLightStyle = (value: unknown): value is LightStyle =>
-  (LIGHT_STYLES as readonly unknown[]).includes(value);
 export const isAccent = (value: unknown): value is Accent => (ACCENTS as readonly unknown[]).includes(value);
+
+/** The accent on the page now. */
+export function currentAccent(): Accent {
+  if (typeof document === "undefined") return DEFAULT_ACCENT;
+  const accent = document.documentElement.dataset.accent;
+  return isAccent(accent) ? accent : DEFAULT_ACCENT;
+}
+
+/** Picks the accent colour and remembers it. */
+export function setAccent(accent: Accent) {
+  try {
+    localStorage.setItem(ACCENT_STORAGE_KEY, accent);
+  } catch {
+    // Storage disabled: the choice just won't be remembered.
+  }
+  document.documentElement.dataset.accent = accent;
+  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: currentTheme() }));
+}
 
 function read(key: string): string | null {
   try {
@@ -105,19 +77,6 @@ export function currentTheme(): Theme {
   return document.documentElement.dataset.theme === "light" ? "light" : "dark";
 }
 
-/** The light style on the page now. */
-export function currentLightStyle(): LightStyle {
-  if (typeof document === "undefined") return DEFAULT_LIGHT_STYLE;
-  const style = document.documentElement.dataset.light;
-  return isLightStyle(style) ? style : DEFAULT_LIGHT_STYLE;
-}
-
-/** The accent on the page now. */
-export function currentAccent(): Accent {
-  if (typeof document === "undefined") return DEFAULT_ACCENT;
-  const accent = document.documentElement.dataset.accent;
-  return isAccent(accent) ? accent : DEFAULT_ACCENT;
-}
 
 const announce = () =>
   window.dispatchEvent(new CustomEvent<Theme>(THEME_EVENT, { detail: currentTheme() }));
@@ -134,21 +93,6 @@ export function setTheme(theme: Theme) {
   apply(theme);
 }
 
-/** Picks the light mode's style, switches to light mode and remembers both. */
-export function setLightStyle(style: LightStyle) {
-  save(LIGHT_STYLE_STORAGE_KEY, style);
-  save(THEME_STORAGE_KEY, "light");
-  document.documentElement.dataset.light = style;
-  document.documentElement.dataset.theme = "light";
-  announce();
-}
-
-/** Picks the accent colour and remembers it. */
-export function setAccent(accent: Accent) {
-  save(ACCENT_STORAGE_KEY, accent);
-  document.documentElement.dataset.accent = accent;
-  announce();
-}
 
 /**
  * Calls `listener` on every appearance change, and follows the device's

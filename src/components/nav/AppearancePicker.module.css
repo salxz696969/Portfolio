@@ -63,7 +63,12 @@
   outline-offset: 1px;
 }
 
-/* The colour sample: a page with a card on it, or the accent's fill. */
+.modes {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* The colour sample: each mode's page in the current accent's hue, or the
+   accent's fill. */
 .chip {
   position: relative;
   display: grid;
@@ -80,22 +85,19 @@
   outline-offset: 2px;
 }
 
-.card {
-  position: absolute;
-  inset: 8px 6px 0 12px;
-  border-radius: 4px 4px 0 0;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06);
-}
-
-/* Dark mode's sample: the dark page with its moon. */
-.dark {
-  background: #030a17;
-  color: #e6eef9;
-}
-
-.dark svg {
+.chip svg {
   width: 14px;
   height: 14px;
+}
+
+.dark {
+  background: var(--robot-bg);
+  color: var(--robot-accent);
+}
+
+.light {
+  background: color-mix(in srgb, var(--robot-accent) 4%, #f8fafb);
+  color: var(--button);
 }
 
 .dot {
@@ -103,49 +105,9 @@
   border-radius: 50%;
 }
 
-.tick,
-.tickOnColour {
-  position: relative;
-  width: 14px;
-  height: 14px;
-}
-
 .tick {
-  color: #0b1a30;
-}
-
-.tickOnColour {
+  position: relative;
   color: #fff;
-}
-
-/* Layout choices: named buttons that wrap. */
-.words {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-
-.word {
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--fill);
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.word:hover {
-  background: var(--fill-hover);
-}
-
-.word[aria-pressed="true"] {
-  background: var(--button);
-  color: var(--button-ink);
 }
 
 .name {

@@ -394,10 +394,6 @@ export class ModelRobot implements TourRobot {
     this.accent = hexNumber(scenePalette().accent);
     for (const ring of this.rings) ring.material.color.setHex(this.accent);
     this.thrusterLight.color.setHex(this.accent);
-    const old = this.hoverGlow.material.map;
-    this.hoverGlow.material.map = radialGlow();
-    this.hoverGlow.material.needsUpdate = true;
-    old?.dispose();
   }
 
   dispose() {

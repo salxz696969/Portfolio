@@ -2,7 +2,7 @@ import type { ExperienceId } from "@/content/experience";
 import type { SocialId } from "@/content/profile";
 import type { ProjectId } from "@/content/projects";
 import type { StackGroupId } from "@/content/stack";
-import type { Accent, LayoutChoice, LayoutOption, LightStyle } from "@/lib/theme";
+import type { Accent } from "@/lib/theme";
 
 export interface ProjectCopy {
   name: string;
@@ -60,20 +60,16 @@ export interface Dictionary {
     tui: string;
     /** Its tooltip, and its name where only the icon shows. */
     tuiHint: string;
-    /** The light/dark button's name and tooltip, by the theme it switches to. */
-    toLight: string;
-    toDark: string;
     /** The appearance picker: its button, its two groups and each choice's name. */
     appearance: {
       button: string;
-      /** The group's heading, and its dark-mode choice. */
-      lightStyle: string;
+      /** The mode group's heading and its two choices. */
+      mode: string;
       dark: string;
+      light: string;
+      /** The accent group's heading and each colour's name. */
       accent: string;
-      styles: Record<LightStyle, string>;
       accents: Record<Accent, string>;
-      /** Headings and names for the layout choices (lib/theme.ts LAYOUT_CHOICES). */
-      layouts: { [C in LayoutChoice]: { heading: string; options: Record<LayoutOption<C>, string> } };
     };
   };
   social: Record<SocialId, string> & { listLabel: string };

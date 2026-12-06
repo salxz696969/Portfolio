@@ -25,40 +25,13 @@ export const ja: Dictionary = {
     language: "言語",
     tui: "Terminal",
     tuiHint: "ターミナル版を開く",
-    toLight: "ライトモードに切り替え",
-    toDark: "ダークモードに切り替え",
     appearance: {
       button: "カラー",
-      lightStyle: "ページ",
+      mode: "モード",
       dark: "ダーク",
+      light: "ライト",
       accent: "アクセント",
-      styles: { white: "ホワイト", mist: "ミスト", paper: "ペーパー", gray: "グレー", dusk: "ダスク", sage: "セージ", lavender: "ラベンダー", sky: "スカイ", blush: "ブラッシュ" },
-      accents: {
-        azure: "アジュール",
-        violet: "バイオレット",
-        emerald: "エメラルド",
-        amber: "アンバー",
-        rose: "ローズ",
-        teal: "ティール",
-      },
-      layouts: {
-        bubbleSize: {
-          heading: "吹き出し：サイズ",
-          options: { medium: "中", large: "大", xl: "特大" },
-        },
-        bubblePos: {
-          heading: "吹き出し：位置",
-          options: { side: "右", left: "左", above: "上", high: "高め" },
-        },
-        titles: {
-          heading: "セクション見出し",
-          options: { rule: "ライン", eyebrow: "アイブロウ", numeral: "数字", underline: "下線", plain: "シンプル" },
-        },
-        projectText: {
-          heading: "プロジェクト説明",
-          options: { terminal: "ターミナル", clean: "クリーン", tags: "タグ", editorial: "エディトリアル" },
-        },
-      },
+      accents: { emerald: "エメラルド", azure: "アジュール", violet: "バイオレット", amber: "アンバー", rose: "ローズ", teal: "ティール" },
     },
   },
   social: {

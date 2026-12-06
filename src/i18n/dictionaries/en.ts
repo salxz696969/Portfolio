@@ -24,40 +24,13 @@ export const en: Dictionary = {
     language: "Language",
     tui: "Terminal",
     tuiHint: "Open the terminal version",
-    toLight: "Switch to light mode",
-    toDark: "Switch to dark mode",
     appearance: {
       button: "Colours",
-      lightStyle: "Page",
+      mode: "Mode",
       dark: "Dark",
+      light: "Light",
       accent: "Accent",
-      styles: { white: "White", mist: "Mist", paper: "Paper", gray: "Gray", dusk: "Dusk", sage: "Sage", lavender: "Lavender", sky: "Sky", blush: "Blush" },
-      accents: {
-        azure: "Azure",
-        violet: "Violet",
-        emerald: "Emerald",
-        amber: "Amber",
-        rose: "Rose",
-        teal: "Teal",
-      },
-      layouts: {
-        bubbleSize: {
-          heading: "Robot's speech: size",
-          options: { medium: "Medium", large: "Large", xl: "Extra large" },
-        },
-        bubblePos: {
-          heading: "Robot's speech: position",
-          options: { side: "Right", left: "Left", above: "Above", high: "High" },
-        },
-        titles: {
-          heading: "Section titles",
-          options: { rule: "Line", eyebrow: "Eyebrow", numeral: "Numeral", underline: "Underline", plain: "Plain" },
-        },
-        projectText: {
-          heading: "Project text",
-          options: { terminal: "Terminal", clean: "Clean", tags: "Tags", editorial: "Editorial" },
-        },
-      },
+      accents: { emerald: "Emerald", azure: "Azure", violet: "Violet", amber: "Amber", rose: "Rose", teal: "Teal" },
     },
   },
   social: {
