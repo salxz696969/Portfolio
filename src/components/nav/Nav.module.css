@@ -263,13 +263,14 @@
   gap: 10px;
   /* Tall enough to meet the next item, so the space between them is hoverable. */
   padding: 12px 0;
-  color: var(--muted-2);
+  color: var(--rail-ink, var(--muted-2));
   transition: color 0.35s var(--ease);
 }
 
-/* On the light page the paler gray blends in: the rail takes the stronger one. */
-:global(html[data-theme="light"]) .rail a {
-  color: var(--muted);
+/* On the light page the paler gray blends in: the rail takes the stronger one
+   (a variable, so the current and hovered items' accent still wins). */
+:global(html[data-theme="light"]) .rail {
+  --rail-ink: var(--muted);
 }
 
 .rail a svg {
