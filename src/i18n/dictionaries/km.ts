@@ -26,6 +26,21 @@ export const km: Dictionary = {
     tuiHint: "បើកកំណែ terminal",
     toLight: "ប្ដូរទៅរបៀបភ្លឺ",
     toDark: "ប្ដូរទៅរបៀបងងឹត",
+    appearance: {
+      button: "ពណ៌",
+      lightStyle: "ទំព័រ",
+      dark: "ងងឹត",
+      accent: "ពណ៌សំខាន់",
+      styles: { white: "ស", mist: "អ័ព្ទ", paper: "ក្រដាស", gray: "ប្រផេះ", dusk: "ព្រលប់" },
+      accents: {
+        azure: "ខៀវ",
+        violet: "ស្វាយ",
+        emerald: "បៃតង",
+        amber: "លឿងទុំ",
+        rose: "ផ្កាឈូក",
+        teal: "បៃតងខៀវ",
+      },
+    },
   },
   social: {
     listLabel: "បណ្តាញសង្គម និងទំនាក់ទំនង",

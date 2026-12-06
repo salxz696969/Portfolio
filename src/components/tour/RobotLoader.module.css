@@ -92,7 +92,7 @@
   --muted: #a6b2c8;
   --muted-2: #6f7f9d;
   --accent: var(--robot-accent);
-  --accent-rgb: 82 194 255;
+  --accent-rgb: var(--robot-accent-rgb);
   position: absolute;
   inset: 10% 7.5% 13%;
   display: flex;

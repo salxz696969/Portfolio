@@ -2,6 +2,7 @@ import type { ExperienceId } from "@/content/experience";
 import type { SocialId } from "@/content/profile";
 import type { ProjectId } from "@/content/projects";
 import type { StackGroupId } from "@/content/stack";
+import type { Accent, LightStyle } from "@/lib/theme";
 
 export interface ProjectCopy {
   name: string;
@@ -62,6 +63,16 @@ export interface Dictionary {
     /** The light/dark button's name and tooltip, by the theme it switches to. */
     toLight: string;
     toDark: string;
+    /** The appearance picker: its button, its two groups and each choice's name. */
+    appearance: {
+      button: string;
+      /** The group's heading, and its dark-mode choice. */
+      lightStyle: string;
+      dark: string;
+      accent: string;
+      styles: Record<LightStyle, string>;
+      accents: Record<Accent, string>;
+    };
   };
   social: Record<SocialId, string> & { listLabel: string };
   hero: {

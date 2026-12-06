@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
-import { DEFAULT_PALETTE, paletteById } from "@/scene/palette";
-import { currentTheme, subscribeTheme } from "@/lib/theme";
+import { DEFAULT_PALETTE, paletteById, type Palette } from "@/scene/palette";
+import { currentLightStyle, currentTheme, subscribeTheme } from "@/lib/theme";
 import type { DeckDesign } from "@/scene/deckLayouts";
 import { setTourLoading, unlockScroll } from "./loading";
 import styles from "./Tour.module.css";
@@ -20,7 +20,23 @@ interface TourProps {
 }
 
 const DECK_DESIGN: DeckDesign = "drum";
-const PALETTE = paletteById(DEFAULT_PALETTE);
+
+/**
+ * The default palette in the visitor's accent colour: the robot's colours from
+ * globals.css (html[data-accent]), read once as the scene is built, so a new
+ * accent reaches the 3D scene on the next page load.
+ */
+function scenePaletteFromPage(): Palette {
+  const base = paletteById(DEFAULT_PALETTE);
+  const css = getComputedStyle(document.documentElement);
+  const pick = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+  return {
+    ...base,
+    accent: pick("--robot-accent", base.accent),
+    accentDim: pick("--robot-accent-dim", base.accentDim),
+    tint: pick("--robot-tint", base.tint),
+  };
+}
 
 /**
  * Mounts the 3D robot tour after hydration. The scene code (three.js, GSAP,
@@ -41,7 +57,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
   }, [copy]);
 
   // Light or dark mode: the running scene's fog and lighting follow the page.
-  useEffect(() => subscribeTheme((theme) => handleRef.current?.setTheme(theme)), []);
+  useEffect(() => subscribeTheme((theme) => handleRef.current?.setTheme(theme, currentLightStyle())), []);
 
   useEffect(() => {
     const container = stageRef.current;
@@ -94,7 +110,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
           carModelUrl,
           faceStyle,
           deckDesign: DECK_DESIGN,
-          palette: PALETTE,
+          palette: scenePaletteFromPage(),
         });
         // Unmounted while the model loaded: tear the new tour straight down.
         if (cancelled) {
@@ -102,7 +118,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
           return;
         }
         handleRef.current = handle;
-        handle.setTheme(currentTheme());
+        handle.setTheme(currentTheme(), currentLightStyle());
         setTourLoading({ models: 1, ready: true });
         unlockScroll();
         // The language changed while the model loaded.

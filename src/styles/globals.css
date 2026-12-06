@@ -48,8 +48,12 @@
   --scrollbar: rgb(255 255 255 / 0.13);
   /* Bash's green, for the projects' `cd` prompts and stations ("r g b"). */
   --term: 74 222 128;
-  /* The robot's own screens keep the azure in both themes. */
+  /* The robot's own screens keep the dark theme's accent in both themes; the
+     3D scene reads these when it is built (components/tour/Tour.tsx). */
   --robot-accent: #52c2ff;
+  --robot-accent-rgb: 82 194 255;
+  --robot-accent-dim: #1ca8fa;
+  --robot-tint: #daf3ff;
   /* White logo marks (and their tag tint), dark in light mode. */
   --mark-light: #ffffff;
   /* NexTask's tooltips: the dark theme's light slate, the light theme's dark slate. */
@@ -119,6 +123,209 @@ html[data-theme="light"] {
   --tip-ink: #ffffff;
 }
 
+/* The light mode's other styles (html[data-light], picked in
+   nav/AppearancePicker.tsx). "white" is the block above. The 3D scene's fog
+   and ground follow LIGHT_BACKDROPS in src/scene/palette.ts: keep --bg and
+   --bg-raise in step with it. */
+
+/* Mist: a soft steel blue-gray, no bright white. */
+html[data-theme="light"][data-light="mist"] {
+  --bg: #dfe6ef;
+  --bg-deep: #d3dce7;
+  --bg-raise: #eaeff5;
+  --panel: rgb(234 239 245 / 0.88);
+  --text: #0f1d33;
+  --muted: #44546b;
+  --fill: #d0d9e4;
+  --fill-strong: #b4c0cf;
+  --fill-hover: #c4cfdb;
+  --surface: #edf1f6;
+  --surface-sunk: #d6dee8;
+  --glass-rgb: 237 241 246;
+  --track-dot: #b4c0cf;
+  --banner: rgb(237 241 246 / 0.94);
+  --pdf-bg: #cfd8e3;
+  --bubble: rgb(237 241 246 / 0.95);
+}
+
+/* Paper: warm cream and ivory, with warm charcoal text. */
+html[data-theme="light"][data-light="paper"] {
+  --bg: #f3eee5;
+  --bg-deep: #e9e2d6;
+  --bg-raise: #faf7f1;
+  --panel: rgb(250 247 241 / 0.88);
+  --line: rgb(60 45 25 / 0.14);
+  --text: #1f1b16;
+  --muted: #5b5347;
+  --muted-2: #746b5d;
+  --fill: #e8e1d4;
+  --fill-strong: #cfc5b3;
+  --fill-hover: #ddd5c6;
+  --surface: #fbf8f2;
+  --surface-sunk: #ebe4d8;
+  --glass-rgb: 251 248 242;
+  --backdrop: rgb(40 30 15 / 0.45);
+  --shadow-panel: 0 0 0 1px rgb(60 45 25 / 0.07), 0 24px 64px rgb(60 45 25 / 0.16);
+  --shadow-soft: 0 6px 18px rgb(60 45 25 / 0.16);
+  --track: rgb(60 45 25 / 0.12);
+  --track-dot: #cfc5b3;
+  --banner: rgb(251 248 242 / 0.94);
+  --shadow-banner: 0 0 0 1px rgb(60 45 25 / 0.07), 0 18px 50px rgb(60 45 25 / 0.2);
+  --pdf-bg: #e3dccf;
+  --bubble: rgb(251 248 242 / 0.95);
+  --shadow-bubble: 0 16px 40px -18px rgb(60 45 25 / 0.45);
+  --dots: rgb(60 45 25 / 0.08);
+  --scrollbar: rgb(60 45 25 / 0.22);
+  --mark-light: #1f1b16;
+}
+
+/* Gray: a plain neutral gray, like iOS grouped settings, with white cards. */
+html[data-theme="light"][data-light="gray"] {
+  --bg: #e5e6e9;
+  --bg-deep: #d9dbdf;
+  --bg-raise: #f4f4f6;
+  --panel: rgb(247 247 248 / 0.88);
+  --line: rgb(20 22 28 / 0.12);
+  --text: #16181c;
+  --muted: #50555e;
+  --muted-2: #686d77;
+  --fill: #dcdee2;
+  --fill-strong: #c2c5cb;
+  --fill-hover: #d1d3d8;
+  --surface: #f7f7f8;
+  --surface-sunk: #e1e3e6;
+  --glass-rgb: 247 247 248;
+  --backdrop: rgb(15 16 20 / 0.45);
+  --shadow-panel: 0 0 0 1px rgb(20 22 28 / 0.06), 0 24px 64px rgb(20 22 28 / 0.16);
+  --shadow-soft: 0 6px 18px rgb(20 22 28 / 0.16);
+  --track: rgb(20 22 28 / 0.12);
+  --track-dot: #c2c5cb;
+  --banner: rgb(247 247 248 / 0.94);
+  --shadow-banner: 0 0 0 1px rgb(20 22 28 / 0.06), 0 18px 50px rgb(20 22 28 / 0.2);
+  --pdf-bg: #d6d8dc;
+  --bubble: rgb(247 247 248 / 0.95);
+  --shadow-bubble: 0 16px 40px -18px rgb(20 22 28 / 0.45);
+  --dots: rgb(20 22 28 / 0.08);
+  --scrollbar: rgb(20 22 28 / 0.2);
+  --mark-light: #16181c;
+}
+
+/* Dusk: a dim slate blue between light and dark, the least glare. */
+html[data-theme="light"][data-light="dusk"] {
+  --bg: #c3cddb;
+  --bg-deep: #b6c1d0;
+  --bg-raise: #d2dae5;
+  --panel: rgb(210 218 229 / 0.9);
+  --line: rgb(10 25 50 / 0.16);
+  --text: #0a1628;
+  --muted: #34435a;
+  --muted-2: #46566e;
+  --fill: #b3bfcf;
+  --fill-strong: #96a4b8;
+  --fill-hover: #a7b4c6;
+  --surface: #d5dde8;
+  --surface-sunk: #bac5d4;
+  --glass-rgb: 213 221 232;
+  --backdrop: rgb(10 20 40 / 0.5);
+  --track: rgb(10 25 50 / 0.16);
+  --track-dot: #96a4b8;
+  --banner: rgb(213 221 232 / 0.94);
+  --pdf-bg: #b3bfcf;
+  --bubble: rgb(213 221 232 / 0.95);
+  --dots: rgb(10 25 50 / 0.1);
+  --scrollbar: rgb(10 25 50 / 0.25);
+}
+
+/* Accent colours (html[data-accent], picked in nav/AppearancePicker.tsx).
+   Azure is :root's. Each sets the dark theme's accent, the button fill (white
+   text reads on it) and the robot's colours; the second rule sets the deeper
+   shade the light theme needs. */
+html[data-accent="violet"] {
+  --accent: #a78bfa;
+  --accent-dim: #8b5cf6;
+  --accent-ink: #150a2e;
+  --accent-rgb: 167 139 250;
+  --button: #7c3aed;
+  --robot-accent: #a78bfa;
+  --robot-accent-rgb: 167 139 250;
+  --robot-accent-dim: #8b5cf6;
+  --robot-tint: #ede9fe;
+}
+html[data-accent="emerald"] {
+  --accent: #34d399;
+  --accent-dim: #10b981;
+  --accent-ink: #022c1e;
+  --accent-rgb: 52 211 153;
+  --button: #047857;
+  --robot-accent: #34d399;
+  --robot-accent-rgb: 52 211 153;
+  --robot-accent-dim: #10b981;
+  --robot-tint: #d1fae5;
+}
+html[data-accent="amber"] {
+  --accent: #fbbf24;
+  --accent-dim: #f59e0b;
+  --accent-ink: #2a1a02;
+  --accent-rgb: 251 191 36;
+  --button: #c2410c;
+  --robot-accent: #fbbf24;
+  --robot-accent-rgb: 251 191 36;
+  --robot-accent-dim: #f59e0b;
+  --robot-tint: #fef3c7;
+}
+html[data-accent="rose"] {
+  --accent: #fb7185;
+  --accent-dim: #f43f5e;
+  --accent-ink: #2d0610;
+  --accent-rgb: 251 113 133;
+  --button: #e11d48;
+  --robot-accent: #fb7185;
+  --robot-accent-rgb: 251 113 133;
+  --robot-accent-dim: #f43f5e;
+  --robot-tint: #ffe4e6;
+}
+html[data-accent="teal"] {
+  --accent: #2dd4bf;
+  --accent-dim: #14b8a6;
+  --accent-ink: #022a26;
+  --accent-rgb: 45 212 191;
+  --button: #0f766e;
+  --robot-accent: #2dd4bf;
+  --robot-accent-rgb: 45 212 191;
+  --robot-accent-dim: #14b8a6;
+  --robot-tint: #ccfbf1;
+}
+html[data-theme="light"][data-accent="violet"] {
+  --accent: #6d28d9;
+  --accent-dim: #5b21b6;
+  --accent-ink: #ffffff;
+  --accent-rgb: 109 40 217;
+}
+html[data-theme="light"][data-accent="emerald"] {
+  --accent: #047857;
+  --accent-dim: #065f46;
+  --accent-ink: #ffffff;
+  --accent-rgb: 4 120 87;
+}
+html[data-theme="light"][data-accent="amber"] {
+  --accent: #b45309;
+  --accent-dim: #92400e;
+  --accent-ink: #ffffff;
+  --accent-rgb: 180 83 9;
+}
+html[data-theme="light"][data-accent="rose"] {
+  --accent: #be123c;
+  --accent-dim: #9f1239;
+  --accent-ink: #ffffff;
+  --accent-rgb: 190 18 60;
+}
+html[data-theme="light"][data-accent="teal"] {
+  --accent: #0f766e;
+  --accent-dim: #115e59;
+  --accent-ink: #ffffff;
+  --accent-rgb: 15 118 110;
+}
+
 /* White logo marks turn near-black on the light page. */
 html[data-theme="light"] [data-light-mark] {
   filter: invert(1) brightness(0.3);
@@ -157,7 +364,7 @@ html[data-drive] {
     inset 0 0 0 1px var(--cap-edge);
   --cap-icon: #4a5a72;
   --cap-hover: #0b1a30;
-  --cap-current: #0a74d1;
+  --cap-current: var(--button);
   --cap-fold: #eef1f5;
   --cap-fold-blend: lighten;
   /* Tooltips over the bright map are NexTask's light-theme ones, in both themes. */

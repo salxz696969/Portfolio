@@ -1,0 +1,127 @@
+.root {
+  position: relative;
+}
+
+.trigger {
+  width: 32px;
+  padding: 0;
+}
+
+/* The pop-up under the button, aligned to its right edge. */
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 264px;
+  padding: 14px 14px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  border: 1px solid var(--line);
+}
+
+.heading {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.grid:last-child {
+  margin-bottom: 4px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: var(--fill);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* The colour sample: a page with a card on it, or the accent's fill. */
+.chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 28px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  overflow: hidden;
+}
+
+.choice[aria-pressed="true"] .chip {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.card {
+  position: absolute;
+  inset: 8px 6px 0 12px;
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+
+/* Dark mode's sample: the dark page with its moon. */
+.dark {
+  background: #030a17;
+  color: #e6eef9;
+}
+
+.dark svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dot {
+  width: 28px;
+  border-radius: 50%;
+}
+
+.tick,
+.tickOnColour {
+  position: relative;
+  width: 14px;
+  height: 14px;
+}
+
+.tick {
+  color: #0b1a30;
+}
+
+.tickOnColour {
+  color: #fff;
+}
+
+.name {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.choice[aria-pressed="true"] .name {
+  color: var(--text);
+}
