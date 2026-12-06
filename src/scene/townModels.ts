@@ -43,7 +43,7 @@ export class TownModels {
   private readonly models = new Map<string, Object3D>();
   private readonly clips: AnimationClip[];
   private readonly merged = new Map<string, ModelPart[]>();
-  private readonly sizes = new Map<string, { w: number; h: number; d: number }>();
+  private readonly sizes = new Map<string, { w: number; h: number; d: number; base: number }>();
 
   constructor(gltf: GLTF) {
     this.clips = gltf.animations;
@@ -73,7 +73,8 @@ export class TownModels {
     const model = this.models.get(key);
     if (!model) return undefined;
     const copy = pose ? cloneSkinned(model) : model.clone();
-    copy.position.set(0, 0, 0);
+    // Its lowest point on the ground.
+    copy.position.set(0, -this.size(key).base * scale, 0);
     copy.rotation.set(0, 0, 0);
     copy.scale.setScalar(scale);
     const wrapper = new Group();
@@ -89,15 +90,19 @@ export class TownModels {
     return wrapper;
   }
 
-  /** Model `key`'s size, unscaled: width (x), height and depth (z); zero if missing. */
+  /**
+   * Model `key`'s size, unscaled: width (x), height and depth (z), and `base`,
+   * the height of its lowest point (some models dip below their origin, like
+   * KayKit's cars' wheels); zero if missing.
+   */
   size(key: string) {
     let size = this.sizes.get(key);
     if (!size) {
       const model = this.models.get(key);
       const box = model ? new Box3().setFromObject(model) : new Box3();
       size = box.isEmpty()
-        ? { w: 0, h: 0, d: 0 }
-        : { w: box.max.x - box.min.x, h: box.max.y - box.min.y, d: box.max.z - box.min.z };
+        ? { w: 0, h: 0, d: 0, base: 0 }
+        : { w: box.max.x - box.min.x, h: box.max.y - box.min.y, d: box.max.z - box.min.z, base: box.min.y };
       this.sizes.set(key, size);
     }
     return size;
@@ -113,7 +118,8 @@ export class TownModels {
     const model = this.models.get(key);
     const byMaterial = new Map<Material, BufferGeometry[]>();
     if (model) {
-      const inverse = new Matrix4().copy(model.matrixWorld).invert();
+      // In the model's own frame, lifted so its lowest point is on the ground.
+      const inverse = new Matrix4().copy(model.matrixWorld).invert().premultiply(new Matrix4().makeTranslation(0, -this.size(key).base, 0));
       model.traverse((node) => {
         if (!(node instanceof Mesh) || node instanceof SkinnedMesh) return;
         const material = Array.isArray(node.material) ? node.material[0] : node.material;

@@ -24,6 +24,7 @@ export function Portfolio() {
     () => ({
       robot: dict.robot,
       stack: stack.map((group) => ({ title: dict.stack.groups[group.id], items: group.items })),
+      places: dict.experience.places,
     }),
     [dict],
   );

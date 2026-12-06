@@ -52,6 +52,8 @@ export interface RobotLines {
 export interface TourCopy {
   robot: RobotLines;
   stack: DeckGroup[];
+  /** The names on the map's road signs. */
+  places: { home: string; city: string };
 }
 
 export interface TourOptions {
@@ -129,8 +131,8 @@ const MAP_YAW = 0.3;
 const VIEW_DISTANCE = 36;
 /** Where the car sits below the centre of the frame, as a share of half the frame height. */
 const CAR_LOW = 0.4;
-/** The car keeps to the right of the route's centre line by this much. */
-const LANE = 1.1;
+/** The car keeps to the middle of the right lane, this far right of the centre line (TownMap's lanes allow for it). */
+const LANE = 2;
 /** Camera height while the road is on screen. */
 const CAMERA_LIFT = 2;
 /** How quickly the car (and the camera) catch up with the scroll; lower is lazier. */
@@ -450,6 +452,7 @@ export class Tour {
     this.cardPop = this.dom.cards.map(() => 0);
     this.path = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
     this.map = new TownMap(this.path, fonts.mono, townModels(options.townModel));
+    this.map.setPlaces(options.copy.places);
     const signs = Array.from({ length: Math.min(this.map.stops, this.dom.cards.length) }, (_, i) =>
       this.map.signDistance(i),
     );
@@ -541,6 +544,7 @@ export class Tour {
     if (this.destroyed) return;
     this.copy = copy;
     this.deck.setGroups(copy.stack);
+    this.map.setPlaces(copy.places);
     this.redrawWhenFontsLoad();
     // Card and section heights change with the language: re-measure once React has painted.
     requestAnimationFrame(() => {
@@ -795,14 +799,17 @@ export class Tour {
 
   /** Repaints canvas text once the web fonts (including Khmer glyphs) are in. */
   private redrawWhenFontsLoad() {
-    const sample = this.copy.stack.map((group) => group.title).join(" ");
+    const { places } = this.copy;
+    const sample = [...this.copy.stack.map((group) => group.title), places.home, places.city].join(" ");
     void Promise.all([
       document.fonts.load(`700 40px ${this.fonts.sans}`, sample),
       document.fonts.load(`500 30px ${this.fonts.mono}`),
     ])
       .catch(() => undefined)
       .then(() => {
-        if (!this.destroyed) this.deck.redraw();
+        if (this.destroyed) return;
+        this.deck.redraw();
+        this.map.setPlaces(this.copy.places, true);
       });
   }
 
@@ -816,7 +823,8 @@ export class Tour {
     const s = this.stations;
 
     // How far into the road "space" we are (0 outside, 1 while driving).
-    const enter = progressBetween(s.carIn - vh, s.carIn, scroll);
+    // The map fades in slowly, over the open sky below the projects (Projects.module.css).
+    const enter = progressBetween(s.carIn - 1.6 * vh, s.carIn, scroll);
     const leave = 1 - progressBetween(s.carOut, s.carOut + vh, scroll);
     const presence = Math.min(enter, leave);
     const leaving = scroll > s.carOut;
@@ -1143,6 +1151,7 @@ export class Tour {
     daylightAt(this.daylightKeys, this.carS, this.light);
     this.stage.setDaylight(this.light, presence);
     this.map.setNight(this.light.night);
+    this.car.setNight(this.light.night, presence);
   }
 
   /**

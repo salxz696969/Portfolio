@@ -138,6 +138,8 @@ export interface Dictionary {
     arriving: string;
     /** "Stop {n} of {total}", counting the experience stops. */
     stopOf: string;
+    /** The road signs on the map: home's province and the city. */
+    places: { home: string; city: string };
     entries: Record<ExperienceId, ExperienceCopy>;
   };
   contact: {
@@ -158,6 +160,8 @@ export interface Dictionary {
     /** `{name}` is replaced with the sender's name. */
     subject: string;
   };
+  /** The 404 page. */
+  notFound: { title: string; back: string };
   robot: {
     greeting: string;
     tour: string;

@@ -227,6 +227,7 @@ export const en: Dictionary = {
     current: "now",
     arriving: "Arriving",
     stopOf: "Stop {n} of {total}",
+    places: { home: "Takeo", city: "Phnom Penh" },
     entries: {
       cadt: {
         org: "Cambodia Academy of Digital Technology",
@@ -284,6 +285,7 @@ export const en: Dictionary = {
     invalid: "Please fill in your name, a valid email and a message.",
     subject: "Hello from {name}",
   },
+  notFound: { title: "My robot couldn't find that page.", back: "Back to the tour" },
   robot: {
     greeting: "Hi! I'm Visal 👋",
     tour: "Scroll down, I'll show you around.",

@@ -15,7 +15,7 @@ import {
   Vector3,
 } from "three";
 import { disposeTree } from "./dispose";
-import { KAYKIT_SCALE, Kit, MODEL_SCALE, PERSON_SCALE, SHAPES, buildLandmark, placeSign, type Landmark } from "./landmarks";
+import { KAYKIT_SCALE, Kit, MODEL_SCALE, PERSON_SCALE, SHAPES, buildLandmark, placeSign, type Landmark, type PlaceSign } from "./landmarks";
 import type { TownModels } from "./townModels";
 import { CITY_START, MAP_STOPS, PAVEMENT, STREET, seeded, zoneAt } from "./townLayout";
 import { distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad, type RoadPath } from "./roadPath";
@@ -26,9 +26,14 @@ const LINE_WIDTH = 0.32;
 /** One dash of the centre line covers this much road. */
 const DASH_LENGTH = 4;
 const LAMP_SPACING = 16;
-/** Oncoming traffic keeps this far left of the centre line; parked cars sit further out, by the kerb. */
-const ONCOMING_LANE = 1.7;
-const PARKED = STREET / 2 - 0.85;
+/**
+ * Lanes, from the road's middle: oncoming traffic this far left, parked cars
+ * by the left kerb. KayKit's cars are 1.7 wide, so they pass a parked car
+ * with a gap, and the robot's car (in the middle of the right lane, `LANE`
+ * in Tour.ts) with a wider one.
+ */
+const ONCOMING_LANE = 1.2;
+const PARKED = STREET / 2 - 0.9;
 
 /** Things that move: a model's instanced meshes, and where each copy is at a time. */
 interface Movers {
@@ -123,6 +128,8 @@ export class TownMap {
   /** Oncoming cars and people walking the pavements, moved by `update`. */
   private readonly movers: Movers[] = [];
   private readonly scratch = new Matrix4();
+  private citySign: PlaceSign | null = null;
+  private places = { home: "", city: "" };
 
   /** Without `models` the town is built from plain shapes. */
   constructor(path: RoadPath, monoFont: string, models?: TownModels) {
@@ -212,8 +219,9 @@ export class TownMap {
       const dx = x - nearest.x;
       const dz = z - nearest.z;
       const away = Math.hypot(dx, dz);
-      // The camera looks down about 32° (a rise of 0.62 a unit), at a car in the near lane.
-      return dz > -0.3 * away ? Math.max(0, (away - 1.6) * 0.5) : Infinity;
+      // The camera looks down about 32° (a rise of 0.62 a unit) at the car,
+      // 2 right of the middle; a little under that, for the camera's yaw.
+      return dz > -0.3 * away ? Math.max(0, 0.5 + (away - 2) * 0.55) : Infinity;
     };
     const has = (key: string) => Boolean(models?.parts(key).length);
     const size = (key: string, scale: number) => {
@@ -307,10 +315,12 @@ export class TownMap {
         // The camera looks from the south.
         const near = rz > 0.5;
         const { x: px, z: pz } = point;
-        const pavement = STREET / 2 + PAVEMENT * 0.55;
+        // Benches, hydrants and people standing keep to the inner side of the
+        // pavement; the kerb side is the walkers' (`buildMovers`).
+        const pavement = STREET / 2 + PAVEMENT * 0.72;
         if (zone === "city" || zone === "town") {
           if (random() < 0.6) prop(streetProps, KAYKIT_SCALE, px, pz, rx, rz, pavement, (random() - 0.5) * 6);
-          if (random() < (zone === "city" ? 0.6 : 0.35)) prop(walkers, PERSON_SCALE, px, pz, rx, rz, pavement + (random() - 0.5) * 0.8, (random() - 0.5) * 7);
+          if (random() < (zone === "city" ? 0.6 : 0.35)) prop(walkers, PERSON_SCALE, px, pz, rx, rz, pavement + random() * 0.2, (random() - 0.5) * 7);
         } else if (random() < 0.12) {
           prop(walkers, PERSON_SCALE, px, pz, rx, rz, edge + 1 + random() * 3, (random() - 0.5) * 7);
         }
@@ -350,7 +360,7 @@ export class TownMap {
     sampleRoad(path, nearestDistance(path, CITY_START, 0), point);
     const sx = Math.cos(point.heading);
     const sz = Math.sin(point.heading);
-    placeSign(kit, this.group, "Phnom Penh", monoFont, point.x - sx * (edge - 0.6), point.z - sz * (edge - 0.6), Math.atan2(sx, sz));
+    this.citySign = placeSign(kit, this.group, monoFont, point.x - sx * (edge - 0.6), point.z - sz * (edge - 0.6), Math.atan2(sx, sz), 6.5);
 
     for (const [key, batch] of placed) {
       for (const part of models!.parts(key)) this.group.add(batch.build(part.geometry, kit.convert(part.material)));
@@ -396,12 +406,14 @@ export class TownMap {
       groups.set(key, list);
     };
 
-    // Oncoming cars, spread along the whole road, each at its own pace.
+    // Oncoming cars, spread along the whole road. One lane, one pace: they
+    // keep their gaps (at their own speeds they would drive through each other).
     const cars = models.keys("kk-car-").filter((key) => models.parts(key).length);
     const traffic = Math.round(length / 35);
+    const speed = 8.5;
     for (let i = 0; cars.length && i < traffic; i++) {
+      // At least 35 * 0.4 = 14 apart, more than two car lengths.
       const start = path.start + (length * (i + random() * 0.6)) / traffic;
-      const speed = 7 + random() * 4;
       add(kit.pick(cars), (time, out) => pose(out, wrap(start - speed * time), -ONCOMING_LANE, true, KAYKIT_SCALE));
     }
 
@@ -412,7 +424,8 @@ export class TownMap {
       const zone = zoneAt(point.x);
       if ((zone !== "city" && zone !== "town") || random() > (zone === "city" ? 0.5 : 0.25)) continue;
       const side = random() < 0.5 ? -1 : 1;
-      const offset = side * (STREET / 2 + PAVEMENT * (0.3 + random() * 0.4));
+      // Along the kerb side, clear of what stands on the pavement.
+      const offset = side * (STREET / 2 + 0.45);
       const stretch = 10 + random() * 14;
       const speed = 1.1 + random() * 0.5;
       const phase = random() * 2 * stretch;
@@ -461,7 +474,8 @@ export class TownMap {
     const point = newRoadPoint();
     const ahead = newRoadPoint();
     const behind = newRoadPoint();
-    const out = STREET / 2 + 0.8;
+    // Behind the walkers' line along the kerb.
+    const out = STREET / 2 + 1.1;
     for (let s = path.start + 8; s < pathEnd(path); s += LAMP_SPACING) {
       sampleRoad(path, s, point);
       // Not on a corner, where the pavement turns away.
@@ -501,8 +515,13 @@ export class TownMap {
     this.applyPools();
   }
 
-  /** 0 by day … 1 at night: windows, lamps and party lights glow. */
+  /**
+   * 0 by day … 1 at night: windows, lamps and party lights glow. They come on
+   * at dusk (from about a quarter dark) rather than fading up all afternoon.
+   */
   setNight(night: number) {
+    const t = Math.min(1, Math.max(0, (night - 0.25) / 0.45));
+    night = t * t * (3 - 2 * t);
     if (Math.abs(night - this.night) < 1e-3) return;
     this.night = night;
     for (const { material, strength } of this.kit.nightGlow) material.emissiveIntensity = strength * night;
@@ -528,6 +547,14 @@ export class TownMap {
   signAnchor(index: number, out: Vector3) {
     const landmark = this.landmarks[index + 1];
     return landmark ? landmark.anchor.getWorldPosition(out) : out.set(0, -1e4, 0);
+  }
+
+  /** Writes the names on the road signs (home's province, the city); `force` repaints them anyway, once fonts load. */
+  setPlaces(places: { home: string; city: string }, force = false) {
+    if (!force && places.home === this.places.home && places.city === this.places.city) return;
+    this.places = { ...places };
+    this.landmarks[0]?.sign?.rename(places.home);
+    this.citySign?.rename(places.city);
   }
 
   dispose() {

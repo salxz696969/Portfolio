@@ -168,8 +168,10 @@
   z-index: var(--z-above-stage);
 }
 
+/* The open sky below the last project: the robot flies down to the car and
+   the map fades in over it (the scene fades over 1.6 screens, `Tour.frame`). */
 :global(html[data-tour="on"]) .stage {
-  padding-block: 24px 64px;
+  padding-block: 24px calc(64px + 90vh);
 }
 
 /* Wider than the page's other sections, for bigger screenshots: on the left

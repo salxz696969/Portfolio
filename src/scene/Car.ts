@@ -160,6 +160,8 @@ export class Car {
    * in radians per second (positive = right), and steers the wheels and makes
    * the body lean out of the bend.
    */
+  private headlights: MeshBasicMaterial | null = null;
+
   update(dt: number, speed: number, time: number, turn = 0) {
     const spin = (speed * dt) / this.wheelRadius;
     for (const wheel of this.wheels) wheel.rotation.x -= spin * this.spinSign;
@@ -430,23 +432,32 @@ export class Car {
   /** Neon underglow and the headlight pool on the road. */
   private addGlow() {
     const pool = (color: string, strength: number, w: number, l: number, z: number) => {
-      const mesh = new Mesh(
-        new PlaneGeometry(w, l),
-        new MeshBasicMaterial({
+      const material = new MeshBasicMaterial({
           map: radialGlow(color, strength),
           transparent: true,
           depthWrite: false,
           blending: AdditiveBlending,
           toneMapped: false,
-        }),
-      );
+      });
+      const mesh = new Mesh(new PlaneGeometry(w, l), material);
       mesh.rotation.x = -Math.PI / 2;
       mesh.position.set(0, 0.02, z);
       this.group.add(mesh);
+      return material;
     };
     // The underglow is neon only; every palette keeps the headlight pool.
     const { accent, glow } = scenePalette();
     if (glow > 0) pool(accent, 0.7 * glow, 2.2, 3.4, 0);
-    pool("#c8f0ff", 0.35, 2.8, 6.5, -4.4);
+    this.headlights = pool("#c8f0ff", 0.35, 2.8, 6.5, -4.4);
+  }
+
+  /**
+   * The headlights' pool on the road shows only as it gets dark (0 by day …
+   * 1 at night); off the map (no time of day) it stays on.
+   */
+  setNight(night: number, onMap: number) {
+    if (!this.headlights) return;
+    const dark = night <= 0.25 ? 0 : night >= 0.7 ? 1 : ((night - 0.25) / 0.45) ** 2 * (3 - (2 * (night - 0.25)) / 0.45);
+    this.headlights.opacity = 1 - onMap * (1 - dark);
   }
 }

@@ -32,7 +32,8 @@ const LocaleContext = createContext<LocaleContextValue | null>(null);
  * browser-preferred Khmer choice is applied right after hydration (the page is
  * hidden until then, so there is no flash of the wrong language).
  */
-export function LocaleProvider({ children }: { children: ReactNode }) {
+/** `keepTitle` leaves the document's title alone (the 404 page has its own). */
+export function LocaleProvider({ children, keepTitle = false }: { children: ReactNode; keepTitle?: boolean }) {
   const [locale, setLocaleState] = useState<Locale>(defaultLocale);
   // False until the visitor's preference has been applied (the first render must match the static HTML).
   const [ready, setReady] = useState(false);
@@ -49,8 +50,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     html.lang = localeTag[locale];
     html.dataset.locale = locale;
     delete html.dataset.localePending;
-    document.title = getDictionary(locale).meta.title;
-  }, [locale, ready]);
+    if (!keepTitle) document.title = getDictionary(locale).meta.title;
+  }, [locale, ready, keepTitle]);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);

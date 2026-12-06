@@ -219,6 +219,7 @@ export const km: Dictionary = {
     current: "បច្ចុប្បន្ន",
     arriving: "កំពុងមកដល់",
     stopOf: "ចំណុចទី {n} នៃ {total}",
+    places: { home: "តាកែវ", city: "ភ្នំពេញ" },
     entries: {
       cadt: {
         org: "បណ្ឌិត្យសភាបច្ចេកវិទ្យាឌីជីថលកម្ពុជា (CADT)",
@@ -276,6 +277,7 @@ export const km: Dictionary = {
     invalid: "សូមបំពេញឈ្មោះ អ៊ីមែលត្រឹមត្រូវ និងសាររបស់អ្នក។",
     subject: "សួស្តីពី {name}",
   },
+  notFound: { title: "រ៉ូបូតរបស់ខ្ញុំរកមិនឃើញទំព័រនោះទេ។", back: "ត្រឡប់ទៅដំណើរកម្សាន្តវិញ" },
   robot: {
     greeting: "សួស្តី! ខ្ញុំឈ្មោះ វិសាល 👋",
     tour: "រំកិលចុះក្រោម ខ្ញុំនឹងនាំអ្នកដើរមើល។",

@@ -225,20 +225,33 @@ export function palm(kit: Kit, parent: Object3D, x: number, z: number, size = 1)
   put(parent, CROWN, kit.solid(0x4f8c45), x, 7.5 * size, z, 3.6 * size, 1.6 * size, 3.6 * size, kit.random() * 3);
 }
 
-/** A blue road sign naming a place, on two posts, its face to +z (towards the road). */
-export function placeSign(kit: Kit, parent: Object3D, name: string, monoFont: string, x: number, z: number, turn = 0) {
-  const sign = new Group();
-  sign.position.set(x, 0, z);
-  sign.rotation.y = turn;
-  const width = Math.max(4.5, name.length * 0.62);
-  for (const side of [-1, 1]) put(sign, POST, kit.solid(0xdfe3e8), side * (width / 2 - 0.4), 0, -0.1, 0.14, 3.4, 0.14);
-  box(sign, kit.solid(0x163f73), 0, -0.14, width + 0.2, 0.12, 1.7, 1.9);
-  const board = new Mesh(new PlaneGeometry(width, 1.5), kit.screen(placeSignTexture(name, monoFont, Math.round(width * 85))));
+/** A road sign that can be renamed (when the language changes). */
+export interface PlaceSign {
+  group: Group;
+  rename(name: string): void;
+}
+
+/** A blue road sign naming a place, `width` wide on two posts, its face to +z (towards the road). */
+export function placeSign(kit: Kit, parent: Object3D, monoFont: string, x: number, z: number, turn = 0, width = 5): PlaceSign {
+  const group = new Group();
+  group.position.set(x, 0, z);
+  group.rotation.y = turn;
+  for (const side of [-1, 1]) put(group, POST, kit.solid(0xdfe3e8), side * (width / 2 - 0.4), 0, -0.1, 0.14, 3.4, 0.14);
+  box(group, kit.solid(0x163f73), 0, -0.14, width + 0.2, 0.12, 1.7, 1.9);
+  const material = kit.screen(placeSignTexture("", monoFont, Math.round(width * 85)));
+  const board = new Mesh(new PlaneGeometry(width, 1.5), material);
   board.position.set(0, 2.75, -0.07);
   board.userData.keep = true;
-  sign.add(board);
-  parent.add(sign);
-  return sign;
+  group.add(board);
+  parent.add(group);
+  return {
+    group,
+    rename(name) {
+      material.map?.dispose();
+      material.map = placeSignTexture(name, monoFont, Math.round(width * 85));
+      material.needsUpdate = true;
+    },
+  };
 }
 
 /** A person, about 2 tall, facing +z turned by `turn`. Seated people are shorter, without legs. */
@@ -275,6 +288,8 @@ export interface Landmark {
   anchor: Object3D;
   /** How far the landmark reaches back from the road, to keep other buildings clear. */
   depth: number;
+  /** Its place-name sign, if it has one (home's province). */
+  sign?: PlaceSign;
 }
 
 /**
@@ -315,7 +330,7 @@ function bake(group: Group) {
 
 // ── The landmarks ─────────────────────────────────────────
 
-function home(kit: Kit, g: Group, anchor: Object3D, monoFont: string) {
+function home(kit: Kit, g: Group, anchor: Object3D, monoFont: string, landmark: { sign?: PlaceSign }) {
   // Home in Takeo: a two-storey brick house with a tiled roof, behind a front wall and gate.
   box(g, kit.solid(0xd8d2c4), 0, -8, 16, 12, 0.05);
   box(g, kit.facade("#b5583a", 4, 2, 0.6), 0, -11, 10, 7, 6.4);
@@ -336,7 +351,7 @@ function home(kit: Kit, g: Group, anchor: Object3D, monoFont: string) {
   box(g, kit.solid(0x2b3445), 0, -1.3, 4.4, 0.08, 1.6);
   tree(kit, g, -5.5, -4.5, 0.8);
   for (const [x, z, s] of [[-7, -16, 1], [7.5, -15.5, 1.1]] as const) palm(kit, g, x, z, s);
-  placeSign(kit, g, "Takeo", monoFont, 10.8, -0.6);
+  landmark.sign = placeSign(kit, g, monoFont, 10.8, -0.6);
   lampPost(kit, g, 2.5, -1.3, 2.2);
   lampPost(kit, g, -2.5, -1.3, 2.2);
   anchor.position.set(0, 8, -11);
@@ -553,10 +568,11 @@ function party(kit: Kit, g: Group, anchor: Object3D) {
 export function buildLandmark(kind: LandmarkKind, kit: Kit, monoFont: string): Landmark {
   const group = new Group();
   const anchor = new Object3D();
+  const extras: { sign?: PlaceSign } = {};
   let depth: number;
   switch (kind) {
     case "home":
-      depth = home(kit, group, anchor, monoFont);
+      depth = home(kit, group, anchor, monoFont, extras);
       break;
     case "school":
       depth = school(kit, group, anchor);
@@ -574,9 +590,12 @@ export function buildLandmark(kind: LandmarkKind, kit: Kit, monoFont: string): L
       depth = party(kit, group, anchor);
       break;
   }
+  // The sign is renamed later, so it stays out of the merge.
+  if (extras.sign) extras.sign.group.removeFromParent();
   bake(group);
+  if (extras.sign) group.add(extras.sign.group);
   group.add(anchor);
-  return { group, anchor, depth };
+  return { group, anchor, depth, sign: extras.sign };
 }
 
 /** The unit shapes, for the map's instanced houses, trees and lamps. */
