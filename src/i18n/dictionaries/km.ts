@@ -266,7 +266,7 @@ export const km: Dictionary = {
     messageLabel: "សារ",
     namePlaceholder: "ឈ្មោះរបស់អ្នក",
     emailPlaceholder: "you@example.com",
-    messagePlaceholder: "ប្រាប់ខ្ញុំអំពីគម្រោង កម្មសិក្សា ឬគ្រាន់តែនិយាយសួស្តី…",
+    messagePlaceholder: "តោះជជែកគ្នា…",
     send: "ផ្ញើសារ",
     sending: "កំពុងផ្ញើ…",
     sent: "អរគុណ! សាររបស់អ្នកត្រូវបានផ្ញើហើយ។ ខ្ញុំនឹងឆ្លើយតបឆាប់ៗ។",

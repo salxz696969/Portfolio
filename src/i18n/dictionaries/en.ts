@@ -274,7 +274,7 @@ export const en: Dictionary = {
     messageLabel: "Message",
     namePlaceholder: "Your name",
     emailPlaceholder: "you@example.com",
-    messagePlaceholder: "Tell me about your project, an internship or just say hi…",
+    messagePlaceholder: "Let's have a chat…",
     send: "Send message",
     sending: "Sending…",
     sent: "Thanks! Your message is on its way. I'll get back to you soon.",

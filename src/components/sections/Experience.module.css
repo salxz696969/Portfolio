@@ -249,3 +249,16 @@
   background: inherit;
   transform: translateX(-50%) rotate(45deg);
 }
+
+/* Over the bright map the title sits on a frosted backing, without its rule. */
+:global(html[data-drive]) .head h2 {
+  width: fit-content;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+:global(html[data-drive]) .head h2::after {
+  display: none;
+}

@@ -366,6 +366,8 @@ export class Tour {
   private viewDistance = VIEW_DISTANCE;
   private readonly view = { pitch: 0, zoom: 1 };
   private waveNow = 0;
+  /** Whether the map is on screen (html[data-drive]). */
+  private driving = false;
   /** Whether the robot was in its seat last frame, to bounce the car as it lands or leaves. */
   private wasSeated: boolean | null = null;
   private bubbleMessage = "";
@@ -559,6 +561,7 @@ export class Tour {
     this.stage.mountTop(null);
     this.drag.handle.remove();
     document.documentElement.removeAttribute("data-robot-drag");
+    document.documentElement.removeAttribute("data-drive");
     ScrollTrigger.removeEventListener("refresh", this.measure);
     this.removeIntroSkip();
     this.intro.kill();
@@ -625,6 +628,7 @@ export class Tour {
       drag.scroll = window.scrollY;
       handle.style.cursor = "grab";
       document.documentElement.removeAttribute("data-robot-drag");
+    document.documentElement.removeAttribute("data-drive");
     };
     handle.addEventListener("pointerdown", (event) => {
       if (!drag.allowed || drag.active) return;
@@ -867,6 +871,13 @@ export class Tour {
     camera.rotation.x = this.view.pitch * k;
     camera.updateMatrixWorld();
     this.stage.setZoom(lerp(1, this.view.zoom, presence));
+
+    // The bright map runs under the nav and the section title: CSS backs them while it shows.
+    const driving = presence > 0.35;
+    if (driving !== this.driving) {
+      this.driving = driving;
+      document.documentElement.toggleAttribute("data-drive", driving);
+    }
 
     const space = this.dom.space.style;
     space.opacity = presence.toFixed(3);
