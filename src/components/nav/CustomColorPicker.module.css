@@ -30,7 +30,7 @@
   left: 8px;
   padding: 0 4px;
   transform: translateY(-50%);
-  background: var(--surface);
+  background: var(--appearance-fill);
   color: var(--muted);
   font-size: 11px;
   line-height: 1.15;

@@ -32,7 +32,7 @@
   border-radius: 20px;
   background: var(--surface);
   box-shadow: var(--shadow-panel);
-  animation: pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: var(--popup-enter, none);
 }
 
 /* Scrolls inside the panel, so the close button stays in its corner. */
@@ -49,13 +49,7 @@
   width: min(900px, 100%);
   height: calc(100dvh - 32px);
   border-radius: 14px;
-}
-
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.98);
-  }
+  background: var(--fill);
 }
 
 .close {
@@ -123,12 +117,30 @@
   padding: 8px 16px 8px 60px;
 }
 
+.dialog[data-size="wide"] .close,
+.cvHeader :global(.btn),
+.panel:has(.links) .close,
+.linkGrid :global(.btn) {
+  background: var(--fill-strong);
+  color: var(--text);
+}
+
+.dialog[data-size="wide"] .close:hover,
+.cvHeader :global(.btn):hover,
+.panel:has(.links) .close:hover,
+.linkGrid :global(.btn):hover {
+  background: color-mix(in srgb, var(--fill-strong), var(--text) 16%);
+  filter: none;
+}
+
 .pdf {
+  --scrollbar: rgb(255 255 255 / 0.25);
   position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
   background: var(--pdf-bg);
+  color-scheme: dark;
 }
 
 .pdfScroll {
@@ -161,7 +173,7 @@
   justify-content: center;
   gap: 12px;
   padding: 24px;
-  color: var(--muted);
+  color: var(--pdf-ink);
   text-align: center;
 }
 
@@ -183,7 +195,13 @@
   border-radius: 0;
 }
 
+.panel:has(.links) {
+  background: var(--fill);
+}
+
 .links {
+  --contact-field-fill: var(--fill-strong);
+  --contact-placeholder: color-mix(in srgb, var(--text), var(--muted) 35%);
   padding: 26px 24px 24px;
 }
 

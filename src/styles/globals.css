@@ -43,7 +43,9 @@
   --track-dot: #2c2f33;
   --banner: rgb(7 20 38 / 0.92);
   --shadow-banner: 0 18px 50px rgb(0 0 0 / 0.45);
-  --pdf-bg: color-mix(in srgb, var(--robot-accent) 12%, #232b2f);
+  /* Chrome's regular PDF viewer background. */
+  --pdf-bg: #282828;
+  --pdf-ink: #dddde0;
   --bubble: rgb(0 18 48 / 0.9);
   --shadow-bubble: 0 16px 40px -18px rgb(0 0 0 / 0.8);
   --scrollbar: rgb(255 255 255 / 0.13);
@@ -123,7 +125,6 @@ html[data-theme="light"] {
   --track-dot: #b3b5ba;
   --banner: rgb(255 255 255 / 0.94);
   --shadow-banner: 0 0 0 1px rgb(15 30 40 / 0.06), 0 18px 50px rgb(15 30 40 / 0.22);
-  --pdf-bg: color-mix(in srgb, var(--robot-accent) 6%, #dfe4e8);
   --bubble: rgb(255 255 255 / 0.95);
   --shadow-bubble: 0 16px 40px -18px rgb(15 30 40 / 0.45);
   --scrollbar: rgb(15 30 40 / 0.2);
@@ -732,6 +733,28 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
   from {
     opacity: 0;
     transform: translateY(18px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --popup-enter: popup-in 240ms ease-out;
+  }
+}
+
+@keyframes popup-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+
+  72% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
+
+  to {
+    transform: scale(1);
   }
 }
 

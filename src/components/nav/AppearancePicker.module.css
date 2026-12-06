@@ -9,6 +9,7 @@
 
 /* The pop-up under the button, aligned to its right edge. */
 .panel {
+  --appearance-fill: var(--fill);
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
@@ -17,18 +18,11 @@
   overflow-y: auto;
   padding: 14px 14px 10px;
   border-radius: 12px;
-  background: var(--surface);
+  background: var(--appearance-fill);
   box-shadow: var(--shadow-panel);
   border: 1px solid var(--line);
   transform-origin: top right;
-  animation: panel-in 160ms ease-out;
-}
-
-@keyframes panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
+  animation: var(--popup-enter, none);
 }
 
 /* Phones: across the screen under the bar, so it never runs off the left edge. */
@@ -69,14 +63,10 @@
   padding: 8px 4px 6px;
   border: 0;
   border-radius: 10px;
-  background: transparent;
+  background: var(--appearance-fill);
   color: var(--text);
   font: inherit;
   cursor: pointer;
-}
-
-.choice:hover {
-  background: var(--fill);
 }
 
 .choice:focus-visible {
@@ -157,7 +147,7 @@
   content: "";
   position: absolute;
   inset: 2px;
-  border: 2px solid var(--surface);
+  border: 2px solid var(--appearance-fill);
   border-radius: inherit;
   background-color: inherit;
   background-clip: padding-box;
@@ -167,8 +157,8 @@
   outline: none;
 }
 
-.choice[aria-pressed="true"]:has(.customDot) {
-  background: var(--fill);
+.choice[aria-pressed="true"]:has(:where(.customDot)) {
+  --appearance-fill: var(--fill-hover);
 }
 
 .name {
@@ -179,4 +169,14 @@
 
 .choice[aria-pressed="true"] .name {
   color: var(--text);
+}
+
+@media (hover: hover) {
+  .choice:hover {
+    --appearance-fill: var(--fill-strong);
+  }
+
+  .choice:hover .name {
+    color: var(--text);
+  }
 }
