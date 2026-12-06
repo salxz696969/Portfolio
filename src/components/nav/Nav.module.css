@@ -65,10 +65,57 @@
   }
 }
 
+/* The buttons never shrink: when the bar is short of room, the wordmark gives
+   way (it clips with an ellipsis) instead of the buttons squashing. */
 .actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 10px;
+}
+
+.start > * {
+  flex-shrink: 0;
+}
+
+.start > .brand {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Phones: tighter gaps, a smaller wordmark and a narrower language switch
+   (--seg), so the bar fits a 360px-wide screen. The terminal version, a
+   keyboard tool, isn't offered on phones. */
+@media (max-width: 520px) {
+  .bar {
+    gap: 10px;
+  }
+  .actions {
+    gap: 6px;
+  }
+  .brand {
+    font-size: 1rem;
+  }
+  .segmented {
+    --seg: 44px;
+  }
+  .start .tui {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .bar {
+    padding-inline: 16px;
+  }
+  .bar .brand {
+    font-size: 0.95rem;
+  }
+  .segmented {
+    --seg: 42px;
+  }
 }
 
 /* ── The terminal-version button, beside the wordmark ── */
@@ -80,8 +127,8 @@
   min-width: 0;
 }
 
-/* Phones: the icon alone, named by its tooltip. */
-@media (max-width: 520px) {
+/* Narrow tablets: the icon alone, named by its tooltip (phones hide it). */
+@media (max-width: 640px) {
   .start {
     gap: 12px;
   }
@@ -102,7 +149,7 @@
   position: relative;
   display: grid;
   /* Fixed, so the bolder picked label never changes the control's width. */
-  grid-template-columns: repeat(3, 56px);
+  grid-template-columns: repeat(3, var(--seg, 56px));
   height: 32px;
   padding: 2px;
   border-radius: 9px;
@@ -113,7 +160,7 @@
   content: "";
   position: absolute;
   inset: 2px auto 2px 2px;
-  width: 56px;
+  width: var(--seg, 56px);
   border-radius: 7px;
   background: var(--button);
   box-shadow:
@@ -291,22 +338,6 @@
   transition:
     opacity 0.3s ease 0.05s,
     transform 0.45s var(--ease);
-}
-
-/* Wide screens have room beside the content to show them all the time. */
-@media (min-width: 1600px) {
-  .rail .tick {
-    width: var(--reach);
-  }
-
-  .rail a[aria-current] .tick {
-    width: var(--reach-current);
-  }
-
-  .label {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 @media (max-width: 900px) {
