@@ -6,16 +6,18 @@ import {
   Float32BufferAttribute,
   Group,
   InstancedMesh,
+  type Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   PlaneGeometry,
   Quaternion,
+  SkinnedMesh,
   Vector3,
 } from "three";
 import { disposeTree } from "./dispose";
-import { KAYKIT_SCALE, Kit, MODEL_SCALE, PERSON_SCALE, SHAPES, buildLandmark, placeSign, type Landmark, type PlaceSign } from "./landmarks";
+import { FADE_START, KAYKIT_SCALE, Kit, MODEL_SCALE, PERSON_SCALE, SHAPES, buildLandmark, placeSign, type Landmark, type PlaceSign } from "./landmarks";
 import type { TownModels } from "./townModels";
 import { CITY_START, MAP_STOPS, PAVEMENT, STREET, seeded, zoneAt } from "./townLayout";
 import { distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad, type RoadPath } from "./roadPath";
@@ -125,6 +127,9 @@ export class TownMap {
   private readonly distances: number[] = [];
   private presence = 1;
   private night = 0;
+  /** Depth-only copies of the map's meshes, drawn while it fades (`buildDepthPass`). */
+  private readonly depthPass: Mesh[] = [];
+  private fading = false;
   /** Oncoming cars and people walking the pavements, moved by `update`. */
   private readonly movers: Movers[] = [];
   private readonly scratch = new Matrix4();
@@ -163,6 +168,66 @@ export class TownMap {
     this.buildTown(path, taken, monoFont);
     this.buildLamps(path);
     this.buildMovers(path);
+    this.buildDepthPass();
+  }
+
+  /**
+   * While the map fades in, every material is see-through, and three.js
+   * sorts see-through meshes by their centres, an order that changes as the
+   * camera moves: a half-faded house showed the grass through it on one frame
+   * and the page on the next. So, while it fades, a depth-only copy of every
+   * mesh is drawn first (after the horizon haze, `renderOrder` -10 in
+   * Stage, before the map's own, 0), and only the front-most
+   * surface of the map gets coloured: it fades as one picture. The far end,
+   * which fades out with distance over the horizon haze, is left out of it.
+   */
+  private buildDepthPass() {
+    const material = new MeshBasicMaterial({
+      colorWrite: false,
+      // Drawn with the see-through meshes, so it can come after the haze.
+      transparent: true,
+      // A hair behind, so the coloured pass always passes its own depth.
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <fog_fragment>",
+        `#ifdef USE_FOG
+          if (vFogDepth > ${FADE_START.toFixed(1)}) discard;
+        #endif`,
+      );
+    };
+
+    const meshes: Mesh[] = [];
+    this.group.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      const materials: Material[] = Array.isArray(node.material) ? node.material : [node.material];
+      // Glow pools draw no depth; the dashed line's gaps would hide the road.
+      if (materials.some((m) => !m.depthWrite || m.alphaTest > 0)) return;
+      meshes.push(node);
+    });
+    for (const mesh of meshes) {
+      let copy: Mesh;
+      if (mesh instanceof InstancedMesh) {
+        const instanced = new InstancedMesh(mesh.geometry, material, mesh.count);
+        instanced.instanceMatrix = mesh.instanceMatrix;
+        instanced.frustumCulled = false;
+        copy = instanced;
+      } else if (mesh instanceof SkinnedMesh) {
+        const skinned = new SkinnedMesh(mesh.geometry, material);
+        skinned.bind(mesh.skeleton, mesh.bindMatrix);
+        skinned.frustumCulled = false;
+        copy = skinned;
+      } else {
+        copy = new Mesh(mesh.geometry, material);
+      }
+      copy.visible = false;
+      copy.renderOrder = -5;
+      mesh.add(copy);
+      this.depthPass.push(copy);
+    }
   }
 
   /** Grass all round, the road with its pavements, and its dashed centre line. */
@@ -511,6 +576,11 @@ export class TownMap {
     this.group.visible = presence > 0.001;
     for (const material of this.kit.materials) {
       material.opacity = (material.userData.baseOpacity as number) * presence;
+    }
+    const fading = presence < 0.999;
+    if (fading !== this.fading) {
+      this.fading = fading;
+      for (const copy of this.depthPass) copy.visible = fading;
     }
     this.applyPools();
   }

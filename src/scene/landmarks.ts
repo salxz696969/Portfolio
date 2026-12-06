@@ -51,6 +51,9 @@ const SKIN = [0xf1c9a5, 0xd9a47c, 0xb57e57, 0x8d5a3b];
 const HAIR = [0x1f1a17, 0x3a2a20, 0x2b2b33];
 const SHIRTS = [0x4f8fe0, 0xe0644f, 0x5cb87a, 0xf2c14e, 0x9b6fd6, 0xf08fb3, 0x3fb6b2, 0xf4f4f4];
 
+/** Distance from the camera where the map starts fading out (`fadeWithDistance`). */
+export const FADE_START = 140;
+
 /**
  * Fades the map out with distance before the camera's far plane (220) cuts
  * it off, so its far edge never shows as a line, even while the map itself
@@ -61,7 +64,7 @@ function fadeWithDistance(shader: { fragmentShader: string }) {
     "#include <fog_fragment>",
     `#include <fog_fragment>
     #ifdef USE_FOG
-      gl_FragColor.a *= 1.0 - smoothstep(140.0, 205.0, vFogDepth);
+      gl_FragColor.a *= 1.0 - smoothstep(${FADE_START.toFixed(1)}, 205.0, vFogDepth);
     #endif`,
   );
 }
