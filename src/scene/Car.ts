@@ -20,7 +20,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { disposeTree } from "./dispose";
 import { clamp, damp, springTo, type Spring } from "./math";
-import { hexNumber, scenePalette } from "./palette";
+import { hexNumber, mixHex, scenePalette } from "./palette";
 import { CORNER_RADIUS } from "./townLayout";
 import { radialGlow } from "./textures";
 
@@ -38,13 +38,28 @@ const BELT_Y = 0.66;
 const ROOF_CUT_Z = 0.22;
 /**
  * The model's colours come from an 8 × 4 grid of palette cells. Its green
- * paint and grey trim are repainted in the site's blue and navy (each cell
- * shades from top to bottom).
+ * paint and grey trim are repainted in the accent's deep shade and a dark
+ * gray tinted with it (each cell shades from top to bottom), read from the
+ * palette each time, so the car follows the accent.
  */
-const PAINT: { col: number; row: number; top: string; bottom: string }[] = [
-  { col: 3, row: 1, top: "#1f7be6", bottom: "#0b3f96" },
-  { col: 3, row: 2, top: "#2a3552", bottom: "#121a2e" },
-];
+const paintCells = (): { col: number; row: number; top: string; bottom: string }[] => {
+  const { accentDim } = scenePalette();
+  return [
+    { col: 3, row: 1, top: mixHex(accentDim, "#000000", 0.15), bottom: mixHex(accentDim, "#000000", 0.6) },
+    { col: 3, row: 2, top: mixHex("#2c3138", accentDim, 0.14), bottom: mixHex("#12161b", accentDim, 0.1) },
+  ];
+};
+
+/** The interior and trim colours, dark grays tinted with the accent. */
+const cabinColors = () => {
+  const { accentDim } = scenePalette();
+  return {
+    trim: hexNumber(mixHex("#11161c", accentDim, 0.1)),
+    cloth: hexNumber(mixHex("#1b2229", accentDim, 0.18)),
+    rim: hexNumber(mixHex("#2e353e", accentDim, 0.18)),
+    paint: hexNumber(mixHex(accentDim, "#000000", 0.3)),
+  };
+};
 /** Steering-wheel turn and front-wheel angle at full lock, in radians. */
 const WHEEL_LOCK = 1.7;
 /** How far the steering column tips down at its dashboard hinge when the car stops, in radians. */
@@ -77,33 +92,45 @@ function openTop(material: MeshStandardMaterial) {
   material.customProgramCacheKey = () => "car-open-top";
 }
 
-/** Repaints palette cells of the colormap (see PAINT). */
-function repaint(map: Texture): Texture {
-  const image = map.image as CanvasImageSource & { width: number; height: number };
-  const canvas = document.createElement("canvas");
-  canvas.width = image.width;
-  canvas.height = image.height;
+type Colormap = CanvasImageSource & { width: number; height: number };
+
+/** Draws the colormap with its paint cells in the accent (see paintCells). */
+function paintColormap(canvas: HTMLCanvasElement, image: Colormap) {
   const ctx = canvas.getContext("2d");
-  if (!ctx) return map;
+  if (!ctx) return;
   ctx.drawImage(image, 0, 0);
   const w = image.width / 8;
   const h = image.height / 4;
-  for (const { col, row, top, bottom } of PAINT) {
+  for (const { col, row, top, bottom } of paintCells()) {
     const gradient = ctx.createLinearGradient(0, row * h, 0, (row + 1) * h);
     gradient.addColorStop(0, top);
     gradient.addColorStop(1, bottom);
     ctx.fillStyle = gradient;
     ctx.fillRect(col * w, row * h, w, h);
   }
+}
+
+/** Swaps the colormap for a canvas copy painted in the accent; `recolour` paints it again. */
+function repaint(map: Texture): { texture: Texture; recolour: () => void } {
+  const image = map.image as Colormap;
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width;
+  canvas.height = image.height;
+  paintColormap(canvas, image);
   const texture = new CanvasTexture(canvas);
+  const recolour = () => {
+    paintColormap(canvas, image);
+    texture.needsUpdate = true;
+  };
   texture.flipY = map.flipY;
   texture.colorSpace = SRGBColorSpace;
   texture.magFilter = map.magFilter;
   texture.minFilter = map.minFilter;
   texture.wrapS = map.wrapS;
   texture.wrapT = map.wrapT;
+  // The image itself stays (recolour draws from it); only the GPU copy goes.
   map.dispose();
-  return texture;
+  return { texture, recolour };
 }
 
 /**
@@ -158,6 +185,22 @@ export class Car {
   }
 
   private headlights: MeshBasicMaterial | null = null;
+  /** Repaints the model's paint cells in the current accent. */
+  private recolourPaint: (() => void) | null = null;
+  /** Materials coloured from the accent, by which of cabinColors() they take. */
+  private readonly tinted: { material: MeshStandardMaterial; key: keyof ReturnType<typeof cabinColors> }[] = [];
+
+  private tint<M extends MeshStandardMaterial>(material: M, key: keyof ReturnType<typeof cabinColors>): M {
+    this.tinted.push({ material, key });
+    return material;
+  }
+
+  /** Takes up a new accent (scenePalette()): the paint, trim and interior. */
+  recolour() {
+    this.recolourPaint?.();
+    const colors = cabinColors();
+    for (const { material, key } of this.tinted) material.color.setHex(colors[key]);
+  }
 
   /**
    * `speed` in world units per second; `turn` is how fast the car is turning,
@@ -253,7 +296,11 @@ export class Car {
 
     const material = (bodyMesh.material as MeshStandardMaterial).clone();
     (bodyMesh.material as Material).dispose();
-    if (material.map) material.map = repaint(material.map);
+    if (material.map) {
+      const painted = repaint(material.map);
+      material.map = painted.texture;
+      this.recolourPaint = painted.recolour;
+    }
     material.roughness = 0.42;
     material.metalness = 0.05;
     material.envMapIntensity = 0.8;
@@ -295,8 +342,9 @@ export class Car {
     beltY: number;
     wheel: { x: number; y: number; z: number; radius: number };
   }) {
-    const trim = new MeshStandardMaterial({ color: 0x101a30, roughness: 0.7, metalness: 0.2 });
-    const cloth = new MeshStandardMaterial({ color: 0x1b2a4a, roughness: 0.85 });
+    const colors = cabinColors();
+    const trim = this.tint(new MeshStandardMaterial({ color: colors.trim, roughness: 0.7, metalness: 0.2 }), "trim");
+    const cloth = this.tint(new MeshStandardMaterial({ color: colors.cloth, roughness: 0.85 }), "cloth");
     const accent = hexNumber(scenePalette().accent);
     const glow = new MeshStandardMaterial({
       color: accent,
@@ -328,7 +376,10 @@ export class Car {
     // a column to the dashboard, its face tilted up towards the driver. The
     // column hinges at the dashboard, so the wheel can drop out of the way
     // when the car stops (`dropWheel`).
-    const rimMaterial = new MeshStandardMaterial({ color: 0x2c3c62, roughness: 0.5, metalness: 0.3 });
+    const rimMaterial = this.tint(
+      new MeshStandardMaterial({ color: cabinColors().rim, roughness: 0.5, metalness: 0.3 }),
+      "rim",
+    );
     this.wheelHinge.position.set(at.wheel.x, at.wheel.y, at.dashZ);
     this.body.add(this.wheelHinge);
     const column = new Group();
@@ -355,16 +406,19 @@ export class Car {
 
   /** The open-top two-seater used when the model can't be loaded. */
   private buildBuiltIn() {
-    const paint = new MeshPhysicalMaterial({
-      color: 0x0565b8,
-      roughness: 0.34,
-      metalness: 0.2,
-      clearcoat: 0.7,
-      clearcoatRoughness: 0.12,
-      envMapIntensity: 0.6,
-    });
+    const paint = this.tint(
+      new MeshPhysicalMaterial({
+        color: cabinColors().paint,
+        roughness: 0.34,
+        metalness: 0.2,
+        clearcoat: 0.7,
+        clearcoatRoughness: 0.12,
+        envMapIntensity: 0.6,
+      }),
+      "paint",
+    );
     const white = new MeshPhysicalMaterial({ color: 0xeef4ff, roughness: 0.3, clearcoat: 1 });
-    const dark = new MeshStandardMaterial({ color: 0x0b1428, roughness: 0.6, metalness: 0.3 });
+    const dark = this.tint(new MeshStandardMaterial({ color: cabinColors().trim, roughness: 0.6, metalness: 0.3 }), "trim");
     const tire = new MeshStandardMaterial({ color: 0x070b16, roughness: 0.9 });
     const glow = (color: number) =>
       new MeshStandardMaterial({

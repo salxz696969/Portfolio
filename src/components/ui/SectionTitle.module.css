@@ -22,8 +22,10 @@
   content: "";
   display: inline-block;
   width: 1.6em;
-  height: 2px;
+  /* As thick as the bar over each project's name (Projects.module.css). */
+  height: 4px;
   margin-right: 0.6em;
+  border-radius: 2px;
   vertical-align: middle;
   background: var(--accent);
 }

@@ -587,6 +587,7 @@ export class Tour {
     setSceneAccent(colors);
     this.robot.setAccent?.();
     this.deck.recolour();
+    this.car.recolour();
     this.setTheme(this.theme);
   }
 
