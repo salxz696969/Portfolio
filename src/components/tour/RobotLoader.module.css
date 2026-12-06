@@ -1,51 +1,148 @@
-/* The robot's boot log, where the robot will land. Only with the tour on. */
-.card {
+/* The robot's head in HTML and CSS, where the 3D robot will land, with the
+   loading log on its screen. Shaped after the model's head: a white rounded
+   box, a dark screen set deep into it, grey side panels and a coiled antenna.
+   Only with the tour on. */
+.robot {
+  --shell-hi: #fdfeff;
+  --shell: #e8edf4;
+  --shell-lo: #c3ccd9;
+  --metal: #9aa6b7;
   display: none;
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(320px, 88%);
-  padding: 16px 18px 18px;
-  border: 1px solid var(--line-strong);
-  border-radius: 18px;
-  background:
-    repeating-linear-gradient(0deg, rgb(var(--accent-rgb) / 0.035) 0 1px, transparent 1px 3px),
-    radial-gradient(120% 90% at 50% 0%, rgb(var(--accent-rgb) / 0.1), transparent 70%),
-    var(--bg-deep);
-  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9);
-  color: var(--accent);
-  font-family: var(--mono);
-  font-size: 0.8rem;
-  line-height: 1.5;
+  width: min(300px, 74%);
+  container-type: inline-size;
   transform: translate(-50%, -50%);
   transition:
-    opacity 0.5s ease,
-    transform 0.5s ease;
+    opacity 0.45s ease,
+    transform 0.45s ease;
 }
 
-:global(html[data-tour="on"]) .card {
+:global(html[data-tour="on"]) .robot {
   display: block;
 }
 
-.card[data-done] {
+/* The 3D robot is flying in: this one bows out. */
+.robot[data-done] {
   opacity: 0;
-  transform: translate(-50%, -50%) scale(0.94);
+  transform: translate(-50%, -50%) scale(0.92);
   pointer-events: none;
 }
 
-.head {
+/* A slow hover, like the robot's own idle. */
+.bob {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  color: var(--text);
+  animation: bob 3.2s ease-in-out infinite;
 }
 
-.headIcon {
-  flex: none;
-  width: 1.4em;
-  height: 1.4em;
+.antenna {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 7cqi;
+  height: 19cqi;
+  /* The stem: a thin grey rod down into the head. */
+  background: linear-gradient(90deg, transparent 44%, var(--metal) 44% 56%, transparent 56%);
+}
+
+.ball {
+  width: 4.6cqi;
+  height: 4.6cqi;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 25%, var(--shell) 55%, var(--shell-lo));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* The spring at the foot of the antenna. */
+.coil {
+  margin-top: auto;
+  width: 3.2cqi;
+  height: 5.5cqi;
+  border-radius: 1px;
+  background: repeating-linear-gradient(180deg, #dfe5ee 0 1.5px, #6f7c8f 1.5px 3px);
+}
+
+.head {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.36;
+  border-radius: 13cqi;
+  background:
+    radial-gradient(130% 80% at 30% 0%, var(--shell-hi), transparent 60%),
+    linear-gradient(180deg, var(--shell-hi) 0%, var(--shell) 50%, var(--shell-lo) 100%);
+  box-shadow:
+    inset 0 2px 0 #fff,
+    inset 0 -1.2cqi 2.4cqi rgba(60, 78, 104, 0.4),
+    inset 1cqi 0 2cqi rgba(255, 255, 255, 0.5),
+    0 6cqi 12cqi -6cqi rgba(0, 0, 0, 0.85);
+}
+
+/* Grey panels on the sides of the head. */
+.ear {
+  position: absolute;
+  top: 30%;
+  width: 5cqi;
+  height: 34%;
+  border-radius: 1.2cqi;
+  background: linear-gradient(90deg, var(--shell-lo), var(--shell) 60%, var(--shell-lo));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.ear[data-side="left"] {
+  left: -3.4cqi;
+}
+
+.ear[data-side="right"] {
+  right: -3.4cqi;
+}
+
+/* The screen, set deep into the head behind a thin bezel. */
+.screen {
+  position: absolute;
+  inset: 11% 8.5% 14%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 6.5cqi;
+  overflow: hidden;
+  border-radius: 7cqi;
+  background:
+    repeating-linear-gradient(0deg, rgb(var(--accent-rgb) / 0.04) 0 1px, transparent 1px 3px),
+    radial-gradient(110% 90% at 50% 20%, rgb(var(--accent-rgb) / 0.09), transparent 70%),
+    #030915;
+  box-shadow:
+    0 0 0 1cqi #b7c1cf,
+    0 -0.6cqi 0 1cqi rgba(60, 78, 104, 0.45),
+    inset 0 1.6cqi 3cqi rgba(0, 0, 0, 0.85);
   color: var(--accent);
+  font-family: var(--mono);
+  font-size: clamp(9px, 4cqi, 12.5px);
+  line-height: 1.55;
+}
+
+/* Glass: a faint sheen across the top left. */
+.screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.09), transparent 38%);
+}
+
+.neck {
+  width: 22%;
+  height: 4cqi;
+  border-radius: 0 0 1.5cqi 1.5cqi;
+  background: linear-gradient(90deg, var(--metal), var(--shell) 45%, var(--metal));
+}
+
+.title {
+  margin: 0 0 0.5em;
+  color: var(--text);
 }
 
 .steps {
@@ -97,7 +194,7 @@
 
 .bar {
   height: 3px;
-  margin-top: 14px;
+  margin-top: 0.8em;
   overflow: hidden;
   border-radius: 2px;
   background: rgb(var(--accent-rgb) / 0.15);
@@ -150,7 +247,14 @@
   }
 }
 
+@keyframes bob {
+  50% {
+    transform: translateY(-2.5cqi);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .bob,
   .spinner,
   .cursor {
     animation: none;
