@@ -53,9 +53,14 @@
     transform 0.2s ease;
 }
 
-.chips a:hover,
-.icons a:hover {
+.chips a:hover {
   color: var(--accent);
   border-color: var(--line-strong);
+  transform: translateY(-2px);
+}
+
+/* Icon-only links keep their colour on hover, a shade brighter, and lift. */
+.icons a:hover {
+  color: var(--text);
   transform: translateY(-2px);
 }

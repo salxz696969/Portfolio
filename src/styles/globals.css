@@ -61,6 +61,21 @@ html[data-locale="ja"] {
   word-break: auto-phrase;
 }
 
+/* The glass capsules the rail and the social dock sit on over the experience
+   map (html[data-drive]): background, edge, icons, hover and current item.
+   Frosted white glass with slate icons. The mail icon's fold takes the
+   capsule's colour, and being lighter than the icon it needs the lighter
+   blend (.solid-mail). */
+html[data-drive] {
+  --cap-bg: rgb(255 255 255 / 0.74);
+  --cap-edge: rgb(255 255 255 / 0.6);
+  --cap-icon: #5a6b84;
+  --cap-hover: #0b1a30;
+  --cap-current: #0a74d1;
+  --cap-fold: #eef1f5;
+  --cap-fold-blend: lighten;
+}
+
 *,
 *::before,
 *::after {
@@ -285,9 +300,11 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
   stroke: var(--mail-fold, var(--bg));
 }
 
+/* The fold shows through the filled envelope by blending: darken for a fold
+   darker than the icon, lighten (--mail-blend) for a lighter one. */
 .solid-mail rect {
   fill: currentColor;
-  mix-blend-mode: darken;
+  mix-blend-mode: var(--mail-blend, darken);
 }
 
 .btn-primary .solid-mail {
