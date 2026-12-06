@@ -374,3 +374,23 @@ button.navArrow:focus-visible {
     transition-duration: 0.01s;
   }
 }
+
+/* Touch screens: the 36px controls and the 7px dots take taps over a bigger,
+   invisible area (the dots taller only, so neighbours don't overlap). */
+@media (pointer: coarse) {
+  button.expand::after,
+  button.navArrow::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 999px;
+  }
+  .dots button {
+    position: relative;
+  }
+  .dots button::after {
+    content: "";
+    position: absolute;
+    inset: -14px -3px;
+  }
+}

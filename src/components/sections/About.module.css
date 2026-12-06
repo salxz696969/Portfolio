@@ -82,9 +82,11 @@
   width: var(--ico);
   height: var(--ico);
 }
+
+/* Full-strength button ink: dimmed white failed WCAG contrast on the button fill. */
 .now .label,
 .now .detail {
-  color: rgb(255 255 255 / 0.85);
+  color: var(--button-ink);
 }
 
 .value {

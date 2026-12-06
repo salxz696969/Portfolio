@@ -406,3 +406,18 @@
     display: none;
   }
 }
+
+/* Touch screens: the language switch's 28px segments and the wordmark take
+   taps over 44px without looking any bigger (the wordmark through padding,
+   because it clips its own overflow). */
+@media (pointer: coarse) {
+  .segmented button::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
+  .brand {
+    padding-block: 9px;
+    margin-block: -9px;
+  }
+}
