@@ -108,6 +108,7 @@ html[data-theme="light"] {
   --danger: #c8243f;
   --danger-rgb: 200 36 63;
   /* Fills stand clearly off the page: buttons, the language switch, fields. */
+  --fill: color-mix(in srgb, var(--robot-accent) 12%, #d5dce1);
   --fill-strong: color-mix(in srgb, var(--robot-accent) 14%, #aab4bc);
   --fill-hover: color-mix(in srgb, var(--robot-accent) 13%, #c8d0d6);
   --surface: #ffffff;
