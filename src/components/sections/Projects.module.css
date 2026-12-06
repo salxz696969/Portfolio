@@ -1,4 +1,4 @@
-﻿/* Base styles are the plain version (no WebGL); the tour layout follows below. */
+/* Base styles are the plain version (no WebGL); the tour layout follows below. */
 
 .projects {
   /* Width of the robot's slot on the line; the scene sizes the robot from it. */
@@ -74,7 +74,6 @@
   width: 36px;
   height: 4px;
   margin-bottom: 14px;
-  border-radius: 2px;
   background: var(--accent);
 }
 

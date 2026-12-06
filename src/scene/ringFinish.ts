@@ -1,3 +1,4 @@
+import { Color } from "three";
 import { mixHex, scenePalette } from "./palette";
 
 /**
@@ -20,10 +21,13 @@ export const RING_FINISH = {
   text: "#ffffff",
   /** Tech names under the logos. */
   label: "rgba(255, 255, 255, 0.88)",
-  /** The rim's colours (the accent, its light tint, its deeper shade, a pale one), spread evenly round the ring once and blended. */
+  /**
+   * The rim's colours, spread evenly round the ring once and blended: a
+   * rainbow of the hues on either side of the accent's own (as the old aurora
+   * rim ran violet, mint, sky and pink round azure), so it follows the accent.
+   */
   get rainbow(): readonly string[] {
-    const p = scenePalette();
-    return [p.accent, mixHex(p.accent, p.tint, 0.6), p.accentDim, mixHex(p.accentDim, "#ffffff", 0.3)];
+    return accentRainbow(scenePalette().accent);
   },
   /** Rim thickness (tube radius) in deck units. */
   rimTube: 0.009,
@@ -39,10 +43,10 @@ export const RING_FINISH = {
  */
 export const RING_FINISH_LIGHT = {
   get surface() {
-    return mixHex("#ffffff", scenePalette().accent, 0.03);
+    return mixHex("#ffffff", scenePalette().accentDim, 0.07);
   },
   get inside() {
-    return mixHex("#d4dbe2", scenePalette().accentDim, 0.12);
+    return mixHex("#b8c0c9", scenePalette().accentDim, 0.2);
   },
   get text() {
     return mixHex("#0b1118", scenePalette().accentDim, 0.15);
@@ -69,4 +73,20 @@ export function rainbowAt(t: number, stops: readonly string[] = RING_FINISH.rain
   const f = (((t % 1) + 1) % 1) * n;
   const i = Math.floor(f) % n;
   return mixHex(stops[i]!, stops[(i + 1) % n]!, f - Math.floor(f));
+}
+
+/** Hue steps (in turns) round the accent for the rim's rainbow, and each stop's lightness. */
+const RAINBOW_STEPS: readonly [hue: number, light: number][] = [
+  [-0.11, 0.66],
+  [0, 0.6],
+  [0.09, 0.68],
+  [0.2, 0.72],
+];
+
+/** Four rainbow stops round `accent`'s hue, vivid and light enough to glow on either page. */
+export function accentRainbow(accent: string): string[] {
+  const hsl = { h: 0, s: 0, l: 0 };
+  new Color(accent).getHSL(hsl);
+  const s = Math.max(hsl.s, 0.75);
+  return RAINBOW_STEPS.map(([dh, l]) => `#${new Color().setHSL((hsl.h + dh + 1) % 1, s, l).getHexString()}`);
 }

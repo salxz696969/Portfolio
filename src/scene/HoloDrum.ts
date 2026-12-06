@@ -346,7 +346,7 @@ function rainbowRing(radius: number, tube: number) {
 }
 
 /** How strongly the inner wall shows: lighter on the light page. */
-const liningOpacity = (theme: "light" | "dark") => (theme === "light" ? 0.35 : 0.45);
+const liningOpacity = (theme: "light" | "dark") => (theme === "light" ? 0.6 : 0.45);
 
 /** The inner wall's shading, in a texture `paintLiner` repaints per theme. */
 function linerTexture() {
@@ -365,7 +365,7 @@ function linerTexture() {
  */
 function paintLiner(canvas: HTMLCanvasElement, theme: "light" | "dark") {
   const { inside } = drumFinish(theme);
-  const [mid, low] = theme === "light" ? [0.08, 0.2] : [0.35, 0.7];
+  const [mid, low] = theme === "light" ? [0.12, 0.3] : [0.35, 0.7];
   const c = canvas.getContext("2d")!;
   const g = c.createLinearGradient(0, 0, 0, canvas.height);
   g.addColorStop(0, mixHex(inside, "#ffffff", theme === "light" ? 0.3 : 0.08));

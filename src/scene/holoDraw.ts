@@ -44,6 +44,13 @@ function luminance(hex: string) {
   return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
 }
 
+/**
+ * Stack artwork that is a plain white mark, drawn dark on light glass. The
+ * others keep their own colours everywhere: Angular's gradient, and Next.js's
+ * black disc, which is the mark nextjs.org itself shows.
+ */
+const WHITE_ARTWORK = new Set(["codex", "modelcontextprotocol", "github", "express", "opencode"]);
+
 const invertedImages = new Map<HTMLImageElement, HTMLCanvasElement>();
 
 /** A white mark made for dark backgrounds, turned dark for light glass (alpha kept). */
@@ -103,9 +110,9 @@ export function drawIconGrid(
     c.save();
     c.shadowColor = icon.color;
     c.shadowBlur = 18 * glow;
-    // On light glass a white mark (made for dark backgrounds) is drawn dark.
-    const invert = onLight && icon.lightMark;
     if (image?.naturalWidth) {
+      // On light glass a plain white mark is drawn dark.
+      const invert = onLight && WHITE_ARTWORK.has(item.icon);
       c.drawImage(invert ? invertedImage(image) : image, cx - iconSize / 2, iconTop, iconSize, iconSize);
     } else {
       c.translate(cx - iconSize / 2, iconTop);
@@ -143,8 +150,8 @@ export function fillHologram(
   // Light glass needs more body to stay readable over the light page.
   const light = surface !== RING_FINISH.surface;
   const body = c.createLinearGradient(0, 0, 0, h);
-  body.addColorStop(0, rgba(surface, light ? 0.82 : 0.62));
-  body.addColorStop(1, rgba(surface, light ? 0.72 : 0.5));
+  body.addColorStop(0, rgba(surface, light ? 0.92 : 0.62));
+  body.addColorStop(1, rgba(surface, light ? 0.84 : 0.5));
   c.fillStyle = body;
   c.fillRect(0, 0, w, h);
   const sheen = c.createLinearGradient(0, 0, 0, h * 0.35);
