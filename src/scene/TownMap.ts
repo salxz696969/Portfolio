@@ -239,8 +239,10 @@ export class TownMap {
   private buildGround(path: RoadPath) {
     const kit = this.kit;
     const mid = Math.floor(path.x.length / 2);
-    const grass = new Mesh(new PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), kit.solid(0x6f9a4f));
-    grass.position.set(path.x[mid]!, -0.02, path.z[mid]!);
+    // Keep the ground clear of the pavement in the depth buffer, including
+    // on phones where the drive camera is farther back.
+    const grass = new Mesh(new PlaneGeometry(1600, 600, 32, 12).rotateX(-Math.PI / 2), kit.solid(0x6f9a4f));
+    grass.position.set(path.x[mid]!, -0.1, path.z[mid]!);
     const pavement = new Mesh(ribbon(path, STREET + 2 * PAVEMENT, 0, 1), kit.solid(0xcfc9bd));
     const road = new Mesh(ribbon(path, STREET, 0.01, 1), kit.solid(0x50555e));
     const line = new Mesh(
