@@ -97,10 +97,12 @@
   clip-path: inset(50%);
 }
 
+/* Narrow screens: the drum with the robot under it, raised a little so the
+   pair sits midway between the title and the bottom of the screen. */
 @media (max-width: 900px) {
   :global(html[data-tour="on"]) .ringAnchor {
     left: 50%;
-    top: 60%;
+    top: 55%;
     width: 94vw;
     height: 64vh;
   }

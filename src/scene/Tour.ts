@@ -1518,7 +1518,12 @@ export class Tour {
   private updateCards(presence: number, dt: number) {
     const { width, height } = this.stage;
     const mobile = width < 760;
-    const sectionTop = this.dom.experience.getBoundingClientRect().top;
+    const section = this.dom.experience.getBoundingClientRect();
+    const sectionTop = section.top;
+    // The banner docks at the bottom of the section, not of the window: the
+    // section is 100svh and clips, and on phones the window grows taller than
+    // that once the browser's toolbar slides away.
+    const floor = Math.min(height, section.bottom);
     if (this.driveTrigger.isActive) {
       let reached = -1;
       this.dom.cards.forEach((_, i) => {
@@ -1552,7 +1557,7 @@ export class Tour {
       // A sat-nav banner docked at the bottom centre, below the car, so the
       // road ahead and the landmark stay in view. Its width is set in CSS.
       const x = width / 2;
-      const y = height - (mobile ? 14 : 24);
+      const y = floor - (mobile ? 14 : 24);
       const scale = 1;
       card.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + rise - sectionTop).toFixed(1)}px, 0) translate(-50%, -100%) scale(${(scale * grow).toFixed(3)})`;
     });
