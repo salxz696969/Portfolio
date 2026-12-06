@@ -210,14 +210,6 @@
   width: var(--ico);
   height: var(--ico);
 }
-
-:global(html[data-icons="tiles"]) .mark svg {
-  box-sizing: content-box;
-  padding: 0.2em;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.6);
-}
-
 .links {
   display: flex;
   flex-wrap: wrap;

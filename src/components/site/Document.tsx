@@ -5,11 +5,6 @@ import { defaultLocale, LOCALE_STORAGE_KEY, localeTag } from "@/i18n";
 import {
   ACCENT_STORAGE_KEY,
   ACCENTS,
-  BUBBLE_STORAGE_KEY,
-  BUBBLES,
-  DEFAULT_BUBBLE,
-  ICON_STORAGE_KEY,
-  ICON_STYLES,
   LAYOUT_CHOICES,
   LIGHT_STYLE_STORAGE_KEY,
   LIGHT_STYLES,
@@ -36,8 +31,9 @@ const MODELS = [profile.robotModelPath, profile.carModelPath, profile.townModelP
 //   un-hides it; the timeout is only a safety net if the app never hydrates;
 // - sets the light or dark theme (same rule as preferredTheme() in lib/theme.ts:
 //   the saved choice, else the device's setting), so the page paints in it,
-//   with the saved light style and accent colour (data-light, data-accent).
-const bootScript = `(function(){var d=document.documentElement;d.dataset.tourLoading="";try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";d.dataset.theme=t;var s=localStorage.getItem(${JSON.stringify(LIGHT_STYLE_STORAGE_KEY)});if(${JSON.stringify(LIGHT_STYLES)}.indexOf(s)>=0)d.dataset.light=s;var a=localStorage.getItem(${JSON.stringify(ACCENT_STORAGE_KEY)});if(${JSON.stringify(ACCENTS)}.indexOf(a)>=0)d.dataset.accent=a;var b=localStorage.getItem(${JSON.stringify(BUBBLE_STORAGE_KEY)});d.dataset.bubble=${JSON.stringify(BUBBLES)}.indexOf(b)>=0?b:${JSON.stringify(DEFAULT_BUBBLE)};var i=localStorage.getItem(${JSON.stringify(ICON_STORAGE_KEY)});if(${JSON.stringify(ICON_STYLES)}.indexOf(i)>=0)d.dataset.icons=i;${JSON.stringify(Object.values(LAYOUT_CHOICES))}.forEach(function(o){var v=localStorage.getItem(o.key);if(o.options.indexOf(v)>=0)d.dataset[o.attr]=v})}catch(e){d.dataset.theme="dark"}try{var c=document.createElement("canvas");if(c.getContext("webgl2")||c.getContext("webgl")){d.dataset.tour="on";${JSON.stringify(MODELS)}.forEach(function(u){var k=document.createElement("link");k.rel="preload";k.as="fetch";k.crossOrigin="anonymous";k.href=u;document.head.appendChild(k)})}}catch(e){}try{var l=localStorage.getItem(${JSON.stringify(LOCALE_STORAGE_KEY)});var n=navigator.language||"";if(l!=="en"&&l!=="km"&&l!=="ja")l=/^km\\b/i.test(n)?"km":/^ja\\b/i.test(n)?"ja":"en";if(l!=="en"){d.dataset.localePending=l;setTimeout(function(){delete d.dataset.localePending},6000)}}catch(e){}})();`;
+//   with the saved light style, accent colour and layout choices
+//   (data-light, data-accent, LAYOUT_CHOICES in lib/theme.ts).
+const bootScript = `(function(){var d=document.documentElement;d.dataset.tourLoading="";try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";d.dataset.theme=t;var s=localStorage.getItem(${JSON.stringify(LIGHT_STYLE_STORAGE_KEY)});if(${JSON.stringify(LIGHT_STYLES)}.indexOf(s)>=0)d.dataset.light=s;var a=localStorage.getItem(${JSON.stringify(ACCENT_STORAGE_KEY)});if(${JSON.stringify(ACCENTS)}.indexOf(a)>=0)d.dataset.accent=a;${JSON.stringify(Object.values(LAYOUT_CHOICES))}.forEach(function(o){var v=localStorage.getItem(o.key);if(o.options.indexOf(v)>=0)d.dataset[o.attr]=v})}catch(e){d.dataset.theme="dark"}try{var c=document.createElement("canvas");if(c.getContext("webgl2")||c.getContext("webgl")){d.dataset.tour="on";${JSON.stringify(MODELS)}.forEach(function(u){var k=document.createElement("link");k.rel="preload";k.as="fetch";k.crossOrigin="anonymous";k.href=u;document.head.appendChild(k)})}}catch(e){}try{var l=localStorage.getItem(${JSON.stringify(LOCALE_STORAGE_KEY)});var n=navigator.language||"";if(l!=="en"&&l!=="km"&&l!=="ja")l=/^km\\b/i.test(n)?"km":/^ja\\b/i.test(n)?"ja":"en";if(l!=="en"){d.dataset.localePending=l;setTimeout(function(){delete d.dataset.localePending},6000)}}catch(e){}})();`;
 
 /** The <html> shell. */
 export function Document({ children }: { children: ReactNode }) {

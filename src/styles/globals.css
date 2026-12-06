@@ -779,29 +779,14 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 .btn svg {
   flex: none;
 }
-/* Icons beside a label, in the proportions of the project tags: the icon's
-   box about 1.4 times the label's size, centred on it (the button's
-   align-items), so the two read as one size.
-   .btn-glyph, a Phosphor icon (ui/icons.tsx), in its full box.
-   .btn-logo, a brand logo (`inline` on Icon): cut to its own drawing. */
 /* One rule for every icon beside text (buttons, tags, labels, contact
-   links): its box is --ico, a multiple of the text's size, so icon and text
-   always keep the same proportion. A Phosphor drawing fills 208/256 of its
+   links): its box is --ico, 1.15 times the text's size (the owner's pick,
+   "compact"), centred on the text, so icon and text always keep the same
+   proportion. A Phosphor drawing (.btn-glyph, .ico) fills 208/256 of its
    box; a logo (.btn-logo, .ico-logo) is drawn at that same size inside the
-   same footprint, so a logo and a symbol beside the same text match.
-   The styles (html[data-icons], picked in nav/AppearancePicker.tsx):
-   balanced (default), compact, large, and tiles (each icon on a soft square). */
+   same footprint, so a logo and a symbol beside the same text match. */
 :root {
-  --ico: 1.385em;
-}
-html[data-icons="compact"] {
   --ico: 1.15em;
-}
-html[data-icons="large"] {
-  --ico: 1.6em;
-}
-html[data-icons="tiles"] {
-  --ico: 1.1em;
 }
 
 .btn-glyph,
@@ -809,17 +794,6 @@ html[data-icons="tiles"] {
   flex: none;
   width: var(--ico);
   height: var(--ico);
-}
-
-html[data-icons="tiles"] :is(.btn-glyph, .btn-logo, .ico, .ico-logo) {
-  box-sizing: content-box;
-  padding: 0.24em;
-  border-radius: 0.42em;
-  background: rgb(var(--accent-rgb) / 0.14);
-}
-
-html[data-icons="tiles"] .btn-primary :is(.btn-glyph, .btn-logo) {
-  background: rgb(255 255 255 / 0.2);
 }
 
 /* Keep the fold visible through Lucide's filled envelope body. */

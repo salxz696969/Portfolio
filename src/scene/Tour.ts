@@ -383,6 +383,8 @@ export class Tour {
   private wasSeated: boolean | null = null;
   private bubbleMessage = "";
   private bubbleWidth = 0;
+  /** The bubble size the width was measured at (html[data-bubble-size]). */
+  private bubbleSize: string | undefined;
   private readonly robotVelocity = new Vector3();
   private readonly smoothPose = newPose();
   /** Whether the robot is on the top canvas (over every element), not in the road scene. */
@@ -1586,17 +1588,35 @@ export class Tour {
     this.stage.worldToScreen(this.v2, this.point);
     if (!this.point.visible) return;
 
-    // Sit to the right of the head; flip left when there's no room. Never leave the screen.
+    // A new size (html[data-bubble-size]) changes the bubble's width.
+    const root = document.documentElement.dataset;
+    if (root.bubbleSize !== this.bubbleSize) {
+      this.bubbleSize = root.bubbleSize;
+      this.bubbleWidth = bubble.offsetWidth;
+    }
+
+    // Where it sits round the head (html[data-bubble-pos]): beside it on the
+    // right (side; flips left without room), on the left (left; flips right),
+    // centred above it (above), or beside it and higher, further out (high).
+    // Never off the screen.
     const { width } = this.stage;
+    const pos = root.bubblePos ?? "side";
     const margin = 12;
-    const gap = 14;
-    const fitsRight = this.point.x + gap + this.bubbleWidth <= width - margin;
-    const left = !fitsRight && this.point.x - gap - this.bubbleWidth >= margin;
-    bubble.toggleAttribute("data-left", left);
-    const x = left
-      ? this.point.x - gap - this.bubbleWidth
-      : clamp(this.point.x + gap, margin, width - margin - this.bubbleWidth);
-    const y = Math.max(this.navHeight + 8, this.point.y);
+    const w = this.bubbleWidth;
+    const gap = pos === "high" ? 30 : 14;
+    const fitsRight = this.point.x + gap + w <= width - margin;
+    const fitsLeft = this.point.x - gap - w >= margin;
+    let x: number;
+    let y = this.point.y;
+    if (pos === "above") {
+      x = clamp(this.point.x - w / 2, margin, width - margin - w);
+      y -= 14;
+    } else {
+      const left = pos === "left" ? fitsLeft || !fitsRight : !fitsRight && fitsLeft;
+      x = left ? this.point.x - gap - w : clamp(this.point.x + gap, margin, width - margin - w);
+      if (pos === "high") y -= 46;
+    }
+    y = Math.max(this.navHeight + 8, y);
     bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(0, -100%)`;
   }
 }

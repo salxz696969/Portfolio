@@ -40,11 +40,15 @@ export const km: Dictionary = {
         rose: "ផ្កាឈូក",
         teal: "បៃតងខៀវ",
       },
-      bubble: "សម្ដីរ៉ូបូត",
-      bubbles: { classic: "បុរាណ", comic: "កំប្លែង", terminal: "Terminal", pill: "គ្រាប់", glass: "កញ្ចក់" },
-      icons: "រូបតំណាង",
-      iconStyles: { balanced: "សមល្មម", compact: "តូច", large: "ធំ", tiles: "ប្រអប់" },
       layouts: {
+        bubbleSize: {
+          heading: "សម្ដីរ៉ូបូត៖ ទំហំ",
+          options: { medium: "មធ្យម", large: "ធំ", xl: "ធំណាស់" },
+        },
+        bubblePos: {
+          heading: "សម្ដីរ៉ូបូត៖ ទីតាំង",
+          options: { side: "ស្ដាំ", left: "ឆ្វេង", above: "ខាងលើ", high: "ខ្ពស់" },
+        },
         titles: {
           heading: "ចំណងជើងផ្នែក",
           options: { rule: "បន្ទាត់", eyebrow: "ស្លាកលើ", numeral: "លេខធំ", underline: "គូសក្រោម", plain: "ធម្មតា" },

@@ -40,11 +40,15 @@ export const en: Dictionary = {
         rose: "Rose",
         teal: "Teal",
       },
-      bubble: "Robot's speech",
-      bubbles: { classic: "Classic", comic: "Comic", terminal: "Terminal", pill: "Pill", glass: "Glass" },
-      icons: "Icons",
-      iconStyles: { balanced: "Balanced", compact: "Compact", large: "Large", tiles: "Tiles" },
       layouts: {
+        bubbleSize: {
+          heading: "Robot's speech: size",
+          options: { medium: "Medium", large: "Large", xl: "Extra large" },
+        },
+        bubblePos: {
+          heading: "Robot's speech: position",
+          options: { side: "Right", left: "Left", above: "Above", high: "High" },
+        },
         titles: {
           heading: "Section titles",
           options: { rule: "Line", eyebrow: "Eyebrow", numeral: "Numeral", underline: "Underline", plain: "Plain" },

@@ -41,11 +41,15 @@ export const ja: Dictionary = {
         rose: "ローズ",
         teal: "ティール",
       },
-      bubble: "ロボットの吹き出し",
-      bubbles: { classic: "クラシック", comic: "コミック", terminal: "ターミナル", pill: "ピル", glass: "ガラス" },
-      icons: "アイコン",
-      iconStyles: { balanced: "標準", compact: "小さめ", large: "大きめ", tiles: "タイル" },
       layouts: {
+        bubbleSize: {
+          heading: "吹き出し：サイズ",
+          options: { medium: "中", large: "大", xl: "特大" },
+        },
+        bubblePos: {
+          heading: "吹き出し：位置",
+          options: { side: "右", left: "左", above: "上", high: "高め" },
+        },
         titles: {
           heading: "セクション見出し",
           options: { rule: "ライン", eyebrow: "アイブロウ", numeral: "数字", underline: "下線", plain: "シンプル" },

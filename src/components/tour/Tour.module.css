@@ -1,4 +1,4 @@
-/* Night-sky backdrop behind the road; faded in by the scene. */
+﻿/* Night-sky backdrop behind the road; faded in by the scene. */
 .space {
   position: fixed;
   inset: 0;
@@ -42,27 +42,39 @@
   pointer-events: none;
 }
 
-/* Speech bubble that follows the robot's head. */
+/* Speech bubble that follows the robot's head: a capsule in the button
+   colour with white text and a plain soft shadow. Its size is a choice
+   (html[data-bubble-size], nav/AppearancePicker.tsx): large by default,
+   medium and extra large. Where it sits round the head is worked out in
+   scene/Tour.ts (html[data-bubble-pos]). */
 .bubble {
   position: absolute;
   left: 0;
   top: 0;
-  max-width: 260px;
-  padding: 10px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 14px 14px 14px 4px;
-  background: var(--bubble);
-  box-shadow: var(--shadow-bubble);
-  color: var(--text);
-  font-size: 0.9rem;
-  line-height: 1.45;
+  max-width: 320px;
+  padding: 11px 20px;
+  border-radius: 1.4em;
+  background: var(--button);
+  box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.35);
+  color: var(--button-ink);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.4;
   opacity: 0;
   transition: opacity 0.25s ease;
   will-change: transform, opacity;
 }
 
-.bubble[data-left] {
-  border-radius: 14px 14px 4px 14px;
+:global(html[data-bubble-size="medium"]) .bubble {
+  max-width: 280px;
+  padding: 9px 17px;
+  font-size: 0.9rem;
+}
+
+:global(html[data-bubble-size="xl"]) .bubble {
+  max-width: 360px;
+  padding: 13px 24px;
+  font-size: 1.12rem;
 }
 
 .bubble[data-visible] {
@@ -71,108 +83,4 @@
 
 :global(html[data-locale="km"]) .bubble {
   line-height: 1.8;
-}
-
-/* ── Bubble styles (html[data-bubble], picked in nav/AppearancePicker.tsx;
-   "classic" is the one above). The scene places the bubble's bottom corner by
-   the robot's head: bottom left, or bottom right with data-left. ── */
-
-/* Comic: a solid speech balloon with a tail pointing at the robot. */
-:global(html[data-bubble="comic"]) .bubble {
-  padding: 10px 16px;
-  border: 2px solid var(--text);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: 3px 3px 0 var(--text);
-  font-weight: 500;
-  /* Room for the tail under the balloon. */
-  margin-top: -12px;
-}
-
-:global(html[data-bubble="comic"]) .bubble::after {
-  content: "";
-  position: absolute;
-  bottom: -11px;
-  left: 14px;
-  width: 16px;
-  height: 16px;
-  border: solid var(--text);
-  border-width: 0 2px 2px 0;
-  background: var(--surface);
-  transform: skewX(35deg) rotate(45deg) scale(0.75);
-}
-
-:global(html[data-bubble="comic"]) .bubble[data-left]::after {
-  left: auto;
-  right: 14px;
-  transform: skewX(-35deg) rotate(45deg) scale(0.75);
-}
-
-/* Terminal: the robot's own screen, a dark console line with a prompt and a
-   blinking cursor, in both themes. */
-:global(html[data-bubble="terminal"]) .bubble {
-  max-width: 280px;
-  padding: 9px 12px;
-  border: 1px solid rgb(var(--robot-accent-rgb, 82 194 255) / 0.45);
-  border-radius: 10px;
-  background: #030915;
-  box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.6);
-  color: var(--robot-accent, #52c2ff);
-  font-family: var(--mono);
-  font-size: 0.8rem;
-  line-height: 1.5;
-}
-
-:global(html[data-bubble="terminal"]) .bubble::before {
-  content: "> ";
-  opacity: 0.6;
-}
-
-:global(html[data-bubble="terminal"]) .bubble::after {
-  content: "";
-  display: inline-block;
-  width: 0.55em;
-  height: 1.05em;
-  margin-left: 3px;
-  vertical-align: -0.15em;
-  background: currentColor;
-  animation: bubble-cursor 1.1s steps(1) infinite;
-}
-
-@keyframes bubble-cursor {
-  50% {
-    opacity: 0;
-  }
-}
-
-/* Pill (the default, set by the boot script): a compact capsule in the
-   button colour, white text. */
-:global(html[data-bubble="pill"]) .bubble {
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--button);
-  /* A plain soft shadow, no coloured glow. */
-  box-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.3);
-  color: var(--button-ink);
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-:global(html[data-bubble="pill"]) .bubble[data-left] {
-  border-radius: 999px;
-}
-
-/* Glass: frosted and borderless, the page showing softly through. */
-:global(html[data-bubble="glass"]) .bubble {
-  border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: 16px;
-  background: rgb(var(--glass-rgb) / 0.55);
-  box-shadow: var(--shadow-soft);
-  -webkit-backdrop-filter: blur(16px) saturate(1.6);
-  backdrop-filter: blur(16px) saturate(1.6);
-}
-
-:global(html[data-bubble="glass"]) .bubble[data-left] {
-  border-radius: 16px;
 }

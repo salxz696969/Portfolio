@@ -15,30 +15,29 @@ export type LightStyle = (typeof LIGHT_STYLES)[number];
 export const ACCENTS = ["azure", "violet", "emerald", "amber", "rose", "teal"] as const;
 export type Accent = (typeof ACCENTS)[number];
 
-/** The robot's speech bubble (tour/Tour.module.css, html[data-bubble]). */
-export const BUBBLES = ["classic", "comic", "terminal", "pill", "glass"] as const;
-export type Bubble = (typeof BUBBLES)[number];
 
 export const DEFAULT_LIGHT_STYLE: LightStyle = "white";
 export const DEFAULT_ACCENT: Accent = "azure";
-export const DEFAULT_BUBBLE: Bubble = "pill";
 
 /** localStorage keys that remember the visitor's choices. */
 export const THEME_STORAGE_KEY = "theme";
 export const LIGHT_STYLE_STORAGE_KEY = "light-style";
 export const ACCENT_STORAGE_KEY = "accent";
-export const BUBBLE_STORAGE_KEY = "bubble";
 
 /**
  * Layout choices with no colours of their own, each kept on an <html> data
  * attribute (`attr`, as a dataset key) and in localStorage (`key`); the first
  * option is the default. The boot script in site/Document.tsx applies them.
  * - titles: the section headings (ui/SectionTitle.module.css);
- * - projectText: the text beside each project (sections/Projects.module.css).
+ * - projectText: the text beside each project (sections/Projects.module.css);
+ * - bubbleSize, bubblePos: the robot's speech bubble, a pill
+ *   (tour/Tour.module.css; the position is worked out in scene/Tour.ts).
  */
 export const LAYOUT_CHOICES = {
   titles: { key: "titles", attr: "titles", options: ["rule", "eyebrow", "numeral", "underline", "plain"] },
   projectText: { key: "project-text", attr: "projectText", options: ["terminal", "clean", "tags", "editorial"] },
+  bubbleSize: { key: "bubble-size", attr: "bubbleSize", options: ["large", "medium", "xl"] },
+  bubblePos: { key: "bubble-pos", attr: "bubblePos", options: ["side", "above", "left", "high"] },
 } as const;
 
 export type LayoutChoice = keyof typeof LAYOUT_CHOICES;
@@ -60,53 +59,6 @@ export function setLayout<C extends LayoutChoice>(choice: C, option: LayoutOptio
     // Storage disabled: the choice just won't be remembered.
   }
   document.documentElement.dataset[attr] = option;
-  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: currentTheme() }));
-}
-
-/** How icons sit beside text (globals.css, html[data-icons]). */
-export const ICON_STYLES = ["balanced", "compact", "large", "tiles"] as const;
-export type IconStyle = (typeof ICON_STYLES)[number];
-export const DEFAULT_ICON_STYLE: IconStyle = "balanced";
-export const ICON_STORAGE_KEY = "icons";
-
-export const isIconStyle = (value: unknown): value is IconStyle =>
-  (ICON_STYLES as readonly unknown[]).includes(value);
-
-/** The icon style on the page now. */
-export function currentIconStyle(): IconStyle {
-  if (typeof document === "undefined") return DEFAULT_ICON_STYLE;
-  const style = document.documentElement.dataset.icons;
-  return isIconStyle(style) ? style : DEFAULT_ICON_STYLE;
-}
-
-/** Picks the icon style and remembers it. */
-export function setIconStyle(style: IconStyle) {
-  try {
-    localStorage.setItem(ICON_STORAGE_KEY, style);
-  } catch {
-    // Storage disabled: the choice just won't be remembered.
-  }
-  document.documentElement.dataset.icons = style;
-  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: currentTheme() }));
-}
-
-export const isBubble =(value: unknown): value is Bubble => (BUBBLES as readonly unknown[]).includes(value);
-
-/** The speech bubble style on the page now. */
-export function currentBubble(): Bubble {
-  if (typeof document === "undefined") return DEFAULT_BUBBLE;
-  const bubble = document.documentElement.dataset.bubble;
-  return isBubble(bubble) ? bubble : DEFAULT_BUBBLE;
-}
-
-/** Picks the speech bubble style and remembers it. */
-export function setBubble(bubble: Bubble) {
-  try {
-    localStorage.setItem(BUBBLE_STORAGE_KEY, bubble);
-  } catch {
-    // Storage disabled: the choice just won't be remembered.
-  }
-  document.documentElement.dataset.bubble = bubble;
   window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: currentTheme() }));
 }
 

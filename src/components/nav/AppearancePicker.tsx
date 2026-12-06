@@ -5,20 +5,12 @@ import type { Dictionary } from "@/i18n";
 import { Check, Moon, Palette } from "@/components/ui/icons";
 import {
   ACCENTS,
-  BUBBLES,
   currentAccent,
-  currentBubble,
-  currentIconStyle,
-  DEFAULT_BUBBLE,
-  DEFAULT_ICON_STYLE,
-  ICON_STYLES,
   LAYOUT_CHOICES,
   currentLayout,
   setLayout,
   type LayoutChoice,
   type LayoutOption,
-  setBubble,
-  setIconStyle,
   currentLightStyle,
   currentTheme,
   DEFAULT_ACCENT,
@@ -102,8 +94,6 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "dark" as const);
   const light = useSyncExternalStore(subscribeTheme, currentLightStyle, () => DEFAULT_LIGHT_STYLE);
   const accent = useSyncExternalStore(subscribeTheme, currentAccent, () => DEFAULT_ACCENT);
-  const bubble = useSyncExternalStore(subscribeTheme, currentBubble, () => DEFAULT_BUBBLE);
-  const icons = useSyncExternalStore(subscribeTheme, currentIconStyle, () => DEFAULT_ICON_STYLE);
 
   // Closes on a click outside or Escape.
   useEffect(() => {
@@ -188,43 +178,10 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
               </button>
             ))}
           </div>
-          <p className={styles.heading}>{copy.icons}</p>
-          <div className={`${styles.grid} ${styles.grid4}`}>
-            {ICON_STYLES.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className={styles.choice}
-                aria-pressed={icons === id}
-                onClick={() => setIconStyle(id)}
-              >
-                <span className={`${styles.chip} ${styles.iconChip}`} data-sample={id} aria-hidden="true">
-                  <Palette />
-                  Aa
-                </span>
-                <span className={styles.name}>{copy.iconStyles[id]}</span>
-              </button>
-            ))}
-          </div>
           <LayoutGroup choice="titles" copy={copy.layouts.titles} />
           <LayoutGroup choice="projectText" copy={copy.layouts.projectText} />
-          <p className={styles.heading}>{copy.bubble}</p>
-          <div className={styles.grid}>
-            {BUBBLES.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className={styles.choice}
-                aria-pressed={bubble === id}
-                onClick={() => setBubble(id)}
-              >
-                <span className={`${styles.chip} ${styles.bubbleChip}`} data-sample={id} aria-hidden="true">
-                  Hi
-                </span>
-                <span className={styles.name}>{copy.bubbles[id]}</span>
-              </button>
-            ))}
-          </div>
+          <LayoutGroup choice="bubbleSize" copy={copy.layouts.bubbleSize} />
+          <LayoutGroup choice="bubblePos" copy={copy.layouts.bubblePos} />
         </div>
       )}
     </div>
