@@ -21,7 +21,6 @@ export const en: Dictionary = {
     contact: "Contact",
     home: "Home",
     cv: "View CV",
-    brand: "sao-visal",
     language: "Language",
     tui: "Terminal",
     tuiHint: "Open the terminal version",

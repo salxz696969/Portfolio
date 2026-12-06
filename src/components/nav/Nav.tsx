@@ -117,7 +117,8 @@ export function Nav({ dict }: { dict: Dictionary }) {
         <div className={styles.start}>
           <a className={styles.brand} href="#home" aria-label={dict.person.name}>
             <span className={styles.prompt}>~/</span>
-            {dict.nav.brand}
+            {/* A path, so English in every language, like the section names after it. */}
+            sao-visal
             {active && active !== "home" && (
               <span className={styles.crumb}>
                 /<b>{active}</b>

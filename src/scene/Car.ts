@@ -21,6 +21,7 @@ import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { disposeTree } from "./dispose";
 import { clamp, damp, springTo, type Spring } from "./math";
 import { hexNumber, scenePalette } from "./palette";
+import { CORNER_RADIUS } from "./townLayout";
 import { radialGlow } from "./textures";
 
 /** Brightness of the lit trim: bright neon in glowing palettes, a soft light otherwise. */
@@ -48,7 +49,8 @@ const PAINT: { col: number; row: number; top: string; bottom: string }[] = [
 const WHEEL_LOCK = 1.7;
 /** How far the steering column tips down at its dashboard hinge when the car stops, in radians. */
 const WHEEL_DROP = 0.65;
-const TYRE_LOCK = 0.42;
+/** Front-wheel angle at full lock: the tyre stays inside its arch. */
+const TYRE_LOCK = 0.3;
 
 /** Loads the car model (Kenney Car Kit's sports hatchback, CC0). */
 export function loadCarModel(
@@ -155,18 +157,22 @@ export class Car {
     this.body.add(this.seat);
   }
 
-  /**
-   * `speed` in world units per second; `turn` is how fast the car is turning,
-   * in radians per second (positive = right), and steers the wheels and makes
-   * the body lean out of the bend.
-   */
   private headlights: MeshBasicMaterial | null = null;
 
+  /**
+   * `speed` in world units per second; `turn` is how fast the car is turning,
+   * in radians per second (positive = right). The wheels steer by the bend's
+   * curve (turn over speed), so scrolling fast never steers harder; the body
+   * leans out of the bend.
+   */
   update(dt: number, speed: number, time: number, turn = 0) {
     const spin = (speed * dt) / this.wheelRadius;
     for (const wheel of this.wheels) wheel.rotation.x -= spin * this.spinSign;
 
-    this.steer = damp(this.steer, clamp(turn * 0.9, -1, 1), 5, dt);
+    // Full lock on the tightest corner (CORNER_RADIUS); a floor on the speed
+    // keeps a creeping car's jitter from flicking the wheels.
+    const curve = Math.abs(speed) > 0.3 ? turn / Math.max(Math.abs(speed), 1.5) : 0;
+    this.steer = damp(this.steer, clamp(curve * CORNER_RADIUS, -1, 1), 5, dt);
     for (const wheel of this.frontWheels) wheel.rotation.y = -this.steer * TYRE_LOCK;
     this.steeringWheel.rotation.z = -this.steer * WHEEL_LOCK;
 

@@ -21,7 +21,6 @@ export const km: Dictionary = {
     contact: "ទំនាក់ទំនង",
     home: "ទំព័រដើម",
     cv: "មើល CV",
-    brand: "សៅ-វិសាល",
     language: "ភាសា",
     tui: "Terminal",
     tuiHint: "បើកកំណែ terminal",
