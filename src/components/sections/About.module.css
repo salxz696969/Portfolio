@@ -114,12 +114,12 @@
   line-height: 1.5;
 }
 
-/* Languages: a three-step meter per language. */
+/* Languages: a continuous bar with the proficiency label at its end. */
 .meters {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: max-content minmax(16px, 1fr) max-content;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -127,7 +127,10 @@
 }
 
 .meters li {
-  display: contents;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
 }
 
 .language {
@@ -135,32 +138,33 @@
 }
 
 .meter {
-  display: flex;
-  gap: 3px;
-}
-
-.meter i {
-  flex: 1;
   height: 5px;
   border-radius: 3px;
   background: var(--fill-strong);
 }
 
-.meter[data-bars="1"] i:nth-child(-n + 1),
-.meter[data-bars="2"] i:nth-child(-n + 2),
-.meter[data-bars="3"] i {
+.meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
   background: var(--accent);
 }
 
-/* Under three ~180px tiles: two columns (intro; now | education;
+.level {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Under three ~200px tiles: two columns (intro; now | education;
    location | languages), then one. */
-@container (max-width: 600px) {
+@container (max-width: 630px) {
   .bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@container (max-width: 380px) {
+@container (max-width: 414px) {
   .bento {
     grid-template-columns: 1fr;
   }

@@ -56,6 +56,8 @@ export interface Icon {
   color: string;
   /** Published brand artwork for the tech stack. */
   stackAsset?: string;
+  /** The published image is a white mark that turns dark on light backgrounds. */
+  stackLightMark?: boolean;
   /** Only the icons used beside a button label need one. */
   ink?: Ink;
   /** The path's cut-outs need fill-rule evenodd. */
@@ -186,9 +188,12 @@ for (const icon of brand) {
 for (const [key, icon] of Object.entries(custom)) table.set(key, icon);
 // Version the changed artwork so browsers replace their cached copies.
 const REVISED_STACK_MARKS = new Set(["claude", "googlegemini", "modelcontextprotocol"]);
+const WHITE_STACK_MARKS = new Set(["codex", "modelcontextprotocol", "github", "express", "opencode"]);
 for (const key of STACK_ASSETS) {
   const revision = REVISED_STACK_MARKS.has(key) ? "?v=2" : "";
-  getIcon(key).stackAsset = `/stack-logos/${key}.png${revision}`;
+  const icon = getIcon(key);
+  icon.stackAsset = `/stack-logos/${key}.png${revision}`;
+  icon.stackLightMark = WHITE_STACK_MARKS.has(key);
 }
 
 export function getIcon(key: string): Icon {

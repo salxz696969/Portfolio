@@ -70,12 +70,14 @@ export interface Dictionary {
       /** The accent group's heading and each colour's name. */
       accent: string;
       accents: Record<Accent, string>;
+      customColor: { hue: string; saturation: string; lightness: string };
     };
   };
   social: Record<SocialId, string> & { listLabel: string };
   hero: {
     titleBefore: string;
-    titleAfter: string;
+    titleAfter?: string;
+    titleStop: string;
     /** Opens the quick message panel. */
     contact: string;
     scroll: string;
@@ -118,8 +120,8 @@ export interface Dictionary {
     location: AboutTile;
     languages: {
       label: string;
-      /** `bars` (1–3) is the level drawn as a meter; `level` says it for screen readers. */
-      items: { name: string; level: string; bars: 1 | 2 | 3 }[];
+      /** The illustrative bar fill (0–100) and the displayed proficiency label. */
+      items: { name: string; level: string; fill: number }[];
     };
   };
   stack: {

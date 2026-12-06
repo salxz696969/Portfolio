@@ -94,6 +94,7 @@
    TourHandle.setTheme. */
 html[data-theme="light"] {
   color-scheme: light;
+  --mail-blend: lighten;
   --bg: color-mix(in srgb, var(--robot-accent) 4%, #f8fafb);
   --bg-deep: color-mix(in srgb, var(--robot-accent) 7%, #eef1f3);
   --bg-raise: #ffffff;
@@ -688,6 +689,7 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 
 .btn-primary .solid-mail {
   --mail-fold: var(--button);
+  --mail-blend: darken;
 }
 
 .btn-ghost .solid-mail {

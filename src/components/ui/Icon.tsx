@@ -71,7 +71,7 @@ export function Icon({ name, size = 20, brand = false, inline = false, className
         className={className}
         aria-hidden="true"
         focusable="false"
-        data-light-mark={lightMark}
+        data-light-mark={icon.stackLightMark ? "" : undefined}
       >
         <image href={icon.stackAsset} width="24" height="24" />
       </svg>

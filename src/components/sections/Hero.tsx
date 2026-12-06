@@ -24,6 +24,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
             <span className={styles.name}>
               <span className="accent">{dict.person.name}</span>
               {dict.hero.titleAfter}
+              <span className="accent">{dict.hero.titleStop}</span>
             </span>
             <span className={styles.role}>{dict.person.role}</span>
           </h1>

@@ -8,7 +8,7 @@
  * site/Document.tsx only has to copy them back before paint.
  */
 
-type Hsl = [h: number, s: number, l: number];
+export type Hsl = [h: number, s: number, l: number];
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = Number.parseInt(hex.replace("#", ""), 16);
@@ -38,25 +38,51 @@ function hslToRgb([h, s, l]: Hsl): [number, number, number] {
 const toHex = (rgb: [number, number, number]) => `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 const toTriplet = (rgb: [number, number, number]) => rgb.join(" ");
 
+export const hexToHsl = (hex: string) => rgbToHsl(hexToRgb(hex));
+export const hslToHex = (hsl: Hsl) => toHex(hslToRgb(hsl));
+
+export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
 /** True for a 6-digit hex colour such as #3a7bd5. */
 export const isHexColor = (value: unknown): value is string =>
-  typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+  typeof value === "string" && HEX_COLOR.test(value);
+
+function luminance([r, g, b]: [number, number, number]) {
+  const linear = (channel: number) => {
+    const srgb = channel / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
 
 /** The --custom-* properties for `hex`, by name. */
-export function customAccentVars(hex: string): Record<string, string> {
-  const [h, s0] = rgbToHsl(hexToRgb(hex));
+export function customAccentVars(hex: string) {
+  const [h, s0] = hexToHsl(hex);
   // A gray stays gray; any real colour is made vivid enough to read as an accent.
   const s = s0 < 0.12 ? s0 : Math.min(Math.max(s0, 0.62), 0.92);
   const page = s0 < 0.12 ? s0 : 0.55;
   const shade = (l: number, sat = s) => hslToRgb([h, sat, l]);
   const accent = shade(0.66);
-  const light = shade(0.36);
+  // Bright hues such as yellow need a deeper shade to reach 4.5:1 with white
+  // button text and with the page's lightly tinted background.
+  const readableShade = (lightness: number, background: [number, number, number]) => {
+    const maxLuminance = (luminance(background) + 0.05) / 4.5 - 0.05;
+    let rgb = shade(lightness);
+    while (luminance(rgb) > maxLuminance) {
+      lightness -= 0.01;
+      rgb = shade(lightness);
+    }
+    return rgb;
+  };
+  const mix = (base: number, tint: number) => Math.round(base * 0.96 + tint * 0.04);
+  const lightPage: [number, number, number] = [mix(248, accent[0]), mix(250, accent[1]), mix(251, accent[2])];
+  const light = readableShade(0.36, lightPage);
   return {
     "--custom-accent": toHex(accent),
     "--custom-accent-rgb": toTriplet(accent),
     "--custom-accent-dim": toHex(shade(0.55)),
     "--custom-accent-ink": toHex(shade(0.09, Math.min(s, 0.8))),
-    "--custom-button": toHex(shade(0.38)),
+    "--custom-button": toHex(readableShade(0.38, [255, 255, 255])),
     "--custom-tint": toHex(shade(0.93)),
     "--custom-bg": toHex(shade(0.05, page)),
     "--custom-bg-deep": toHex(shade(0.035, page)),
@@ -66,6 +92,6 @@ export function customAccentVars(hex: string): Record<string, string> {
     "--custom-surface-sunk": toHex(shade(0.065, page)),
     "--custom-light-accent": toHex(light),
     "--custom-light-accent-rgb": toTriplet(light),
-    "--custom-light-accent-dim": toHex(shade(0.29)),
+    "--custom-light-accent-dim": toHex(readableShade(0.29, lightPage)),
   };
 }

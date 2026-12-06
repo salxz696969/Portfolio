@@ -6,23 +6,28 @@
  * `currentAccent()`; keep them in sync. CSS keys off the attributes
  * (globals.css) and the tour follows `THEME_EVENT`.
  */
+import { customAccentVars, isHexColor } from "./accent";
+
 export type Theme = "light" | "dark";
 
 /** Accent colours (globals.css, html[data-accent]), round the colour wheel. Azure, the first, is :root's. */
 export const ACCENTS = ["azure", "indigo", "fuchsia", "sakura", "ruby", "tangerine", "gold", "emerald"] as const;
-export type Accent = (typeof ACCENTS)[number];
+type PresetAccent = (typeof ACCENTS)[number];
+export type Accent = PresetAccent | "custom";
 
-export const DEFAULT_ACCENT: Accent = "azure";
+export const DEFAULT_ACCENT = "azure" satisfies PresetAccent;
 
 /** localStorage keys that remember the visitor's choices. */
 export const THEME_STORAGE_KEY = "theme";
 export const ACCENT_STORAGE_KEY = "accent";
+export const CUSTOM_ACCENT_STORAGE_KEY = "customAccent";
 
 /** Fired on window whenever the theme or accent changes. */
 export const THEME_EVENT = "site:theme";
 
 export const isTheme = (value: unknown): value is Theme => value === "light" || value === "dark";
-export const isAccent = (value: unknown): value is Accent => (ACCENTS as readonly unknown[]).includes(value);
+export const isAccent = (value: unknown): value is Accent =>
+  value === "custom" || (ACCENTS as readonly unknown[]).includes(value);
 
 /** The accent on the page now. */
 export function currentAccent(): Accent {
@@ -31,15 +36,35 @@ export function currentAccent(): Accent {
   return isAccent(accent) ? accent : DEFAULT_ACCENT;
 }
 
-/** Picks the accent colour and remembers it. */
-export function setAccent(accent: Accent) {
-  try {
-    localStorage.setItem(ACCENT_STORAGE_KEY, accent);
-  } catch {
-    // Storage disabled: the choice just won't be remembered.
-  }
+function applyAccent(accent: Accent) {
+  save(ACCENT_STORAGE_KEY, accent);
   document.documentElement.dataset.accent = accent;
-  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: currentTheme() }));
+  announce();
+}
+
+/** Picks a preset accent and remembers it. */
+export function setAccent(accent: PresetAccent) {
+  applyAccent(accent);
+}
+
+/** The custom colour stays available even while a preset is selected. */
+export function currentCustomAccent(): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  return document.documentElement.dataset.customAccent;
+}
+
+export function setCustomAccent(color: string) {
+  if (!isHexColor(color)) return;
+  const root = document.documentElement;
+  const changed = root.dataset.customAccent !== color;
+  if (changed) {
+    const vars = customAccentVars(color);
+    save(CUSTOM_ACCENT_STORAGE_KEY, JSON.stringify({ color, vars }));
+    for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
+    root.dataset.customAccent = color;
+  }
+  if (root.dataset.accent !== "custom") applyAccent("custom");
+  else if (changed) announce();
 }
 
 function read(key: string): string | null {

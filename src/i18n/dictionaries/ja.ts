@@ -31,7 +31,18 @@ export const ja: Dictionary = {
       dark: "ダーク",
       light: "ライト",
       accent: "アクセント",
-accents: { emerald: "エメラルド", azure: "アジュール", indigo: "インディゴ", fuchsia: "フューシャ", sakura: "サクラ", ruby: "ルビー", tangerine: "タンジェリン", gold: "ゴールド" },
+      accents: {
+        azure: "アジュール",
+        indigo: "インディゴ",
+        fuchsia: "フューシャ",
+        sakura: "サクラ",
+        ruby: "ルビー",
+        tangerine: "タンジェリン",
+        gold: "ゴールド",
+        emerald: "エメラルド",
+        custom: "カスタム",
+      },
+      customColor: { hue: "色相", saturation: "彩度", lightness: "明度" },
     },
   },
   social: {
@@ -43,7 +54,8 @@ accents: { emerald: "エメラルド", azure: "アジュール", indigo: "イン
   },
   hero: {
     titleBefore: "こんにちは、",
-    titleAfter: "です。",
+    titleAfter: "です",
+    titleStop: "。",
     contact: "お問い合わせ",
     scroll: "スクロールしてください。ご案内します",
     loading: {
@@ -85,9 +97,9 @@ accents: { emerald: "エメラルド", azure: "アジュール", indigo: "イン
     languages: {
       label: "言語",
       items: [
-        { name: "クメール語", level: "流暢", bars: 3 },
-        { name: "英語", level: "流暢", bars: 3 },
-        { name: "日本語", level: "JLPT N4", bars: 1 },
+        { name: "クメール語", level: "母語", fill: 100 },
+        { name: "英語", level: "IELTS 6.0", fill: 67 },
+        { name: "日本語", level: "JLPT N4", fill: 33 },
       ],
     },
   },

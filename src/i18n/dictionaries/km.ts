@@ -30,7 +30,18 @@ export const km: Dictionary = {
       dark: "ងងឹត",
       light: "ភ្លឺ",
       accent: "ពណ៌សំខាន់",
-accents: { emerald: "មរកត", azure: "ខៀវផ្ទៃមេឃ", indigo: "ខៀវចាស់", fuchsia: "ផ្កាឈូករ័ត្ន", sakura: "សាគូរ៉ា", ruby: "ត្បូងទទឹម", tangerine: "ក្រូចឃ្វិច", gold: "មាស" },
+      accents: {
+        azure: "ខៀវផ្ទៃមេឃ",
+        indigo: "ខៀវចាស់",
+        fuchsia: "ផ្កាឈូករ័ត្ន",
+        sakura: "សាគូរ៉ា",
+        ruby: "ត្បូងទទឹម",
+        tangerine: "ក្រូចឃ្វិច",
+        gold: "មាស",
+        emerald: "មរកត",
+        custom: "កំណត់ផ្ទាល់",
+      },
+      customColor: { hue: "ពណ៌", saturation: "ភាពឆ្អែតនៃពណ៌", lightness: "ភាពភ្លឺ" },
     },
   },
   social: {
@@ -42,7 +53,7 @@ accents: { emerald: "មរកត", azure: "ខៀវផ្ទៃមេឃ", ind
   },
   hero: {
     titleBefore: "សួស្តី ខ្ញុំឈ្មោះ",
-    titleAfter: "។",
+    titleStop: "។",
     contact: "ទាក់ទងខ្ញុំ",
     scroll: "រំកិលចុះក្រោម ខ្ញុំនឹងនាំអ្នកទស្សនា",
     loading: {
@@ -88,9 +99,9 @@ accents: { emerald: "មរកត", azure: "ខៀវផ្ទៃមេឃ", ind
     languages: {
       label: "ភាសា",
       items: [
-        { name: "ខ្មែរ", level: "ស្ទាត់", bars: 3 },
-        { name: "អង់គ្លេស", level: "ស្ទាត់", bars: 3 },
-        { name: "ជប៉ុន", level: "JLPT N4", bars: 1 },
+        { name: "ខ្មែរ", level: "ភាសាកំណើត", fill: 100 },
+        { name: "អង់គ្លេស", level: "IELTS 6.0", fill: 67 },
+        { name: "ជប៉ុន", level: "JLPT N4", fill: 33 },
       ],
     },
   },

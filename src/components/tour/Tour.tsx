@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
 import { DEFAULT_PALETTE, paletteById, type Palette } from "@/scene/palette";
-import { currentTheme, subscribeTheme } from "@/lib/theme";
+import { currentAccent, currentCustomAccent, currentTheme, subscribeTheme } from "@/lib/theme";
 import type { DeckDesign } from "@/scene/deckLayouts";
 import { setTourLoading, unlockScroll } from "./loading";
 import styles from "./Tour.module.css";
@@ -66,10 +66,11 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
     return subscribeTheme((theme) => {
       const handle = handleRef.current;
       if (!handle) return;
-      const colors = scenePaletteFromPage();
-      if (colors.accent !== accent) {
-        accent = colors.accent;
-        handle.setAccent(colors);
+      const selected = currentAccent();
+      const color = selected === "custom" ? currentCustomAccent() ?? selected : selected;
+      if (color !== accent) {
+        accent = color;
+        handle.setAccent(scenePaletteFromPage());
       }
       handle.setTheme(theme);
     });

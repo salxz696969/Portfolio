@@ -20,6 +20,15 @@
   background: var(--surface);
   box-shadow: var(--shadow-panel);
   border: 1px solid var(--line);
+  transform-origin: top right;
+  animation: panel-in 160ms ease-out;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
 }
 
 /* Phones: across the screen under the bar, so it never runs off the left edge. */
@@ -30,6 +39,25 @@
     right: 12px;
     left: 12px;
     width: auto;
+    transform-origin: top center;
+  }
+}
+
+.customReveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: custom-in 200ms ease-out;
+}
+
+.customReveal > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@keyframes custom-in {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
   }
 }
 
@@ -78,9 +106,8 @@
   grid-template-columns: repeat(2, 1fr);
 }
 
-/* The accents, four a row, round the colour wheel. */
+/* Three per row, with Custom after the presets. */
 .accents {
-  grid-template-columns: repeat(4, 1fr);
   gap: 2px;
 }
 
@@ -129,6 +156,13 @@
 .dot {
   width: 28px;
   border-radius: 50%;
+}
+
+.customDot {
+  background:
+    radial-gradient(circle, var(--surface) 32%, transparent 35%),
+    conic-gradient(#db2777 60deg, #ea580c 60deg 120deg, #ca8a04 120deg 180deg,
+      #047857 180deg 240deg, #0a74d1 240deg 300deg, #4f46e5 300deg);
 }
 
 .name {

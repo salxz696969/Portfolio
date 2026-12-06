@@ -44,13 +44,6 @@ function luminance(hex: string) {
   return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
 }
 
-/**
- * Stack artwork that is a plain white mark, drawn dark on light glass. The
- * others keep their own colours everywhere: Angular's gradient, and Next.js's
- * black disc, which is the mark nextjs.org itself shows.
- */
-const WHITE_ARTWORK = new Set(["codex", "modelcontextprotocol", "github", "express", "opencode"]);
-
 const invertedImages = new Map<HTMLImageElement, HTMLCanvasElement>();
 
 /** A white mark made for dark backgrounds, turned dark for light glass (alpha kept). */
@@ -112,7 +105,7 @@ export function drawIconGrid(
     c.shadowBlur = 18 * glow;
     if (image?.naturalWidth) {
       // On light glass a plain white mark is drawn dark.
-      const invert = onLight && WHITE_ARTWORK.has(item.icon);
+      const invert = onLight && icon.stackLightMark;
       c.drawImage(invert ? invertedImage(image) : image, cx - iconSize / 2, iconTop, iconSize, iconSize);
     } else {
       c.translate(cx - iconSize / 2, iconTop);

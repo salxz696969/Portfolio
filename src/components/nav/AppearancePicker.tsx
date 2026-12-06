@@ -6,17 +6,19 @@ import { Moon, Palette, Sun } from "@/components/ui/icons";
 import {
   ACCENTS,
   currentAccent,
+  currentCustomAccent,
   currentTheme,
   DEFAULT_ACCENT,
   setAccent,
+  setCustomAccent,
   setTheme,
   subscribeTheme,
-  type Accent,
 } from "@/lib/theme";
+import { CustomColorPicker } from "./CustomColorPicker";
 import styles from "./AppearancePicker.module.css";
 
 /** Each accent's swatch: a mid shade of it, between its dark- and light-mode colours (globals.css, html[data-accent]). */
-const ACCENT_SWATCH: Record<Accent, string> = {
+const ACCENT_SWATCH: Record<(typeof ACCENTS)[number], string> = {
   emerald: "#047857",
   azure: "#0a74d1",
   indigo: "#4f46e5",
@@ -39,6 +41,7 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
   const panelId = useId();
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "dark" as const);
   const accent = useSyncExternalStore(subscribeTheme, currentAccent, () => DEFAULT_ACCENT);
+  const customColor = useSyncExternalStore(subscribeTheme, currentCustomAccent, () => undefined);
 
   // Closes on a click outside or Escape.
   useEffect(() => {
@@ -102,7 +105,26 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
                 <span className={styles.name}>{copy.accents[id]}</span>
               </button>
             ))}
+            <button
+              type="button"
+              className={styles.choice}
+              aria-pressed={accent === "custom"}
+              onClick={() => setCustomAccent(customColor ?? ACCENT_SWATCH[DEFAULT_ACCENT])}
+            >
+              <span
+                className={`${styles.chip} ${styles.dot}${customColor ? "" : ` ${styles.customDot}`}`}
+                style={{ background: customColor }}
+              />
+              <span className={styles.name}>{copy.accents.custom}</span>
+            </button>
           </div>
+          {accent === "custom" && customColor && (
+            <div className={styles.customReveal}>
+              <div>
+                <CustomColorPicker color={customColor} labels={copy.customColor} />
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

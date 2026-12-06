@@ -131,7 +131,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
           </a>
           {/* The terminal version of the portfolio, in a new tab. */}
           <a
-            className={`btn btn-small btn-ghost ${styles.tui}`}
+            className={`btn btn-small ${styles.tui}`}
             href={profile.tuiUrl}
             target="_blank"
             rel="noopener noreferrer"

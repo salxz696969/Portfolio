@@ -46,12 +46,10 @@ export function About({ dict }: { dict: Dictionary }) {
                 {about.languages.items.map((item) => (
                   <li key={item.name}>
                     <span className={styles.language}>{item.name}</span>
-                    <span className={styles.meter} data-bars={item.bars} aria-hidden="true">
-                      <i />
-                      <i />
-                      <i />
+                    <span className={styles.meter} aria-hidden="true">
+                      <span style={{ width: `${item.fill}%` }} />
                     </span>
-                    <span className="sr-only">{item.level}</span>
+                    <span className={styles.level}>{item.level}</span>
                   </li>
                 ))}
               </ul>

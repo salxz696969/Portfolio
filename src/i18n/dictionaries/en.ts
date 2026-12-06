@@ -30,7 +30,18 @@ export const en: Dictionary = {
       dark: "Dark",
       light: "Light",
       accent: "Accent",
-accents: { emerald: "Emerald", azure: "Azure", indigo: "Indigo", fuchsia: "Fuchsia", sakura: "Sakura", ruby: "Ruby", tangerine: "Tangerine", gold: "Gold" },
+      accents: {
+        azure: "Azure",
+        indigo: "Indigo",
+        fuchsia: "Fuchsia",
+        sakura: "Sakura",
+        ruby: "Ruby",
+        tangerine: "Tangerine",
+        gold: "Gold",
+        emerald: "Emerald",
+        custom: "Custom",
+      },
+      customColor: { hue: "Hue", saturation: "Saturation", lightness: "Lightness" },
     },
   },
   social: {
@@ -42,7 +53,7 @@ accents: { emerald: "Emerald", azure: "Azure", indigo: "Indigo", fuchsia: "Fuchs
   },
   hero: {
     titleBefore: "Hi, I'm",
-    titleAfter: ".",
+    titleStop: ".",
     contact: "Contact me",
     scroll: "scroll, I'll show you around",
     loading: {
@@ -84,9 +95,9 @@ accents: { emerald: "Emerald", azure: "Azure", indigo: "Indigo", fuchsia: "Fuchs
     languages: {
       label: "Languages",
       items: [
-        { name: "Khmer", level: "Fluent", bars: 3 },
-        { name: "English", level: "Fluent", bars: 3 },
-        { name: "Japanese", level: "JLPT N4", bars: 1 },
+        { name: "Khmer", level: "Native", fill: 100 },
+        { name: "English", level: "IELTS 6.0", fill: 67 },
+        { name: "Japanese", level: "JLPT N4", fill: 33 },
       ],
     },
   },
