@@ -44,15 +44,6 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
     const bubble = bubbleRef.current;
     const space = spaceRef.current;
     if (!container || !bubble || !space) return;
-    if (document.documentElement.dataset.tour !== "on") {
-      unlockScroll();
-      return;
-    }
-
-    // The lock is ours now: the boot script's safety timeout leaves it alone.
-    if ("tourLoading" in document.documentElement.dataset) {
-      document.documentElement.dataset.tourLoading = "app";
-    }
 
     // While the page is locked at the first screen, in-page links wait too.
     const holdLinks = (event: MouseEvent) => {
@@ -61,6 +52,12 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
       if (link) event.preventDefault();
     };
     document.addEventListener("click", holdLinks, true);
+
+    // No robot, no scrolling: without WebGL the page stays on its first
+    // screen (for now there is no version of the page without the robot).
+    if (document.documentElement.dataset.tour !== "on") {
+      return () => document.removeEventListener("click", holdLinks, true);
+    }
 
     // Dev only: `?loader` shows the loading screen with made-up progress.
     if (process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).has("loader")) {
@@ -108,9 +105,9 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
       })
       .catch((error: unknown) => {
         if (cancelled) return;
-        console.error("Robot tour could not start; showing the plain page.", error);
+        // The page stays locked on its first screen: no robot, no scrolling.
+        console.error("Robot tour could not start; the page stays on its first screen.", error);
         document.documentElement.dataset.tour = "off";
-        unlockScroll();
       });
 
     return () => {

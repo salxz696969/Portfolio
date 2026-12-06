@@ -27,7 +27,7 @@ export function setTourLoading(next: Partial<TourLoading>) {
   listeners.forEach((listener) => listener());
 }
 
-/** Lets the page scroll again (the robot is in, or the tour failed and the plain page shows). */
+/** Lets the page scroll, once the robot is in. Without the robot it stays locked. */
 export function unlockScroll() {
   delete document.documentElement.dataset.tourLoading;
 }

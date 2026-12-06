@@ -130,7 +130,8 @@
   white-space: nowrap;
 }
 
-:global(html[data-tour-loading]) .hint {
+/* Not without the robot: then nothing is on its way. */
+:global(html[data-tour="on"][data-tour-loading]) .hint {
   display: flex;
 }
 
