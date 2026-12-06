@@ -67,11 +67,28 @@
   letter-spacing: 0;
 }
 
-/* The role, quiet sans under the name, so the name leads. */
+/* A short accent bar over the name. */
+.name::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin-bottom: 14px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* The role, quiet sans under the name, so the name leads; the company or
+   team (Projects.tsx RoleLine) in the accent. */
 .role {
   margin: 8px 0 0;
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+.org {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .summary {

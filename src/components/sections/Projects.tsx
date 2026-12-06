@@ -7,6 +7,18 @@ import type { CSSProperties } from "react";
 import { ProjectGallery } from "./ProjectGallery";
 import styles from "./Projects.module.css";
 
+/** A project's role line, its last part (the company or team after " · ") in the accent. */
+function RoleLine({ role }: { role: string }) {
+  const cut = role.lastIndexOf(" · ");
+  if (cut < 0) return role;
+  return (
+    <>
+      {role.slice(0, cut + 3)}
+      <strong className={styles.org}>{role.slice(cut + 3)}</strong>
+    </>
+  );
+}
+
 /**
  * Projects: a long line down the middle with the projects on alternate sides,
  * scrolling past like the rest of the page. Each project's gallery holds its
@@ -56,7 +68,9 @@ export function Projects({ dict }: { dict: Dictionary }) {
                 </figure>
                 <article className={styles.info} data-tour-text>
                   <h3 className={styles.name}>{entry.name}</h3>
-                  <p className={styles.role}>{entry.role}</p>
+                  <p className={styles.role}>
+                    <RoleLine role={entry.role} />
+                  </p>
                   <p className={styles.summary}>{entry.summary}</p>
                   <ul className={styles.tags}>
                     {project.tags.map((tag) => (
