@@ -102,7 +102,7 @@
   position: relative;
   display: grid;
   /* Fixed, so the bolder picked label never changes the control's width. */
-  grid-template-columns: 56px 56px;
+  grid-template-columns: repeat(3, 56px);
   height: 32px;
   padding: 2px;
   border-radius: 9px;
@@ -113,7 +113,7 @@
   content: "";
   position: absolute;
   inset: 2px auto 2px 2px;
-  width: calc(50% - 2px);
+  width: 56px;
   border-radius: 7px;
   background: var(--button);
   box-shadow:
@@ -124,6 +124,10 @@
 
 .segmented[data-current="km"]::before {
   transform: translateX(100%);
+}
+
+.segmented[data-current="ja"]::before {
+  transform: translateX(200%);
 }
 
 .segmented button {

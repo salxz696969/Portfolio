@@ -209,7 +209,8 @@ function required<T extends Element>(selector: string, root: ParentNode = docume
 
 /**
  * Canvas font stacks built from the next/font CSS variables. Kantumruy Pro
- * follows the Latin font so Khmer characters fall through to it.
+ * and Noto Sans JP follow the Latin font so Khmer and Japanese characters
+ * fall through to them.
  */
 function sceneFonts(): SceneFonts {
   const style = getComputedStyle(document.documentElement);
@@ -219,8 +220,8 @@ function sceneFonts(): SceneFonts {
       .filter(Boolean)
       .join(", ");
   return {
-    sans: stack("--font-sans", "--font-khmer", "sans-serif"),
-    mono: stack("--font-mono", "--font-khmer", "monospace"),
+    sans: stack("--font-sans", "--font-khmer", "--font-ja", "sans-serif"),
+    mono: stack("--font-mono", "--font-khmer", "--font-ja", "monospace"),
   };
 }
 
@@ -363,6 +364,8 @@ export class Tour {
   private carLead = 0;
   /** Road distance of the car, including its surge, arrival and departure. */
   private carS = 0;
+  /** How parked the car is, 0 (driving) … 1, eased in time: the head turns and the wheel drops with it. */
+  private readonly parkedSpring: Spring = { x: 0, v: 0 };
   private carHeading = 0;
   /** Camera distance from the front straights; further back on narrow screens. */
   private viewDistance = VIEW_DISTANCE;
@@ -1382,8 +1385,11 @@ export class Tour {
     // wherever the camera is, and back to the road as it pulls away.
     robot.steer = this.car.steering * robot.seated;
     if (robot.seated > 0) {
-      const stopped =
-        1 - smoothstep(PARKED_SPEED * 0.4, PARKED_SPEED * 1.6, Math.abs(this.carSpeed));
+      // Eased in time, not straight from the speed: braking hard (a fast
+      // scroll) would otherwise snap the head round and the wheel down.
+      const parked = 1 - smoothstep(PARKED_SPEED * 0.4, PARKED_SPEED * 1.6, Math.abs(this.carSpeed));
+      springTo(this.parkedSpring, parked, parked > this.parkedSpring.x ? 4.5 : 9, dt);
+      const stopped = clamp(this.parkedSpring.x);
       const head = root.worldToLocal(robot.headTop(this.v1));
       const eye = root.worldToLocal(this.stage.camera.getWorldPosition(this.v2)).sub(head);
       const look = clamp(Math.atan2(eye.x, eye.z), -HEAD_TURN_LIMIT, HEAD_TURN_LIMIT);
@@ -1399,6 +1405,7 @@ export class Tour {
       robot.headYaw = 0;
       robot.wheelDrop = 0;
       this.car.dropWheel(0);
+      this.parkedSpring.x = this.parkedSpring.v = 0;
     }
 
     // The car sinks as the robot lands in the seat and springs up as it jumps out.

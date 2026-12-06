@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # AGENTS.md
 
-Sao Visal's portfolio (saovisal.me): a one-page site where a 3D robot with Visal's face on its screen guides visitors through **greeting → who I am → tech stack → experience → contact**. One URL; an EN / ខ្មែរ switcher changes the language in place.
+Sao Visal's portfolio (saovisal.me): a one-page site where a 3D robot with Visal's face on its screen guides visitors through **greeting → who I am → tech stack → experience → contact**. One URL; an EN / ខ្មែរ / 日本語 switcher changes the language in place.
 
 ## Commands
 
@@ -41,7 +41,7 @@ deploy/              nginx config for the image, VPS scripts and systemd units
 ## Languages
 
 - The static HTML is English. `i18n/LocaleProvider.tsx` (client) holds the current language; `useLocale()` gives `{ locale, dict, setLocale }`. `site/Portfolio.tsx` passes `dict` down to the sections, so they re-render on a switch.
-- The choice is saved in `localStorage` (`locale`); with none saved, a Khmer browser gets Khmer (`preferredLocale()` in `i18n/config.ts`). The boot script in `site/Document.tsx` applies the same rule before paint and hides the text (`html[data-locale-pending]`) until the provider has switched it. Keep the two rules in sync.
+- The choice is saved in `localStorage` (`locale`); with none saved, a Khmer or Japanese browser gets that language (`preferredLocale()` in `i18n/config.ts`). The boot script in `site/Document.tsx` applies the same rule before paint and hides the text (`html[data-locale-pending]`) until the provider has switched it. Keep the two rules in sync.
 - The provider also sets `<html lang>` / `data-locale` (Khmer typography in CSS keys off `html[data-locale="km"]`) and `document.title`.
 - A switch calls `TourHandle.setCopy()`: the robot's lines and the ring's canvas labels change and ScrollTrigger re-measures, without restarting the tour.
 
@@ -66,7 +66,7 @@ deploy/              nginx config for the image, VPS scripts and systemd units
 
 ## Content
 
-Edit text in `src/i18n/dictionaries/{en,km}.ts`; add a stack item in `src/content/stack.ts` (icon keys from `simple-icons` slugs or the custom glyphs in `src/lib/icons.ts`); add a project in `src/content/projects.ts` (screenshots in `public/projects/`: `<id>.webp` cover, `<id>/<n>.webp` gallery slides, 1600×1000, fake data only and no unblurred faces of real people; Nakatani is a client's app, so it shows only its cover) and each dictionary's `projects.entries`, with one `shots` caption (the feature it shows) per screenshot, which a test checks; add an experience stop in both `src/content/experience.ts` and each dictionary's `experience.entries` (its photos in `public/experience/<id>/<n>.webp`, 960×540, shown in turn at the top of its card; its `roles` are the gray rounded tags under the summary). Khmer text was machine-drafted: have a native speaker review changes.
+Edit text in `src/i18n/dictionaries/{en,km}.ts`; add a stack item in `src/content/stack.ts` (icon keys from `simple-icons` slugs or the custom glyphs in `src/lib/icons.ts`); add a project in `src/content/projects.ts` (screenshots in `public/projects/`: `<id>.webp` cover, `<id>/<n>.webp` gallery slides, 1600×1000, fake data only and no unblurred faces of real people; Nakatani is a client's app, so it shows only its cover) and each dictionary's `projects.entries`, with one `shots` caption (the feature it shows) per screenshot, which a test checks; add an experience stop in both `src/content/experience.ts` and each dictionary's `experience.entries` (its photos in `public/experience/<id>/<n>.webp`, 960×540, shown in turn at the top of its card; its `roles` are the gray rounded tags under the summary). Khmer and Japanese (`ja.ts`, Noto Sans JP via `--font-ja`) text was machine-drafted: have native speakers review changes. The wordmark path (`~/sao-visal/...`) stays English in every language.
 
 ## Deployment
 

@@ -1,4 +1,4 @@
-import { Be_Vietnam_Pro, DM_Mono, Kantumruy_Pro } from "next/font/google";
+import { Be_Vietnam_Pro, DM_Mono, Kantumruy_Pro, Noto_Sans_JP } from "next/font/google";
 
 export const sans = Be_Vietnam_Pro({
   subsets: ["latin"],
@@ -18,6 +18,16 @@ export const mono = DM_Mono({
 export const khmer = Kantumruy_Pro({
   subsets: ["khmer"],
   variable: "--font-khmer",
+  display: "swap",
+  preload: false,
+});
+
+// Japanese text falls through to Noto Sans JP. Google splits it into many
+// small unicode-range files, so a page only downloads the characters it shows.
+export const japanese = Noto_Sans_JP({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-ja",
   display: "swap",
   preload: false,
 });

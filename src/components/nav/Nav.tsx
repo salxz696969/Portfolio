@@ -18,6 +18,7 @@ import styles from "./Nav.module.css";
 const LANGUAGES: readonly { id: Locale; label: string }[] = [
   { id: "en", label: "EN" },
   { id: "km", label: "ខ្មែរ" },
+  { id: "ja", label: "日本語" },
 ];
 
 const SECTIONS: readonly { id: "home" | "about" | "stack" | "projects" | "experience" | "contact"; icon: ReactNode }[] = [

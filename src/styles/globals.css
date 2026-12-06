@@ -27,8 +27,8 @@
   --fill: #1a2335;
   --fill-strong: #3d4a60;
   --radius: 16px;
-  --font: var(--font-sans), var(--font-khmer), Inter, system-ui, sans-serif;
-  --mono: var(--font-mono), var(--font-khmer), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font: var(--font-sans), var(--font-khmer), var(--font-ja), Inter, system-ui, sans-serif;
+  --mono: var(--font-mono), var(--font-khmer), var(--font-ja), ui-monospace, SFMono-Regular, Menlo, monospace;
   --nav-h: 76px;
   --gutter: clamp(20px, 5vw, 72px);
   --leading: 1.65;
@@ -50,6 +50,15 @@ html[data-locale="km"] {
   --leading: 1.95;
   --leading-tight: 1.45;
   --tracking-tight: 0;
+}
+
+/* Japanese: a little more leading, no tight tracking, and lines broken
+   between phrases rather than mid-word where the browser can. */
+html[data-locale="ja"] {
+  --leading: 1.8;
+  --leading-tight: 1.3;
+  --tracking-tight: 0;
+  word-break: auto-phrase;
 }
 
 *,

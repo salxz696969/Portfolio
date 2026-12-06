@@ -1,4 +1,4 @@
-export const locales = ["en", "km"] as const;
+export const locales = ["en", "km", "ja"] as const;
 
 export type Locale = (typeof locales)[number];
 
@@ -9,6 +9,7 @@ export const defaultLocale: Locale = "en";
 export const localeTag: Record<Locale, string> = {
   en: "en",
   km: "km-KH",
+  ja: "ja-JP",
 };
 
 /** localStorage key that remembers the visitor's choice. */
@@ -19,8 +20,8 @@ export function isLocale(value: unknown): value is Locale {
 }
 
 /**
- * The visitor's language: their saved choice, else Khmer for a Khmer browser,
- * else the default. Browser only. Document.tsx inlines the same rule in its
+ * The visitor's language: their saved choice, else Khmer or Japanese for a
+ * browser in that language, else the default. Browser only. Document.tsx inlines the same rule in its
  * boot script so the page can be hidden before paint.
  */
 export function preferredLocale(): Locale {
@@ -30,5 +31,6 @@ export function preferredLocale(): Locale {
   } catch {
     // Storage blocked: fall through to the browser language.
   }
-  return /^km\b/i.test(navigator.language || "") ? "km" : defaultLocale;
+  const browser = navigator.language || "";
+  return /^km\b/i.test(browser) ? "km" : /^ja\b/i.test(browser) ? "ja" : defaultLocale;
 }
