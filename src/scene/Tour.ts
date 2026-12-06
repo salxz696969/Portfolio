@@ -252,6 +252,7 @@ export class Tour {
   private readonly light: Daylight = { ...MORNING };
   private readonly fonts: SceneFonts;
   private readonly reducedMotion: boolean;
+  private readonly coarsePointer = window.matchMedia("(pointer: coarse)");
   private copy: TourCopy;
 
   private readonly dom: {
@@ -385,6 +386,7 @@ export class Tour {
   private wasSeated: boolean | null = null;
   private bubbleMessage = "";
   private bubbleWidth = 0;
+  private bubbleHeight = 0;
   /** A point one robot unit right of the head on screen, to scale the bubble's offset from it. */
   private readonly rootPoint: ScreenPoint = { x: 0, y: 0, visible: false };
   private readonly robotVelocity = new Vector3();
@@ -646,6 +648,7 @@ export class Tour {
 
   private readonly onResize = () => {
     this.stage.resize();
+    this.measureBubble();
   };
 
   /** The invisible handle over the robot that lets you pick it up and move it. */
@@ -1562,6 +1565,11 @@ export class Tour {
     });
   }
 
+  private measureBubble() {
+    this.bubbleWidth = this.dom.bubble.offsetWidth;
+    this.bubbleHeight = this.dom.bubble.offsetHeight;
+  }
+
   private updateBubble(index: number, t: number) {
     const lines = this.copy.robot;
     const drive = this.driveTrigger.progress;
@@ -1582,7 +1590,7 @@ export class Tour {
       this.bubbleMessage = message;
       if (message) {
         this.dom.bubbleText.textContent = message;
-        this.bubbleWidth = bubble.offsetWidth;
+        this.measureBubble();
       }
       bubble.toggleAttribute("data-visible", Boolean(message));
     }
@@ -1591,6 +1599,25 @@ export class Tour {
     this.robot.headTop(this.v2);
     this.stage.worldToScreen(this.v2, this.point);
     if (!this.point.visible) return;
+
+    const { width, height } = this.stage;
+    const margin = 12;
+    const w = this.bubbleWidth;
+    if (width < 760 || this.coarsePointer.matches) {
+      const gap = 8;
+      const navBottom = this.navHeight + gap;
+      const x = clamp(this.point.x - w / 2, margin, width - margin - w);
+      let y = this.point.y - gap - this.bubbleHeight;
+      if (y < navBottom) {
+        // When the antenna is close to the header, stack the message below
+        // the robot so it stays clear of both the antenna and the controls.
+        this.robot.root.localToWorld(this.v1.set(0, ROBOT_CENTER_Y - ROBOT_HEIGHT / 2, 0));
+        this.stage.worldToScreen(this.v1, this.rootPoint);
+        y = clamp(this.rootPoint.y + gap, navBottom, Math.max(navBottom, height - margin - this.bubbleHeight));
+      }
+      bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      return;
+    }
 
     // Just above the head's top-right corner, beside the antenna, at the
     // robot's own scale: `unit` is one of the robot's scene units in pixels,
@@ -1602,9 +1629,6 @@ export class Tour {
     this.v1.setFromMatrixColumn(this.stage.camera.matrixWorld, 0).multiplyScalar(scale).add(this.v2);
     this.stage.worldToScreen(this.v1, this.rootPoint);
     const unit = clamp(Math.hypot(this.rootPoint.x - this.point.x, this.rootPoint.y - this.point.y), 40, 400);
-    const { width } = this.stage;
-    const margin = 12;
-    const w = this.bubbleWidth;
     const reach = 0.33 * unit;
     const fitsRight = this.point.x + reach + w <= width - margin;
     const left = !fitsRight && this.point.x - reach - w >= margin;
