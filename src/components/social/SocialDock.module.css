@@ -35,16 +35,29 @@
   }
 }
 
-/* Over the experience map: white icons with the rail's soft halo. */
+/* Over the experience map: white icons on the rail's dark glass capsule. */
 :global(html[data-drive]) .dock {
   color: #fff;
-  filter: drop-shadow(0 0 1px rgb(3 10 23 / 0.9)) drop-shadow(0 1px 2px rgb(3 10 23 / 0.75)) drop-shadow(0 0 10px rgb(3 10 23 / 0.45));
+}
+
+:global(html[data-drive]) .dock > * {
+  padding: 8px;
+  border-radius: 22px;
+  background: rgb(7 20 38 / 0.74);
+  box-shadow:
+    0 10px 28px rgb(3 10 23 / 0.35),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  /* The padding is taken back, so the icons stay where they are elsewhere. */
+  margin-right: -8px;
 }
 
 :global(html[data-drive]) .dock a {
   color: #fff;
 }
 
+/* The capsule replaces the line; it keeps its space, so the dock stays put. */
 :global(html[data-drive]) .dock::after {
-  background: linear-gradient(#fff, transparent);
+  opacity: 0;
 }
