@@ -138,7 +138,7 @@
   color: var(--muted-2);
 }
 
-/* Dotted line from the label to its status, like the face screen's boot log. */
+/* Dotted line from the label to its status, like a terminal boot log. */
 .leader {
   flex: 1;
   min-width: 12px;

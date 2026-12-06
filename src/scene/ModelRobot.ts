@@ -155,7 +155,7 @@ export class ModelRobot implements TourRobot {
   private headPitchNow = 0;
   private droop = 0;
 
-  constructor(gltf: GLTF, faceUrl: string, monoFont: string, faceStyle: FaceStyle = "photo") {
+  constructor(gltf: GLTF, faceUrl: string, faceStyle: FaceStyle = "photo") {
     const clip = gltf.animations[0];
     if (!clip) throw new Error("Robot model has no pose clip");
     this.model = gltf.scene;
@@ -163,7 +163,7 @@ export class ModelRobot implements TourRobot {
     this.rig.add(this.model);
 
     // glTF UVs have their origin at the top left, so the canvas must not be flipped.
-    this.screen = new FaceScreen(faceUrl, monoFont, { flipY: false, style: faceStyle });
+    this.screen = new FaceScreen(faceUrl, { flipY: false, style: faceStyle });
     const screenMaterial = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
     let hasScreen = false;
     this.model.traverse((node) => {

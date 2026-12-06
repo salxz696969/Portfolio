@@ -70,15 +70,15 @@ export interface TourOptions {
 }
 
 /** The model robot when a usable model was loaded, otherwise the built-in one. */
-function createRobot(options: TourOptions, monoFont: string): TourRobot {
+function createRobot(options: TourOptions): TourRobot {
   if (options.robotModel) {
     try {
-      return new ModelRobot(options.robotModel, options.faceUrl, monoFont, options.faceStyle);
+      return new ModelRobot(options.robotModel, options.faceUrl, options.faceStyle);
     } catch (error) {
       console.warn("Robot model is unusable; using the built-in robot.", error);
     }
   }
-  return new Robot(options.faceUrl, monoFont, options.faceStyle);
+  return new Robot(options.faceUrl, options.faceStyle);
 }
 
 /** Where the robot is at each step of the tour, in scroll order. */
@@ -419,7 +419,7 @@ export class Tour {
     this.fonts = fonts;
 
     this.stage = new Stage(options.container);
-    this.robot = createRobot(options, fonts.mono);
+    this.robot = createRobot(options);
     this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "drum");
     const stops = this.dom.cards.length;
     this.cardPop = this.dom.cards.map(() => 0);
@@ -723,7 +723,7 @@ export class Tour {
     this.viewDistance = VIEW_DISTANCE * clamp(1.2 / this.stage.aspect, 1, 2.2);
   };
 
-  /** Fly in, land, shut down, reboot (the face boots up), then wave hello. */
+  /** Fly in, land, shut down, power back on (the face appears), then wave hello. */
   private buildIntro() {
     const state = this.introState;
     const screen = this.robot.screen;
@@ -745,7 +745,7 @@ export class Tour {
       .to(state, { power: 0, duration: 0.25, ease: "power2.in" })
       .add(() => screen.kick(0.4))
       .to(state, { power: 1, duration: 0.4, ease: "steps(5)" }, "+=0.15")
-      .add(() => screen.setMode("boot"), "<0.1")
+      .add(() => screen.setMode("face"), "<0.1")
       .add(() => {
         state.line = "greeting";
       }, "+=1.5")

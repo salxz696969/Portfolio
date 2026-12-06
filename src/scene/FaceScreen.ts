@@ -1,35 +1,20 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { rgba, scenePalette } from "./palette";
 
-export type ScreenMode = "off" | "boot" | "face";
+export type ScreenMode = "off" | "face";
 /** "photo": Visal's photo on a cyan display. "simple": glowing robot eyes and a mouth. */
 export type FaceStyle = "photo" | "simple";
 
 const W = 512;
 const H = 384;
-const BOOT_SECONDS = 1.3;
-const LINE_SECONDS = 0.1;
-
-const BOOT_LINES = [
-  "VISAL.OS v1.0",
-  "> rebooting core ........ ok",
-  "> calibrating thrusters . ok",
-  "> loading personality ... ok",
-  "> mounting face ..........",
-];
 
 /** The screen's lit colour: the palette accent. */
 const lit = () => scenePalette().accent;
 
-/**
- * The robot's face display, drawn on a 2D canvas and used as a texture.
- * "boot" plays a quick CRT power-on and terminal boot log, then switches to "face".
- */
+/** The robot's face display, drawn on a 2D canvas and used as a texture. */
 export class FaceScreen {
   readonly texture: CanvasTexture;
   mode: ScreenMode = "off";
-  /** Called once when the boot log finishes and the face appears. */
-  onBooted: (() => void) | null = null;
   /** The simple face smiles with closed eyes while this is set (e.g. waving). */
   happy = false;
 
@@ -50,12 +35,10 @@ export class FaceScreen {
 
   /**
    * @param faceUrl The profile photo for About Me and the photo style.
-   * @param monoFont CSS font-family for the boot log.
    * @param flipY False for meshes with glTF-style UVs (origin at the top left).
    */
   constructor(
     faceUrl: string,
-    private readonly monoFont: string,
     { flipY = true, style = "photo" }: { flipY?: boolean; style?: FaceStyle } = {},
   ) {
     this.style = style;
@@ -107,10 +90,6 @@ export class FaceScreen {
     this.modeTime += dt;
     this.glitch = Math.max(0, this.glitch - dt * 2.2);
 
-    if (this.mode === "boot" && this.modeTime >= BOOT_SECONDS) {
-      this.setMode("face");
-      this.onBooted?.();
-    }
     if (this.mode === "face") {
       this.nextGlitch -= dt;
       if (this.nextGlitch <= 0) {
@@ -148,7 +127,6 @@ export class FaceScreen {
     c.clip();
 
     if (this.mode === "off") this.drawOff();
-    else if (this.mode === "boot") this.drawBoot();
     else if (this.style === "photo" || this.aboutPortrait) this.drawFace(time);
     else this.drawSimple(time);
 
@@ -168,43 +146,6 @@ export class FaceScreen {
     const c = this.ctx;
     c.fillStyle = "#020814";
     c.fillRect(0, 0, W, H);
-  }
-
-  private drawBoot() {
-    const c = this.ctx;
-    const t = this.modeTime;
-    c.fillStyle = "#020814";
-    c.fillRect(0, 0, W, H);
-
-    // CRT power-on: a line grows across, then opens up into a flash.
-    if (t < 0.25) {
-      const grow = Math.min(1, t / 0.12);
-      const open = Math.max(0, (t - 0.12) / 0.13);
-      const h = 3 + open * H;
-      c.fillStyle = `rgba(190, 240, 255, ${1 - open * 0.85})`;
-      c.fillRect(W / 2 - (W / 2) * grow, H / 2 - h / 2, W * grow, h);
-      return;
-    }
-
-    c.font = `500 25px ${this.monoFont}`;
-    c.textBaseline = "top";
-    const shown = Math.floor((t - 0.25) / LINE_SECONDS) + 1;
-    BOOT_LINES.slice(0, shown).forEach((line, i) => {
-      c.fillStyle = i === 0 ? lit() : "#9fdcff";
-      c.fillText(line, 34, 40 + i * 40);
-    });
-
-    // Progress bar.
-    const p = Math.max(0, Math.min(1, (t - 0.7) / 0.5));
-    c.strokeStyle = rgba(lit(), 0.6);
-    c.lineWidth = 2;
-    c.strokeRect(34, 270, W - 68, 22);
-    c.fillStyle = lit();
-    c.fillRect(38, 274, (W - 76) * p, 14);
-
-    // Blinking cursor.
-    if (Math.floor(t * 6) % 2 === 0) c.fillRect(34, 312, 14, 26);
-    c.drawImage(this.scanlines, 0, 0);
   }
 
   /** Two glowing eyes and a mouth on a dark display. */

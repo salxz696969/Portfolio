@@ -76,8 +76,8 @@ export class Robot implements TourRobot {
   private headPitchNow = 0;
   private droop = 0;
 
-  constructor(faceUrl: string, monoFont: string, faceStyle: FaceStyle = "photo") {
-    this.screen = new FaceScreen(faceUrl, monoFont, { style: faceStyle });
+  constructor(faceUrl: string, faceStyle: FaceStyle = "photo") {
+    this.screen = new FaceScreen(faceUrl, { style: faceStyle });
     this.root.add(this.rig);
 
     const shell = new MeshPhysicalMaterial({
