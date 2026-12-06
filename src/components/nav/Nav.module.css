@@ -21,15 +21,14 @@
   }
 }
 
-/* Once scrolled, a solid bar in the page colour with a hairline under it, so
-   the content passes cleanly beneath. */
+/* Once scrolled, a solid bar in the page colour, no edge line: the content
+   just passes beneath it. */
 .bar::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   background: var(--bg);
-  border-bottom: 1px solid var(--line);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s ease;
