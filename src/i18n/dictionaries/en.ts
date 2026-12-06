@@ -26,6 +26,21 @@ export const en: Dictionary = {
     tuiHint: "Open the terminal version",
     toLight: "Switch to light mode",
     toDark: "Switch to dark mode",
+    appearance: {
+      button: "Colours",
+      lightStyle: "Page",
+      dark: "Dark",
+      accent: "Accent",
+      styles: { white: "White", mist: "Mist", paper: "Paper", gray: "Gray", dusk: "Dusk" },
+      accents: {
+        azure: "Azure",
+        violet: "Violet",
+        emerald: "Emerald",
+        amber: "Amber",
+        rose: "Rose",
+        teal: "Teal",
+      },
+    },
   },
   social: {
     listLabel: "Social and contact links",

@@ -27,6 +27,21 @@ export const ja: Dictionary = {
     tuiHint: "ターミナル版を開く",
     toLight: "ライトモードに切り替え",
     toDark: "ダークモードに切り替え",
+    appearance: {
+      button: "カラー",
+      lightStyle: "ページ",
+      dark: "ダーク",
+      accent: "アクセント",
+      styles: { white: "ホワイト", mist: "ミスト", paper: "ペーパー", gray: "グレー", dusk: "ダスク" },
+      accents: {
+        azure: "アジュール",
+        violet: "バイオレット",
+        emerald: "エメラルド",
+        amber: "アンバー",
+        rose: "ローズ",
+        teal: "ティール",
+      },
+    },
   },
   social: {
     listLabel: "SNSと連絡先",

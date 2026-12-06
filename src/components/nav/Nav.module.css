@@ -208,6 +208,14 @@
   padding: 0;
 }
 
+/* Phones: the colours button (which also picks dark or light) stands in for
+   the light/dark button, so the bar gains no width. */
+@media (max-width: 520px) {
+  .actions .theme {
+    display: none;
+  }
+}
+
 /* Phones: the CV button keeps only its icon, with no label to match. */
 @media (max-width: 520px) {
   .cv {

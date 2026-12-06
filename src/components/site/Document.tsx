@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { japanese, khmer, mono, sans } from "@/app/fonts";
 import { profile } from "@/content/profile";
 import { defaultLocale, LOCALE_STORAGE_KEY, localeTag } from "@/i18n";
-import { THEME_STORAGE_KEY } from "@/lib/theme";
+import { ACCENT_STORAGE_KEY, ACCENTS, LIGHT_STYLE_STORAGE_KEY, LIGHT_STYLES, THEME_STORAGE_KEY } from "@/lib/theme";
 import "@/styles/globals.css";
 
 /**
@@ -23,8 +23,9 @@ const MODELS = [profile.robotModelPath, profile.carModelPath, profile.townModelP
 //   text until React has switched it, so English doesn't flash. LocaleProvider
 //   un-hides it; the timeout is only a safety net if the app never hydrates;
 // - sets the light or dark theme (same rule as preferredTheme() in lib/theme.ts:
-//   the saved choice, else the device's setting), so the page paints in it.
-const bootScript = `(function(){var d=document.documentElement;d.dataset.tourLoading="";try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";d.dataset.theme=t}catch(e){d.dataset.theme="dark"}try{var c=document.createElement("canvas");if(c.getContext("webgl2")||c.getContext("webgl")){d.dataset.tour="on";${JSON.stringify(MODELS)}.forEach(function(u){var k=document.createElement("link");k.rel="preload";k.as="fetch";k.crossOrigin="anonymous";k.href=u;document.head.appendChild(k)})}}catch(e){}try{var l=localStorage.getItem(${JSON.stringify(LOCALE_STORAGE_KEY)});var n=navigator.language||"";if(l!=="en"&&l!=="km"&&l!=="ja")l=/^km\\b/i.test(n)?"km":/^ja\\b/i.test(n)?"ja":"en";if(l!=="en"){d.dataset.localePending=l;setTimeout(function(){delete d.dataset.localePending},6000)}}catch(e){}})();`;
+//   the saved choice, else the device's setting), so the page paints in it,
+//   with the saved light style and accent colour (data-light, data-accent).
+const bootScript = `(function(){var d=document.documentElement;d.dataset.tourLoading="";try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";d.dataset.theme=t;var s=localStorage.getItem(${JSON.stringify(LIGHT_STYLE_STORAGE_KEY)});if(${JSON.stringify(LIGHT_STYLES)}.indexOf(s)>=0)d.dataset.light=s;var a=localStorage.getItem(${JSON.stringify(ACCENT_STORAGE_KEY)});if(${JSON.stringify(ACCENTS)}.indexOf(a)>=0)d.dataset.accent=a}catch(e){d.dataset.theme="dark"}try{var c=document.createElement("canvas");if(c.getContext("webgl2")||c.getContext("webgl")){d.dataset.tour="on";${JSON.stringify(MODELS)}.forEach(function(u){var k=document.createElement("link");k.rel="preload";k.as="fetch";k.crossOrigin="anonymous";k.href=u;document.head.appendChild(k)})}}catch(e){}try{var l=localStorage.getItem(${JSON.stringify(LOCALE_STORAGE_KEY)});var n=navigator.language||"";if(l!=="en"&&l!=="km"&&l!=="ja")l=/^km\\b/i.test(n)?"km":/^ja\\b/i.test(n)?"ja":"en";if(l!=="en"){d.dataset.localePending=l;setTimeout(function(){delete d.dataset.localePending},6000)}}catch(e){}})();`;
 
 /** The <html> shell. */
 export function Document({ children }: { children: ReactNode }) {

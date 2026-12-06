@@ -35,7 +35,7 @@ import { HoloDeck, type DeckGroup, type HandTablet, type SceneFonts } from "./Ho
 import { ModelRobot } from "./ModelRobot";
 import { Robot } from "./Robot";
 import { Stage, TAN_HALF_FOV, TOP_LAYER, type ScreenPoint } from "./Stage";
-import { sceneBackdrop, scenePalette } from "./palette";
+import { sceneBackdrop, scenePalette, type LightBackdrop } from "./palette";
 import { ROBOT_CENTER_Y, ROBOT_HEIGHT, type TourRobot } from "./TourRobot";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -567,9 +567,9 @@ export class Tour {
   }
 
   /** Matches the scene's fog and lighting to the page's light or dark mode. */
-  setTheme(theme: "light" | "dark") {
+  setTheme(theme: "light" | "dark", light?: LightBackdrop) {
     if (this.destroyed) return;
-    this.stage.setBackdrop(sceneBackdrop(scenePalette(), theme));
+    this.stage.setBackdrop(sceneBackdrop(scenePalette(), theme, light));
     this.deck.setTheme(theme);
   }
 

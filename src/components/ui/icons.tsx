@@ -36,6 +36,9 @@ export const MagnifyingGlassPlus = set(P.MagnifyingGlassPlus);
 // The light/dark button.
 export const Sun = set(P.Sun);
 export const Moon = set(P.Moon);
+// The appearance picker.
+export const Palette = set(P.Palette);
+export const Check = set(P.Check);
 // Stack tags without a published logo.
 export const Sparkle = set(P.Sparkle);
 export const TerminalWindow = set(P.TerminalWindow);

@@ -108,15 +108,23 @@ export const PALETTES = [
 export type PaletteId = (typeof PALETTES)[number]["id"];
 
 /**
- * The page behind the scene in light mode (globals.css, html[data-theme="light"]):
+ * The page behind the scene in each light style (globals.css, html[data-light]):
  * the scene keeps its palette's accent and screens, and only its fog and the
  * sky light's ground colour follow the page (`Stage.setBackdrop`).
  */
-export const LIGHT_BACKDROP = { bg: "#f5f8fc", bgRaise: "#ffffff" } as const;
+export const LIGHT_BACKDROPS = {
+  white: { bg: "#f5f8fc", bgRaise: "#ffffff" },
+  mist: { bg: "#dfe6ef", bgRaise: "#eaeff5" },
+  paper: { bg: "#f3eee5", bgRaise: "#faf7f1" },
+  gray: { bg: "#e5e6e9", bgRaise: "#f4f4f6" },
+  dusk: { bg: "#c3cddb", bgRaise: "#d2dae5" },
+} as const;
+
+export type LightBackdrop = keyof typeof LIGHT_BACKDROPS;
 
 /** The fog and ground colours for the page behind the scene. */
-export function sceneBackdrop(palette: Palette, theme: "light" | "dark") {
-  const page = theme === "light" ? LIGHT_BACKDROP : palette;
+export function sceneBackdrop(palette: Palette, theme: "light" | "dark", light: LightBackdrop = "white") {
+  const page = theme === "light" ? LIGHT_BACKDROPS[light] : palette;
   return { fog: page.bgRaise, ground: page.bg };
 }
 
