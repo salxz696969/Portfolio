@@ -194,19 +194,19 @@ html[data-accent="rose"] {
   --robot-bg-deep: #0d0407;
   --robot-bg-raise: #1c0a11;
 }
-html[data-accent="teal"] {
-  --accent: #2dd4bf;
-  --accent-dim: #14b8a6;
-  --accent-ink: #022a26;
-  --accent-rgb: 45 212 191;
-  --button: #0f766e;
-  --robot-accent: #2dd4bf;
-  --robot-accent-rgb: 45 212 191;
-  --robot-accent-dim: #14b8a6;
-  --robot-tint: #ccfbf1;
-  --robot-bg: #031213;
-  --robot-bg-deep: #020c0d;
-  --robot-bg-raise: #061a1c;
+html[data-accent="gold"] {
+  --accent: #facc15;
+  --accent-dim: #eab308;
+  --accent-ink: #2a2002;
+  --accent-rgb: 250 204 21;
+  --button: #a16207;
+  --robot-accent: #facc15;
+  --robot-accent-rgb: 250 204 21;
+  --robot-accent-dim: #eab308;
+  --robot-tint: #fef9c3;
+  --robot-bg: #110f03;
+  --robot-bg-deep: #0b0a02;
+  --robot-bg-raise: #191606;
 }
 html[data-theme="dark"][data-accent="azure"] {
   --bg: #030a17;
@@ -264,19 +264,19 @@ html[data-theme="dark"][data-accent="rose"] {
   --banner: rgb(40 14 24 / 0.92);
   --bubble: rgb(52 10 26 / 0.9);
 }
-html[data-theme="dark"][data-accent="teal"] {
-  --bg: #031213;
-  --bg-deep: #020c0d;
-  --bg-raise: #061a1c;
-  --panel: rgb(0 42 44 / 0.8);
-  --surface: #0a2022;
-  --surface-sunk: #061719;
-  --glass-rgb: 0 34 36;
-  --fill: #15272a;
-  --fill-hover: #1e3538;
-  --fill-strong: #3a5154;
-  --banner: rgb(8 32 34 / 0.92);
-  --bubble: rgb(0 42 44 / 0.9);
+html[data-theme="dark"][data-accent="gold"] {
+  --bg: #110f03;
+  --bg-deep: #0b0a02;
+  --bg-raise: #191606;
+  --panel: rgb(44 38 4 / 0.8);
+  --surface: #1f1b0a;
+  --surface-sunk: #171405;
+  --glass-rgb: 40 34 4;
+  --fill: #2a2616;
+  --fill-hover: #38331f;
+  --fill-strong: #54503a;
+  --banner: rgb(36 32 10 / 0.92);
+  --bubble: rgb(44 38 4 / 0.9);
 }
 html[data-theme="light"][data-accent="azure"] {
   --accent: #0a6fc4;
@@ -302,11 +302,11 @@ html[data-theme="light"][data-accent="rose"] {
   --accent-ink: #ffffff;
   --accent-rgb: 190 18 60;
 }
-html[data-theme="light"][data-accent="teal"] {
-  --accent: #0f766e;
-  --accent-dim: #115e59;
+html[data-theme="light"][data-accent="gold"] {
+  --accent: #a16207;
+  --accent-dim: #854d0e;
   --accent-ink: #ffffff;
-  --accent-rgb: 15 118 110;
+  --accent-rgb: 161 98 7;
 }
 /* White logo marks turn near-black on the light page. */
 html[data-theme="light"] [data-light-mark] {

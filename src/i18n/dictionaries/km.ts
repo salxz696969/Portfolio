@@ -30,7 +30,7 @@ export const km: Dictionary = {
       dark: "ងងឹត",
       light: "ភ្លឺ",
       accent: "ពណ៌សំខាន់",
-      accents: { emerald: "មរកត", azure: "ខៀវផ្ទៃមេឃ", violet: "ស្វាយ", amber: "លឿងទុំ", rose: "ផ្កាឈូក", teal: "ខៀវបៃតង" },
+      accents: { emerald: "មរកត", azure: "ខៀវផ្ទៃមេឃ", violet: "ស្វាយ", amber: "លឿងទុំ", rose: "ផ្កាឈូក", gold: "មាស" },
     },
   },
   social: {

@@ -30,7 +30,7 @@ export const en: Dictionary = {
       dark: "Dark",
       light: "Light",
       accent: "Accent",
-      accents: { emerald: "Emerald", azure: "Azure", violet: "Violet", amber: "Amber", rose: "Rose", teal: "Teal" },
+      accents: { emerald: "Emerald", azure: "Azure", violet: "Violet", amber: "Amber", rose: "Rose", gold: "Gold" },
     },
   },
   social: {

@@ -1,4 +1,4 @@
-﻿.root {
+.root {
   position: relative;
 }
 
@@ -90,24 +90,20 @@
   height: 14px;
 }
 
+/* Each mode's sample: the page with a gray moon or a yellow sun, not the accent. */
 .dark {
   background: var(--robot-bg);
-  color: var(--robot-accent);
+  color: #9ca3af;
 }
 
 .light {
   background: color-mix(in srgb, var(--robot-accent) 4%, #f8fafb);
-  color: var(--button);
+  color: #eab308;
 }
 
 .dot {
   width: 28px;
   border-radius: 50%;
-}
-
-.tick {
-  position: relative;
-  color: #fff;
 }
 
 .name {

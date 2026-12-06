@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { Dictionary } from "@/i18n";
-import { Check, Moon, Palette, Sun } from "@/components/ui/icons";
+import { Moon, Palette, Sun } from "@/components/ui/icons";
 import {
   ACCENTS,
   currentAccent,
@@ -20,9 +20,9 @@ const ACCENT_SWATCH: Record<Accent, string> = {
   emerald: "#047857",
   azure: "#0a74d1",
   violet: "#7c3aed",
-  amber: "#c2410c",
   rose: "#e11d48",
-  teal: "#0f766e",
+  amber: "#c2410c",
+  gold: "#a16207",
 };
 
 /**
@@ -96,9 +96,7 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
                 aria-pressed={accent === id}
                 onClick={() => setAccent(id)}
               >
-                <span className={`${styles.chip} ${styles.dot}`} style={{ background: ACCENT_SWATCH[id] }}>
-                  {accent === id && <Check className={styles.tick} />}
-                </span>
+                <span className={`${styles.chip} ${styles.dot}`} style={{ background: ACCENT_SWATCH[id] }} />
                 <span className={styles.name}>{copy.accents[id]}</span>
               </button>
             ))}

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Appearance: light or dark mode and the accent colour, the two choices in
  * the colours pop-up (nav/AppearancePicker.tsx). They live on
  * <html data-theme data-accent>, which the boot script in site/Document.tsx
@@ -9,7 +9,7 @@
 export type Theme = "light" | "dark";
 
 /** Accent colours (globals.css, html[data-accent]). Emerald, the first, is :root's. */
-export const ACCENTS = ["emerald", "azure", "violet", "amber", "rose", "teal"] as const;
+export const ACCENTS = ["emerald", "azure", "violet", "rose", "amber", "gold"] as const;
 export type Accent = (typeof ACCENTS)[number];
 
 export const DEFAULT_ACCENT: Accent = "emerald";
