@@ -267,6 +267,11 @@
   transition: color 0.35s var(--ease);
 }
 
+/* On the light page the paler gray blends in: the rail takes the stronger one. */
+:global(html[data-theme="light"]) .rail a {
+  color: var(--muted);
+}
+
 .rail a svg {
   flex: none;
 }

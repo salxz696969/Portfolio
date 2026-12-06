@@ -1,4 +1,4 @@
-﻿/* Design tokens: near-black green + emerald, Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
+/* Design tokens: near-black green + emerald, Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
    The 3D scene reads its colours from these (--robot-*, components/tour/Tour.tsx). */
 :root {
   --bg: #03110c;
@@ -104,12 +104,12 @@ html[data-theme="light"] {
   --accent-ink: #ffffff;
   --text: color-mix(in srgb, var(--robot-accent) 8%, #0b1216);
   --muted: color-mix(in srgb, var(--robot-accent) 10%, #46525a);
-  --muted-2: color-mix(in srgb, var(--robot-accent) 10%, #5f6b73);
+  --muted-2: color-mix(in srgb, var(--robot-accent) 12%, #505c64);
   --danger: #c8243f;
   --danger-rgb: 200 36 63;
-  --fill: color-mix(in srgb, var(--robot-accent) 6%, #e8ebee);
-  --fill-strong: color-mix(in srgb, var(--robot-accent) 10%, #c4ccd3);
-  --fill-hover: color-mix(in srgb, var(--robot-accent) 7%, #dce1e5);
+  /* Fills stand clearly off the page: buttons, the language switch, fields. */
+  --fill-strong: color-mix(in srgb, var(--robot-accent) 14%, #aab4bc);
+  --fill-hover: color-mix(in srgb, var(--robot-accent) 13%, #c8d0d6);
   --surface: #ffffff;
   --surface-sunk: color-mix(in srgb, var(--robot-accent) 7%, #eef1f3);
   --glass-rgb: 255 255 255;
@@ -117,7 +117,7 @@ html[data-theme="light"] {
   --shadow-panel: 0 0 0 1px rgb(15 30 40 / 0.06), 0 24px 64px rgb(15 30 40 / 0.16);
   --shadow-soft: 0 6px 18px rgb(15 30 40 / 0.18);
   --track: rgb(15 30 40 / 0.12);
-  --track-dot: color-mix(in srgb, var(--robot-accent) 10%, #c4ccd3);
+  --track-dot: color-mix(in srgb, var(--robot-accent) 14%, #aab4bc);
   --banner: rgb(255 255 255 / 0.94);
   --shadow-banner: 0 0 0 1px rgb(15 30 40 / 0.06), 0 18px 50px rgb(15 30 40 / 0.22);
   --pdf-bg: color-mix(in srgb, var(--robot-accent) 6%, #dfe4e8);
