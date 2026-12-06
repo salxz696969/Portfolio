@@ -30,6 +30,8 @@ const LINE_WIDTH = 0.32;
 /** One dash of the centre line covers this much road. */
 const DASH_LENGTH = 4;
 const LAMP_SPACING = 16;
+/** Group nearby instances so the renderer can skip distant stretches of road. */
+const BATCH_LENGTH = 64;
 /**
  * Lanes, from the road's middle: oncoming traffic this far left, parked cars
  * by the left kerb. KayKit's cars are 1.7 wide, so they pass a parked car
@@ -47,22 +49,27 @@ interface Movers {
 
 /** A flat strip `width` wide along the path at height `y`, textured lengthwise by road distance. */
 function ribbon(path: RoadPath, width: number, y: number, tile: number): BufferGeometry {
-  const n = path.x.length;
+  // The path is sampled finely for driving. One point per world unit is
+  // enough for the ribbon, even around the rounded corners.
+  const stride = Math.max(1, Math.floor(1 / path.step));
+  const last = path.x.length - 1;
+  const n = Math.ceil(last / stride) + 1;
   const positions = new Float32Array(n * 6);
   const normals = new Float32Array(n * 6);
   const uvs = new Float32Array(n * 4);
   const index: number[] = [];
   const half = width / 2;
   for (let i = 0; i < n; i++) {
-    const heading = path.heading[i]!;
+    const point = Math.min(i * stride, last);
+    const heading = path.heading[point]!;
     // Unit vector to the right of the direction of travel.
     const rx = Math.cos(heading);
     const rz = Math.sin(heading);
-    const x = path.x[i]!;
-    const z = path.z[i]!;
+    const x = path.x[point]!;
+    const z = path.z[point]!;
     positions.set([x - rx * half, y, z - rz * half, x + rx * half, y, z + rz * half], i * 6);
     normals.set([0, 1, 0, 0, 1, 0], i * 6);
-    const v = (path.start + i * path.step) / tile;
+    const v = (path.start + point * path.step) / tile;
     uvs.set([0, v, 1, v], i * 4);
     if (i > 0) {
       const a = (i - 1) * 2;
@@ -80,8 +87,7 @@ function ribbon(path: RoadPath, width: number, y: number, tile: number): BufferG
 
 /** Instanced boxes (or other unit shapes) collected first, then built in one mesh. */
 class Batch {
-  private readonly matrices: Matrix4[] = [];
-  private readonly colors: Color[] = [];
+  private readonly chunks = new Map<number, { matrices: Matrix4[]; colors: Color[] }>();
   private readonly position = new Vector3();
   private readonly rotation = new Quaternion();
   private readonly scale = new Vector3();
@@ -89,21 +95,26 @@ class Batch {
 
   /** A unit shape scaled to (w, h, d), its base at y (centred shapes are lifted by h / 2). */
   add(x: number, y: number, z: number, w: number, h: number, d: number, color: Color | number, turn = 0, centred = true) {
+    const index = Math.floor(x / BATCH_LENGTH);
+    let chunk = this.chunks.get(index);
+    if (!chunk) this.chunks.set(index, (chunk = { matrices: [], colors: [] }));
     this.position.set(x, centred ? y + h / 2 : y, z);
     this.rotation.setFromAxisAngle(this.up, turn);
     this.scale.set(w, h, d);
-    this.matrices.push(new Matrix4().compose(this.position, this.rotation, this.scale));
-    this.colors.push(color instanceof Color ? color : new Color(color));
+    chunk.matrices.push(new Matrix4().compose(this.position, this.rotation, this.scale));
+    chunk.colors.push(color instanceof Color ? color : new Color(color));
   }
 
-  build(geometry: BufferGeometry, material: MeshLambertMaterial | MeshBasicMaterial): InstancedMesh {
-    const mesh = new InstancedMesh(geometry, material, Math.max(1, this.matrices.length));
-    this.matrices.forEach((matrix, i) => {
-      mesh.setMatrixAt(i, matrix);
-      mesh.setColorAt(i, this.colors[i]!);
-    });
-    mesh.count = this.matrices.length;
-    return mesh;
+  addTo(group: Group, geometry: BufferGeometry, material: MeshLambertMaterial | MeshBasicMaterial) {
+    for (const { matrices, colors } of this.chunks.values()) {
+      const mesh = new InstancedMesh(geometry, material, matrices.length);
+      matrices.forEach((matrix, i) => {
+        mesh.setMatrixAt(i, matrix);
+        mesh.setColorAt(i, colors[i]!);
+      });
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+    }
   }
 }
 
@@ -173,6 +184,7 @@ export class TownMap {
     this.buildMovers(path);
     this.updateWalkers = this.buildWalkers(path);
     this.buildDepthPass();
+    this.applyPools();
     this.update(0, 0, true);
   }
 
@@ -216,9 +228,11 @@ export class TownMap {
     for (const mesh of meshes) {
       let copy: Mesh;
       if (mesh instanceof InstancedMesh) {
-        const instanced = new InstancedMesh(mesh.geometry, material, mesh.count);
+        const instanced = new InstancedMesh(mesh.geometry, material, 0);
+        instanced.count = mesh.count;
         instanced.instanceMatrix = mesh.instanceMatrix;
-        instanced.frustumCulled = false;
+        instanced.boundingSphere = mesh.boundingSphere;
+        instanced.frustumCulled = mesh.frustumCulled;
         copy = instanced;
       } else if (mesh instanceof SkinnedMesh) {
         const skinned = new SkinnedMesh(mesh.geometry, material);
@@ -253,7 +267,7 @@ export class TownMap {
     this.group.add(grass, pavement, road, line);
     const city = new Batch();
     cityBlocks((x, y, z, w, h, d, color) => city.add(x, y, z, w, h, d, color));
-    this.group.add(city.build(SHAPES.BOX, kit.track(new MeshLambertMaterial())));
+    city.addTo(this.group, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
   }
 
   /**
@@ -439,13 +453,11 @@ export class TownMap {
     this.citySign = placeSign(kit, this.group, "city", signFont, point.x - sx * (edge - 0.6), point.z - sz * (edge - 0.6), Math.atan2(sx, sz));
 
     for (const [key, batch] of placed) {
-      for (const part of models!.parts(key)) this.group.add(batch.build(part.geometry, kit.convert(part.material)));
+      for (const part of models!.parts(key)) batch.addTo(this.group, part.geometry, kit.convert(part.material));
     }
-    this.group.add(
-      fields.build(SHAPES.BOX, kit.track(new MeshLambertMaterial())),
-      walls.build(SHAPES.BOX, kit.track(new MeshLambertMaterial())),
-      roofs.build(SHAPES.PYRAMID, kit.track(new MeshLambertMaterial())),
-    );
+    fields.addTo(this.group, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
+    walls.addTo(this.group, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
+    roofs.addTo(this.group, SHAPES.PYRAMID, kit.track(new MeshLambertMaterial()));
   }
   /**
    * Cars in the oncoming lane along the full length of the road.
@@ -635,14 +647,13 @@ export class TownMap {
       toneMapped: false,
     });
     kit.pools.push(poolMaterial);
-    this.group.add(
-      posts.build(SHAPES.POST, kit.track(new MeshLambertMaterial())),
-      heads.build(SHAPES.BOX, kit.lit(0xfff3d6, 0xffd38a, 2.4)),
-      pools.build(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), poolMaterial),
-    );
+    posts.addTo(this.group, SHAPES.POST, kit.track(new MeshLambertMaterial()));
+    heads.addTo(this.group, SHAPES.BOX, kit.lit(0xfff3d6, 0xffd38a, 2.4));
+    pools.addTo(this.group, new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), poolMaterial);
   }
 
   setPresence(presence: number) {
+    if (presence === this.presence) return;
     this.presence = presence;
     this.group.visible = presence > 0.001;
     for (const material of this.kit.materials) {
@@ -671,7 +682,10 @@ export class TownMap {
 
   private applyPools() {
     const opacity = 0.9 * this.night * this.presence;
-    for (const material of this.kit.pools) material.opacity = opacity;
+    for (const material of this.kit.pools) {
+      material.opacity = opacity;
+      material.visible = opacity > 0;
+    }
   }
 
   /** Number of experience stops (home has no card). */

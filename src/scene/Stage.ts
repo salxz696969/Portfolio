@@ -162,11 +162,12 @@ export class Stage {
   resize() {
     this.width = Math.max(1, window.innerWidth);
     this.height = Math.max(1, window.innerHeight);
-    const maxRatio = this.width > 1920 ? 1.25 : 1.75;
-    for (const renderer of [this.renderer, this.top?.renderer]) {
-      renderer?.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxRatio));
-      renderer?.setSize(this.width, this.height, false);
-    }
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, this.width > 1920 ? 1.25 : 1.75);
+    const phone = this.width < 760 || window.matchMedia("(pointer: coarse)").matches;
+    // The road canvas covers the whole screen. Use fewer pixels there on
+    // phones and keep the foreground robot and car at their usual resolution.
+    this.renderer.setDrawingBufferSize(this.width, this.height, phone ? Math.min(pixelRatio, 1.25) : pixelRatio);
+    this.top?.renderer.setDrawingBufferSize(this.width, this.height, pixelRatio);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
   }

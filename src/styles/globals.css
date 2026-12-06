@@ -165,6 +165,14 @@ html[data-drive] {
   --tip-ink: #ffffff;
 }
 
+/* The drive keeps moving behind these panels, so use plain fills on phones. */
+@media (max-width: 759px), (pointer: coarse) {
+  html[data-drive] {
+    --cap-blur: none;
+    --banner-blur: none;
+  }
+}
+
 *,
 *::before,
 *::after {

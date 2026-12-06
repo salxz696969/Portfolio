@@ -854,8 +854,14 @@ export class Tour {
     this.updateDrag(dt);
     this.updateDrive(dt, time, presence, leaving);
     this.updateCamera(presence);
-    this.updateDeck(dt, time);
-    this.updateProjects(dt);
+    if (scroll > s.carIn && scroll < s.carOut && !this.viewer) {
+      // The hologram and project rail are off-screen during the drive.
+      // Skip their per-frame DOM measurements, including on a direct jump here.
+      this.deck.group.visible = false;
+    } else {
+      this.updateDeck(dt, time);
+      this.updateProjects(dt);
+    }
     const segment = locate(
       STATIONS.map((id) => s[id]),
       scroll,

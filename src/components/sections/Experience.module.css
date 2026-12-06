@@ -251,8 +251,8 @@
   border-radius: 18px;
   background: var(--banner);
   box-shadow: var(--shadow-banner);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: var(--banner-blur, blur(14px));
+  backdrop-filter: var(--banner-blur, blur(14px));
 }
 
 :global(html[data-tour="on"]) .card article {
