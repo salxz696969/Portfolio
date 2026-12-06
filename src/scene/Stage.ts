@@ -1,12 +1,16 @@
 import {
   ACESFilmicToneMapping,
+  BackSide,
   Color,
   DirectionalLight,
   Fog,
   HemisphereLight,
+  Mesh,
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
+  ShaderMaterial,
+  SphereGeometry,
   SRGBColorSpace,
   Vector3,
   WebGLRenderer,
@@ -32,6 +36,43 @@ export const TAN_HALF_FOV = Math.tan(((FOV / 2) * Math.PI) / 180);
 /** Strength of the page's sky light and key light. */
 const BASE_SKY = 1.1;
 const BASE_KEY = 2.2;
+
+/**
+ * A sky round the camera in the fog's colour, solid below the horizon and
+ * fading out above it, so the map's far edge (where the camera's far plane
+ * cuts the ground off) melts into the page instead of ending in a line.
+ */
+function horizonHaze() {
+  const material = new ShaderMaterial({
+    uniforms: { color: { value: new Color() }, opacity: { value: 0 } },
+    vertexShader: /* glsl */ `
+      varying vec3 vDirection;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vDirection = world.xyz - cameraPosition;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 color;
+      uniform float opacity;
+      varying vec3 vDirection;
+      void main() {
+        float up = normalize(vDirection).y;
+        gl_FragColor = vec4(color, opacity * (1.0 - smoothstep(-0.12, 0.16, up)));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    side: BackSide,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+  });
+  const mesh = new Mesh(new SphereGeometry(200, 32, 16), material);
+  mesh.renderOrder = -10;
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  return mesh;
+}
 const FOG_NEAR = 32;
 const FOG_FAR = 96;
 const DRIVE_FOG_NEAR = 60;
@@ -58,6 +99,7 @@ export class Stage {
 
   private readonly environment: Texture;
   private readonly fog = new Fog(0x00102a, FOG_NEAR, FOG_FAR);
+  private readonly haze = horizonHaze();
   private readonly hemisphere: HemisphereLight;
   private readonly key: DirectionalLight;
   /** The page's own lighting, which `setDaylight` blends away from. */
@@ -90,7 +132,7 @@ export class Stage {
     this.top = createTop();
 
     this.camera.position.set(0, 0, 10);
-    this.scene.add(this.camera);
+    this.scene.add(this.camera, this.haze);
 
     const palette = scenePalette();
     this.fog.color.set(palette.bgRaise);
@@ -165,6 +207,11 @@ export class Stage {
     this.fog.near = FOG_NEAR + (DRIVE_FOG_NEAR - FOG_NEAR) * k;
     this.fog.far = FOG_FAR + (DRIVE_FOG_FAR - FOG_FAR) * k;
     this.scene.environmentIntensity = 1 + (light.environment - 1) * k;
+    const haze = this.haze.material as ShaderMaterial;
+    haze.uniforms.color!.value.copy(this.fog.color);
+    haze.uniforms.opacity!.value = k;
+    this.haze.visible = k > 0.001;
+    this.camera.getWorldPosition(this.haze.position);
   }
 
   /** Half the visible height, in world units, at `distance` in front of the camera. */
@@ -232,6 +279,8 @@ export class Stage {
   }
 
   dispose() {
+    this.haze.geometry.dispose();
+    (this.haze.material as ShaderMaterial).dispose();
     this.environment.dispose();
     this.renderer.dispose();
     this.canvas.remove();

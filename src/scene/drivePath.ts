@@ -5,9 +5,9 @@ import { clamp, lerp } from "./math";
  * scroll progress.
  *
  * Each stop is `lookAhead` units short of its landmark's road distance.
- * Scroll progress is split into equal segments between stops and the car
- * drives through them at a steady pace, without stopping: each stop's card
- * pops up as the car passes its landmark.
+ * The car drives the whole way at one steady pace, without stopping, so a
+ * long stretch (through the city) takes more scrolling than a short one;
+ * each stop's card pops up as the car passes its landmark.
  */
 export interface DrivePlan {
   /** Road distance at each stop, one per landmark. */
@@ -32,13 +32,10 @@ export function planDrive({ signs, lookAhead, tail }: DrivePlanOptions): DrivePl
 
 /** Road distance for a scroll progress of 0..1. */
 export function distanceAt(plan: DrivePlan, progress: number): number {
-  const segments = plan.waypoints.length - 1;
-  const scaled = clamp(progress) * segments;
-  const index = Math.min(segments - 1, Math.floor(scaled));
-  return lerp(plan.waypoints[index]!, plan.waypoints[index + 1]!, scaled - index);
+  return lerp(0, plan.waypoints.at(-1)!, clamp(progress));
 }
 
 /** Scroll progress at which the car reaches stop `index`. */
 export function progressAtStop(plan: DrivePlan, index: number): number {
-  return (index + 1) / (plan.waypoints.length - 1);
+  return plan.stops[index]! / plan.waypoints.at(-1)!;
 }

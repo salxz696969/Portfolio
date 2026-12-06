@@ -516,7 +516,8 @@ export class Tour {
     this.driveTrigger = ScrollTrigger.create({
       trigger: this.dom.experience,
       start: "top top",
-      end: () => `+=${vh() * (this.dom.cards.length + 1) * 0.9}`,
+      // One screen more than the cards, for the drive through the city.
+      end: () => `+=${vh() * (this.dom.cards.length + 2) * 0.9}`,
       pin: true,
       anticipatePin: 1,
       invalidateOnRefresh: true,
@@ -1479,20 +1480,18 @@ export class Tour {
         x = width / 2;
         y = this.navHeight + 90 + size.height;
       } else {
-        // Docked at the bottom of the screen on the side away from the
-        // landmark, so the landmark and the car stay in view.
-        this.map.signAnchor(i, this.v2);
+        // Over its own landmark, standing on the far kerb: the road and
+        // the car below it stay clear.
+        this.map.signBase(i, this.v2);
         this.stage.worldToScreen(this.v2, this.point);
         const margin = Math.max(24, width * 0.04);
-        // Small enough to stay clear of the car in the middle.
-        scale = clamp(
-          Math.min((height - this.navHeight - 150) / size.height, (width / 2 - margin - 80) / size.width),
-          0.6,
-          1,
-        );
+        const bottom = Math.min(this.point.y - 10, height - 32);
+        scale = clamp(Math.min((bottom - this.navHeight - 12) / size.height, (width * 0.42) / size.width, 1), 0.45, 1);
         const halfW = (size.width * scale) / 2;
-        x = this.point.x < width / 2 ? width - margin - halfW : margin + halfW;
-        y = height - 32;
+        // Clear of the section rail down the left edge (shown above 900px).
+        const left = width > 900 ? Math.max(margin, 96) : margin;
+        x = clamp(this.point.x, left + halfW, width - margin - halfW);
+        y = bottom;
       }
       card.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + rise - sectionTop).toFixed(1)}px, 0) translate(-50%, -100%) scale(${(scale * grow).toFixed(3)})`;
     });

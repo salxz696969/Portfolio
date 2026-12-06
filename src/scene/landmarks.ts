@@ -19,14 +19,15 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { LandmarkKind } from "./townLayout";
 import { seeded } from "./townLayout";
-import { facadeTextures, radialGlow, slideTexture } from "./textures";
+import { facadeTextures, placeSignTexture, radialGlow, slideTexture } from "./textures";
 import type { TownModels } from "./townModels";
 
 /** Kenney's town models are about this many times smaller than the map. */
 export const MODEL_SCALE = 7;
-/** People are a little bigger than the town's scale, so they read from the camera. */
-const PERSON_SCALE = 2.4;
-const PEOPLE = ["male-a", "male-b", "male-c", "male-e", "female-a", "female-b", "female-c", "female-d"];
+/** KayKit's city pieces: one 2-unit tile is a building's 8-unit plot. */
+export const KAYKIT_SCALE = 4;
+/** People (about 3.75 tall in their pack) come out 2 tall: a little big, so they read from the camera. */
+const PERSON_SCALE = 0.54;
 
 /**
  * Low-poly pieces for the experience map, and the landmark at each stop.
@@ -80,7 +81,7 @@ export class Kit {
   }
 
   /**
-   * Adds Kenney model `key` at (x, z), turned by `turn` (its front faces +z
+   * Adds model `key` at (x, z), turned by `turn` (its front faces +z
    * unturned), `scale` times its size; people are posed. Undefined without
    * the models, so the caller can build its own.
    */
@@ -201,9 +202,33 @@ export function tree(kit: Kit, parent: Object3D, x: number, z: number, size = 1,
   put(parent, CROWN, kit.solid(color), x, 1.1 * size, z, 2.4 * size, 2.2 * size, 2.4 * size, kit.random() * 3);
 }
 
-/** A person, about 1.6 tall, facing +z turned by `turn`. Seated people are shorter, without legs. */
+/** A sugar palm, Cambodia's tree, about 9.5 tall at size 1. */
+export function palm(kit: Kit, parent: Object3D, x: number, z: number, size = 1) {
+  if (kit.model(parent, kit.pick(["palm-tall", "palm", "palm-bend"]), x, z, MODEL_SCALE * size, kit.random() * 6)) return;
+  put(parent, POST, kit.solid(0x7a5a3c), x, 0, z, 0.35 * size, 8 * size, 0.35 * size);
+  put(parent, CROWN, kit.solid(0x4f8c45), x, 7.5 * size, z, 3.6 * size, 1.6 * size, 3.6 * size, kit.random() * 3);
+}
+
+/** A blue road sign naming a place, on two posts, its face to +z (towards the road). */
+export function placeSign(kit: Kit, parent: Object3D, name: string, monoFont: string, x: number, z: number, turn = 0) {
+  const sign = new Group();
+  sign.position.set(x, 0, z);
+  sign.rotation.y = turn;
+  const width = Math.max(4.5, name.length * 0.62);
+  for (const side of [-1, 1]) put(sign, POST, kit.solid(0xdfe3e8), side * (width / 2 - 0.4), 0, -0.1, 0.14, 3.4, 0.14);
+  box(sign, kit.solid(0x163f73), 0, -0.14, width + 0.2, 0.12, 1.7, 1.9);
+  const board = new Mesh(new PlaneGeometry(width, 1.5), kit.screen(placeSignTexture(name, monoFont, Math.round(width * 85))));
+  board.position.set(0, 2.75, -0.07);
+  board.userData.keep = true;
+  sign.add(board);
+  parent.add(sign);
+  return sign;
+}
+
+/** A person, about 2 tall, facing +z turned by `turn`. Seated people are shorter, without legs. */
 export function person(kit: Kit, parent: Object3D, x: number, z: number, turn = 0, seated = false, shirt?: number) {
-  const someone = kit.model(parent, kit.pick(PEOPLE), x, z, PERSON_SCALE, turn, seated ? "sit" : "idle");
+  const poses = kit.models?.keys(seated ? "sit-" : "stand-") ?? [];
+  const someone = poses.length ? kit.model(parent, kit.pick(poses), x, z, PERSON_SCALE, turn) : undefined;
   if (someone) return someone;
   const figure = new Group();
   figure.position.set(x, 0, z);
@@ -274,43 +299,33 @@ function bake(group: Group) {
 
 // ── The landmarks ─────────────────────────────────────────
 
-function home(kit: Kit, g: Group, anchor: Object3D) {
-  if (kit.model(g, "house-f", 0, -9.5)) {
-    kit.model(g, "fence", -7, -1.2, MODEL_SCALE * 0.9);
-    kit.model(g, "planter", 5.5, -2, MODEL_SCALE);
-    tree(kit, g, -9, -9, 1);
-    tree(kit, g, 8, -12, 1.2);
-    lampPost(kit, g, 3.6, -2, 1.6);
-    anchor.position.set(0, 9.5, -9.5);
-    return 16;
-  }
-  box(g, kit.solid(0x9aa0a6), 4.5, -3.5, 3, 7, 0.06);
-  box(g, kit.solid(0xd8d2c4), -1, -3, 1.2, 6, 0.05);
-  box(g, kit.solid(0xf1e6d2), -1, -9, 8, 6, 3);
-  put(g, PYRAMID, kit.solid(0xc8553d), -1, 3, -9, 9.4, 2.6, 7.4);
-  box(g, kit.solid(0x8d4a3a), 1.4, -10.5, 0.8, 0.8, 1.6, 4);
-  // Door and windows on the front, lit at night.
-  box(g, kit.solid(0x6b4a33), -1, -5.98, 1, 0.08, 1.9);
-  const window = kit.lit(0x9cc3e0, 0xffc978, 1.4);
-  for (const x of [-3.6, 1.6]) box(g, window, x, -5.98, 1.3, 0.08, 1, 1.1);
-  for (const z of [-7.5, -10.5]) box(g, window, 3.02, z, 0.08, 1.3, 1, 1.1);
-  // A carport with the robot's spot.
-  box(g, kit.solid(0x3b4250), 4.5, -6, 3.4, 4, 0.15, 2.6);
-  for (const [x, z] of [[3, -4.2], [6, -4.2], [3, -7.8], [6, -7.8]] as const) put(g, POST, kit.solid(0xe8e8e8), x, 0, z, 0.14, 2.6, 0.14);
-  // Hedge, mailbox, garden.
-  box(g, kit.solid(0x4f8c45), -5.5, -0.9, 7.5, 0.8, 0.9);
-  box(g, kit.solid(0x4f8c45), 1.2, -0.9, 1.4, 0.8, 0.9);
-  put(g, POST, kit.solid(0x5a5f66), 2.6, 0, -0.6, 0.1, 1, 0.1);
-  box(g, kit.solid(0x4f8fe0), 2.6, -0.6, 0.5, 0.35, 0.35, 1);
-  tree(kit, g, -7.5, -5, 1.2);
-  tree(kit, g, 6.5, -13, 1.4);
-  tree(kit, g, -6, -14, 1);
-  for (let i = 0; i < 5; i++) put(g, BALL, kit.solid(kit.pick([0xf08fb3, 0xf2c14e, 0xe0644f])), -6 + i * 0.7, 0, -2.2, 0.4, 0.4, 0.4);
-  lampPost(kit, g, -2.6, -4.6, 1.6);
-  anchor.position.set(-1, 7, -9);
-  return 15;
+function home(kit: Kit, g: Group, anchor: Object3D, monoFont: string) {
+  // Home in Takeo: a two-storey brick house with a tiled roof, behind a front wall and gate.
+  box(g, kit.solid(0xd8d2c4), 0, -8, 16, 12, 0.05);
+  box(g, kit.facade("#b5583a", 4, 2, 0.6), 0, -11, 10, 7, 6.4);
+  box(g, kit.solid(0xf1e6d2), 0, -11, 10.3, 7.3, 0.3, 3.1);
+  put(g, PYRAMID, kit.solid(0x8a3b2a), 0, 6.4, -11, 12, 2.6, 8.6);
+  // A balcony over the porch, on white columns.
+  box(g, kit.solid(0xf1e6d2), 0, -6.6, 5, 1.8, 0.25, 3.1);
+  box(g, kit.solid(0xf4f4f4), 0, -5.8, 5, 0.12, 0.9, 3.35);
+  for (const x of [-2.3, 2.3]) put(g, POST, kit.solid(0xf4f4f4), x, 0, -5.9, 0.3, 3.1, 0.3);
+  box(g, kit.solid(0x5a3a26), 0, -7.53, 1.4, 0.08, 2.2);
+  box(g, kit.solid(0x9aa0a6), 0, -4, 3.2, 7, 0.06);
+  // The front wall with its gate.
+  const wall = kit.solid(0xe9dcc8);
+  box(g, wall, -5.25, -1.3, 5.5, 0.3, 1.5);
+  box(g, wall, 5.25, -1.3, 5.5, 0.3, 1.5);
+  for (const x of [-7.9, 7.9]) box(g, wall, x, -8, 0.3, 13.4, 1.5);
+  for (const x of [-2.5, 2.5]) box(g, kit.solid(0xf1e6d2), x, -1.3, 0.6, 0.6, 2);
+  box(g, kit.solid(0x2b3445), 0, -1.3, 4.4, 0.08, 1.6);
+  tree(kit, g, -5.5, -4.5, 0.8);
+  for (const [x, z, s] of [[-7, -16, 1], [7.5, -15.5, 1.1]] as const) palm(kit, g, x, z, s);
+  placeSign(kit, g, "Takeo", monoFont, 10.8, -0.6);
+  lampPost(kit, g, 2.5, -1.3, 2.2);
+  lampPost(kit, g, -2.5, -1.3, 2.2);
+  anchor.position.set(0, 8, -11);
+  return 16;
 }
-
 function school(kit: Kit, g: Group, anchor: Object3D) {
   box(g, kit.solid(0xcfcabf), 0, -4.5, 26, 9, 0.06);
   if (!kit.model(g, "shop-n", 0, -15.5, 5.6)) {
@@ -525,7 +540,7 @@ export function buildLandmark(kind: LandmarkKind, kit: Kit, monoFont: string): L
   let depth: number;
   switch (kind) {
     case "home":
-      depth = home(kit, group, anchor);
+      depth = home(kit, group, anchor, monoFont);
       break;
     case "school":
       depth = school(kit, group, anchor);
@@ -550,3 +565,4 @@ export function buildLandmark(kind: LandmarkKind, kit: Kit, monoFont: string): L
 
 /** The unit shapes, for the map's instanced houses, trees and lamps. */
 export const SHAPES = { BOX, CROWN, POST, PYRAMID };
+

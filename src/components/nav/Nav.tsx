@@ -6,7 +6,7 @@ import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
 import type { Locale } from "@/i18n/config";
 import { profile } from "@/content/profile";
-import { ChatCircle, Code, FileText, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
+import { Code, EnvelopeSimple, FileText, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
 import styles from "./Nav.module.css";
 
@@ -22,7 +22,7 @@ const SECTIONS: readonly { id: "home" | "about" | "stack" | "projects" | "experi
   { id: "stack", icon: <Stack size={18} weight="regular" /> },
   { id: "projects", icon: <Code size={18} weight="regular" /> },
   { id: "experience", icon: <Path size={18} weight="regular" /> },
-  { id: "contact", icon: <ChatCircle size={18} weight="regular" /> },
+  { id: "contact", icon: <EnvelopeSimple size={18} weight="regular" /> },
 ];
 
 /**

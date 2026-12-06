@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CORNER_RADIUS, MAP_STOPS, ROUTE, ROUTE_START, STREET } from "./townLayout";
+import { CORNER_RADIUS, MAP_STOPS, ROUTE, ROUTE_START, STREET, zoneAt } from "./townLayout";
 import { cornerRoad, distanceToRoad, nearestDistance, newRoadPoint, sampleRoad } from "./roadPath";
 
 const road = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
@@ -40,5 +40,15 @@ describe("route", () => {
       const z = stop.z - STREET / 2 - 14;
       expect(distanceToRoad(road, stop.x, z, 1)).toBeGreaterThan(12);
     }
+  });
+});
+
+describe("zones", () => {
+  it("leaves home in the country and reaches the school outside the city", () => {
+    const [home, school] = MAP_STOPS;
+    expect(zoneAt(home!.x)).toBe("country");
+    expect(zoneAt(school!.x)).toBe("outskirts");
+    const between = Array.from({ length: 20 }, (_, i) => zoneAt(home!.x + ((school!.x - home!.x) * i) / 19));
+    expect(between).toContain("city");
   });
 });

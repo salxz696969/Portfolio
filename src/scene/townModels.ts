@@ -1,5 +1,6 @@
 import {
   AnimationMixer,
+  Box3,
   BufferAttribute,
   BufferGeometry,
   Group,
@@ -16,10 +17,10 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 
 /**
- * The Kenney models of the experience map (houses, shops, trees, people,
- * furniture, pizza), packed into one file by scripts/town-assets/pack.mjs.
- * Each model is a top-level node named by its key; people carry "<key>:idle"
- * and "<key>:sit" clips.
+ * The models of the experience map (KayKit city buildings and props,
+ * Quaternius people, Kenney trees, palms, furniture and pizza), packed into
+ * one file by scripts/town-assets/pack.mjs. Each model is a top-level node
+ * named by its key; people are "stand-<n>" and "sit-<n>", already posed.
  */
 export function loadTownModels(url: string, onProgress?: (event: ProgressEvent) => void): Promise<GLTF> {
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url, onProgress);
@@ -41,7 +42,8 @@ function toFloat(geometry: BufferGeometry) {
 export class TownModels {
   private readonly models = new Map<string, Object3D>();
   private readonly clips: AnimationClip[];
-  private readonly merged = new Map<string, { geometry: BufferGeometry; material: Material } | null>();
+  private readonly merged = new Map<string, ModelPart[]>();
+  private readonly sizes = new Map<string, { w: number; h: number; d: number }>();
 
   constructor(gltf: GLTF) {
     this.clips = gltf.animations;
@@ -87,34 +89,59 @@ export class TownModels {
     return wrapper;
   }
 
+  /** Model `key`'s size, unscaled: width (x), height and depth (z); zero if missing. */
+  size(key: string) {
+    let size = this.sizes.get(key);
+    if (!size) {
+      const model = this.models.get(key);
+      const box = model ? new Box3().setFromObject(model) : new Box3();
+      size = box.isEmpty()
+        ? { w: 0, h: 0, d: 0 }
+        : { w: box.max.x - box.min.x, h: box.max.y - box.min.y, d: box.max.z - box.min.z };
+      this.sizes.set(key, size);
+    }
+    return size;
+  }
+
   /**
-   * Model `key` as one geometry in the model's own frame (base on the
-   * ground, front +z), for instancing, with the material of its first mesh;
-   * null if it has none.
+   * Model `key` in its own frame (base on the ground, front +z), for
+   * instancing: one merged geometry per material. Empty if it has no meshes.
    */
-  geometry(key: string): { geometry: BufferGeometry; material: Material } | null {
-    if (this.merged.has(key)) return this.merged.get(key)!;
+  parts(key: string): ModelPart[] {
+    const cached = this.merged.get(key);
+    if (cached) return cached;
     const model = this.models.get(key);
-    let result: { geometry: BufferGeometry; material: Material } | null = null;
+    const byMaterial = new Map<Material, BufferGeometry[]>();
     if (model) {
       const inverse = new Matrix4().copy(model.matrixWorld).invert();
-      const parts: BufferGeometry[] = [];
-      let material: Material | null = null;
       model.traverse((node) => {
         if (!(node instanceof Mesh) || node instanceof SkinnedMesh) return;
-        material ??= Array.isArray(node.material) ? node.material[0] : node.material;
+        const material = Array.isArray(node.material) ? node.material[0] : node.material;
         const part = node.geometry.index ? node.geometry.toNonIndexed() : node.geometry.clone();
         part.applyMatrix4(new Matrix4().multiplyMatrices(inverse, node.matrixWorld));
         for (const name of Object.keys(part.attributes)) {
           if (!["position", "normal", "uv"].includes(name)) part.deleteAttribute(name);
         }
-        parts.push(part);
+        // Merged parts need the same attributes: give a missing uv zeros.
+        if (!part.getAttribute("uv")) part.setAttribute("uv", new BufferAttribute(new Float32Array(part.getAttribute("position").count * 2), 2));
+        const list = byMaterial.get(material) ?? [];
+        list.push(part);
+        byMaterial.set(material, list);
       });
-      const geometry = parts.length ? mergeGeometries(parts) : null;
-      for (const part of parts) part.dispose();
-      if (geometry && material) result = { geometry, material };
+    }
+    const result: ModelPart[] = [];
+    for (const [material, list] of byMaterial) {
+      const geometry = mergeGeometries(list);
+      for (const part of list) part.dispose();
+      if (geometry) result.push({ geometry, material });
     }
     this.merged.set(key, result);
     return result;
   }
+}
+
+/** One material's share of a model. */
+export interface ModelPart {
+  geometry: BufferGeometry;
+  material: Material;
 }

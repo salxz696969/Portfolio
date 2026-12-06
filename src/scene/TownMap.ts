@@ -14,9 +14,9 @@ import {
   Vector3,
 } from "three";
 import { disposeTree } from "./dispose";
-import { Kit, MODEL_SCALE, SHAPES, buildLandmark, type Landmark } from "./landmarks";
+import { KAYKIT_SCALE, Kit, MODEL_SCALE, SHAPES, buildLandmark, placeSign, type Landmark } from "./landmarks";
 import type { TownModels } from "./townModels";
-import { MAP_STOPS, PAVEMENT, STREET } from "./townLayout";
+import { CITY_START, MAP_STOPS, PAVEMENT, STREET, zoneAt } from "./townLayout";
 import { distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad, type RoadPath } from "./roadPath";
 import { radialGlow, routeTexture } from "./textures";
 
@@ -95,10 +95,11 @@ interface Footprint {
 }
 
 /**
- * The experience map: one road through a small town, with its centre line
- * marked, a landmark at home and at each experience stop on the far side,
- * street lamps, and houses and trees along both sides (low ones on the
- * camera's side). `setNight` lights the windows and lamps.
+ * The experience map: one road from the Takeo countryside through the city
+ * and on to town, with its centre line marked, a landmark at home and at each
+ * experience stop on the far side, street lamps, and fields, buildings and
+ * trees along both sides (low ones on the camera's side). `setNight` lights
+ * the windows and lamps.
  */
 export class TownMap {
   readonly group = new Group();
@@ -139,7 +140,7 @@ export class TownMap {
       });
     }
 
-    this.buildTown(path, taken);
+    this.buildTown(path, taken, monoFont);
     this.buildLamps(path);
   }
 
@@ -159,22 +160,23 @@ export class TownMap {
   }
 
   /**
-   * Houses along both sides of the road, facing it, and trees behind them.
-   * On the camera's side (south) only low houses, set back, so nothing hides the car.
+   * The roadside, zone by zone (`zoneAt`): rice fields and sugar palms in the
+   * country, rows of buildings and parked cars in the city, trees and a few
+   * buildings in the outskirts and the town. The camera looks from the south,
+   * so on that side everything stays under its line of sight to the car:
+   * the further from the road, the taller it may be.
    */
-  private buildTown(path: RoadPath, taken: Footprint[]) {
+  private buildTown(path: RoadPath, taken: Footprint[], monoFont: string) {
     const kit = this.kit;
     const random = kit.random;
-    const walls = new Batch();
-    const flatRoofs = new Batch();
-    const hipRoofs = new Batch();
-    const trunks = new Batch();
-    const crowns = new Batch();
-    const wallTints = [0xf4efe6, 0xe9dcc8, 0xd9e4ec, 0xf0d9cf, 0xe3e8d6, 0xcfd6e0];
-    const roofTints = [0xc8553d, 0x8a8f99, 0x5b6b80, 0xa86a4a, 0x6d7a5c];
-    const crownTints = [0x5f9e4f, 0x4f8c45, 0x6dab55, 0x3f7a3f];
+    const models = kit.models;
     const point = newRoadPoint();
     const edge = STREET / 2 + PAVEMENT;
+    /** Instances per model key, built as one instanced mesh per material at the end. */
+    const placed = new Map<string, Batch>();
+    const fields = new Batch();
+    const walls = new Batch();
+    const roofs = new Batch();
 
     /** Claims a round plot if it is clear of the road and of everything placed so far. */
     const claim = (x: number, z: number, radius: number) => {
@@ -183,111 +185,141 @@ export class TownMap {
       taken.push({ x, z, radius });
       return true;
     };
-    // Kenney models when loaded, one instanced mesh per model.
-    const models = kit.models;
-    const placed = new Map<string, Batch>();
-    const footprint = (key: string) => {
-      const shape = models?.geometry(key);
-      if (!shape) return null;
-      shape.geometry.computeBoundingBox();
-      const box = shape.geometry.boundingBox!;
-      return { w: (box.max.x - box.min.x) * MODEL_SCALE, d: (box.max.z - box.min.z) * MODEL_SCALE };
+    /**
+     * How tall something at (x, z) may be: unlimited behind the road, but on
+     * the camera's side (south of the nearest stretch of road, which round a
+     * jog may be another stretch than the one it was placed from) only as
+     * tall as the sight line to the car allows.
+     */
+    const nearest = newRoadPoint();
+    const headroom = (x: number, z: number) => {
+      sampleRoad(path, nearestDistance(path, x, z), nearest);
+      const dx = x - nearest.x;
+      const dz = z - nearest.z;
+      const away = Math.hypot(dx, dz);
+      return dz > -0.3 * away ? Math.max(0, (away - edge) * 0.38) : Infinity;
     };
-    const houses = models?.keys("house-").filter((key) => footprint(key)) ?? [];
-    // The school's and the office's buildings stay unique to them.
-    const shops = models?.keys("shop-").filter((key) => key !== "shop-n" && key !== "shop-j" && footprint(key)) ?? [];
-    const placeModel = (key: string, x: number, z: number, turn: number, scale = MODEL_SCALE) => {
+    const has = (key: string) => Boolean(models?.parts(key).length);
+    const size = (key: string, scale: number) => {
+      const s = models!.size(key);
+      return { w: s.w * scale, h: s.h * scale, d: s.d * scale };
+    };
+    const placeModel = (key: string, x: number, z: number, turn: number, scale: number) => {
       let batch = placed.get(key);
       if (!batch) placed.set(key, (batch = new Batch()));
       batch.add(x, 0, z, scale, scale, scale, 0xffffff, turn, false);
     };
-    const trees = ["tree-large", "tree-small"].filter((key) => footprint(key));
 
-    const tree = (x: number, z: number) => {
-      const size = 0.8 + random() * 0.6;
-      if (!claim(x, z, 1.2 * size)) return;
-      if (trees.length) {
-        placeModel(kit.pick(trees), x, z, random() * 6, MODEL_SCALE * size);
-        return;
-      }
-      trunks.add(x, 0, z, 0.35 * size, 1.4 * size, 0.35 * size, 0x6b4a33);
-      crowns.add(x, 1.1 * size, z, 2.4 * size, 2.2 * size, 2.4 * size, kit.pick(crownTints), random() * 3);
-    };
+    const buildings = models?.keys("kk-building-").filter(has) ?? [];
+    const lowBuildings = buildings.filter((key) => size(key, KAYKIT_SCALE).h < 7.5);
+    const cars = models?.keys("kk-car-").filter(has) ?? [];
+    const trees = ["tree-large", "tree-small"].filter(has);
+    const palms = ["palm-tall", "palm", "palm-bend"].filter(has);
 
-    /** A Kenney house (or, on the far side, sometimes a taller shop) facing the road. */
-    const building = (near: boolean, px: number, pz: number, rx: number, rz: number, turn: number) => {
-      const key = !near && shops.length && random() < 0.3 ? kit.pick(shops) : kit.pick(houses);
-      const size = footprint(key)!;
-      const out = edge + (near ? 4 : 1.5) + size.d / 2;
+    /** A building facing the road, `back` behind the pavement, if it fits under the sight line. */
+    const building = (keys: string[], px: number, pz: number, rx: number, rz: number, back: number) => {
+      if (!keys.length) return;
+      const key = kit.pick(keys);
+      const s = size(key, KAYKIT_SCALE);
+      const out = edge + back + s.d / 2;
       const x = px + rx * out;
       const z = pz + rz * out;
-      if (claim(x, z, Math.hypot(size.w, size.d) / 2)) placeModel(key, x, z, turn);
+      if (s.h > headroom(px + rx * (out - s.d / 2), pz + rz * (out - s.d / 2))) return;
+      if (claim(x, z, Math.max(s.w, s.d) / 2)) placeModel(key, x, z, Math.atan2(-rx, -rz), KAYKIT_SCALE);
+    };
+    /** A small house with a hipped roof, from plain shapes (the country's farmhouses). */
+    const farmhouse = (px: number, pz: number, rx: number, rz: number, back: number) => {
+      const w = 5 + random() * 2.5;
+      const d = 4.5 + random() * 2;
+      const h = 2.4 + random() * 0.8;
+      const out = edge + back + d / 2;
+      const x = px + rx * out;
+      const z = pz + rz * out;
+      if (h + 2 > headroom(px + rx * (out - d / 2), pz + rz * (out - d / 2))) return;
+      if (!claim(x, z, Math.hypot(w, d) / 2)) return;
+      const turn = Math.atan2(-rx, -rz);
+      walls.add(x, 0, z, w, h, d, kit.pick([0xb07a4e, 0x9b6a43, 0xe9dcc8, 0xc9b79a]), turn);
+      roofs.add(x, h, z, w + 0.8, 1.8 + random() * 0.6, d + 0.8, kit.pick([0xa8452f, 0x8a8f99, 0xb5603f]), turn, false);
+    };
+    /** A tree or palm somewhere behind the road, if it fits. */
+    const plant = (kinds: string[], px: number, pz: number, rx: number, rz: number, back: number, along: number) => {
+      const out = edge + back;
+      const scale = MODEL_SCALE * (0.8 + random() * 0.5);
+      const key = kinds.length ? kit.pick(kinds) : "";
+      const h = key ? size(key, scale).h : 4;
+      const x = px + rx * out + Math.sin(point.heading) * along;
+      const z = pz + rz * out - Math.cos(point.heading) * along;
+      if (h > headroom(x, z)) return;
+      if (!claim(x, z, 1.4)) return;
+      if (key) placeModel(key, x, z, random() * 6, scale);
+      else walls.add(x, 0, z, 1.6, 4, 1.6, 0x4f8c45);
+    };
+    /** A rice field: a flat green plot with its earth bank round it. */
+    const field = (px: number, pz: number, rx: number, rz: number, back: number, along: number) => {
+      const w = 14 + random() * 8;
+      const d = 10 + random() * 8;
+      const out = edge + back + d / 2;
+      const x = px + rx * out + Math.sin(point.heading) * along;
+      const z = pz + rz * out - Math.cos(point.heading) * along;
+      const turn = Math.atan2(-rx, -rz);
+      fields.add(x, -0.01, z, w, 0.05, d, 0xa88f62, turn);
+      fields.add(x, 0, z, w - 1, 0.06, d - 1, kit.pick([0x7fb84e, 0x8cc25a, 0x9cc95e, 0xc2c46a]), turn);
     };
 
     const end = pathEnd(path);
+    let lastCar = -Infinity;
     for (let s = path.start; s < end; s += 9) {
       sampleRoad(path, s, point);
+      const zone = zoneAt(point.x);
       for (const side of [-1, 1]) {
         const rx = Math.cos(point.heading) * side;
         const rz = Math.sin(point.heading) * side;
-        // The camera looks from the south: keep that side low.
+        // The camera looks from the south.
         const near = rz > 0.5;
-        const turn = Math.atan2(-rx, -rz);
-        if (houses.length) {
-          if (random() < (near ? 0.35 : 0.75)) building(near, point.x, point.z, rx, rz, turn);
+        const { x: px, z: pz } = point;
+        if (zone === "country") {
+          if (random() < 0.5) field(px, pz, rx, rz, 1 + random() * 3, (random() - 0.5) * 4);
+          if (random() < (near ? 0.15 : 0.3)) farmhouse(px, pz, rx, rz, 24 + random() * 10);
+          for (let k = 0; k < 2; k++) plant(palms, px, pz, rx, rz, 3 + random() * 50, (random() - 0.5) * 9);
+        } else if (zone === "city") {
+          // A closed row on the far side, a second taller row behind; low ones set back on the near side.
+          building(near ? lowBuildings : buildings, px, pz, rx, rz, near ? 14 : 0.6);
+          if (!near) building(buildings, px, pz, rx, rz, 11);
+          if (random() < 0.5) plant(trees, px, pz, rx, rz, near ? 3 : 25, (random() - 0.5) * 6);
         } else {
-          plainBuilding(near, rx, rz, turn);
+          const town = zone === "town";
+          if (random() < (town ? 0.55 : 0.2)) building(near ? lowBuildings : buildings, px, pz, rx, rz, near ? 14 : 1);
+          for (let k = 0; k < (town ? 2 : 3); k++)
+            plant(random() < 0.3 ? palms : trees, px, pz, rx, rz, 3 + random() * 45, (random() - 0.5) * 9);
         }
-        // Gardens and woods behind, thinning out with distance.
-        for (let k = 0; k < 3; k++) {
-          const back = edge + 10 + random() * (near ? 25 : 60);
-          const along = (random() - 0.5) * 9;
-          tree(
-            point.x + rx * back + Math.sin(point.heading) * along,
-            point.z + rz * back - Math.cos(point.heading) * along,
-          );
+        // Parked cars along the far kerb, in the city and the town.
+        if (!near && cars.length && (zone === "city" || zone === "town") && s - lastCar > 14 && random() < 0.35) {
+          const ahead = newRoadPoint();
+          sampleRoad(path, s + 6, ahead);
+          if (Math.abs(ahead.heading - point.heading) < 0.01) {
+            lastCar = s;
+            const out = STREET / 2 - 1.1;
+            placeModel(kit.pick(cars), px + rx * out, pz + rz * out, -point.heading, KAYKIT_SCALE);
+          }
         }
       }
     }
 
-    /** A box house with a flat or hipped roof, without the models. */
-    function plainBuilding(near: boolean, rx: number, rz: number, turn: number) {
-      const w = 5 + random() * 3.5;
-      const d = 5 + random() * 3.5;
-      const out = edge + (near ? 4 : 1.5) + d / 2;
-      const x = point.x + rx * out;
-      const z = point.z + rz * out;
-      if (random() < (near ? 0.35 : 0.7) && claim(x, z, Math.hypot(w, d) / 2)) {
-        const tall = !near && random() < 0.25;
-        const h = tall ? 7 + random() * 8 : 2.6 + random() * (near ? 1 : 2.4);
-        walls.add(x, 0, z, w, h, d, kit.pick(wallTints), turn);
-        if (tall || random() < 0.35) {
-          flatRoofs.add(x, h, z, w + 0.3, 0.3, d + 0.3, kit.pick([0x8a8f99, 0x6c7380, 0x9aa0a6]), turn);
-        } else {
-          hipRoofs.add(x, h, z, w + 0.8, 1.4 + random(), d + 0.8, kit.pick(roofTints), turn, false);
-        }
-      }
-    }
+    // The city's name where it begins, on the far pavement.
+    sampleRoad(path, nearestDistance(path, CITY_START, 0), point);
+    const sx = Math.cos(point.heading);
+    const sz = Math.sin(point.heading);
+    placeSign(kit, this.group, "Phnom Penh", monoFont, point.x - sx * (edge - 0.6), point.z - sz * (edge - 0.6), Math.atan2(sx, sz));
 
     for (const [key, batch] of placed) {
-      const shape = models!.geometry(key)!;
-      this.group.add(batch.build(shape.geometry, kit.convert(shape.material)));
+      for (const part of models!.parts(key)) this.group.add(batch.build(part.geometry, kit.convert(part.material)));
     }
-    if (!houses.length) {
-      this.group.add(
-        walls.build(SHAPES.BOX, kit.facade("#ffffff", 4, 3, 0.4)),
-        flatRoofs.build(SHAPES.BOX, kit.track(new MeshLambertMaterial())),
-        hipRoofs.build(SHAPES.PYRAMID, kit.track(new MeshLambertMaterial())),
-      );
-    }
-    if (!trees.length) {
-      this.group.add(
-        trunks.build(SHAPES.POST, kit.track(new MeshLambertMaterial())),
-        crowns.build(SHAPES.CROWN, kit.track(new MeshLambertMaterial({ flatShading: true }))),
-      );
-    }
+    this.group.add(
+      fields.build(SHAPES.BOX, kit.track(new MeshLambertMaterial())),
+      walls.build(SHAPES.BOX, kit.track(new MeshLambertMaterial())),
+      roofs.build(SHAPES.PYRAMID, kit.track(new MeshLambertMaterial())),
+    );
   }
-
   /** Street lamps on the far pavement, left of the car, glowing at night. */
   private buildLamps(path: RoadPath) {
     const kit = this.kit;
@@ -364,6 +396,12 @@ export class TownMap {
   signAnchor(index: number, out: Vector3) {
     const landmark = this.landmarks[index + 1];
     return landmark ? landmark.anchor.getWorldPosition(out) : out.set(0, -1e4, 0);
+  }
+
+  /** World position of the kerb in front of experience stop `index`'s landmark (the far pavement's back edge). */
+  signBase(index: number, out: Vector3) {
+    const landmark = this.landmarks[index + 1];
+    return landmark ? landmark.group.getWorldPosition(out) : out.set(0, -1e4, 0);
   }
 
   dispose() {
