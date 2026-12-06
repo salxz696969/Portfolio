@@ -52,6 +52,21 @@ const HAIR = [0x1f1a17, 0x3a2a20, 0x2b2b33];
 const SHIRTS = [0x4f8fe0, 0xe0644f, 0x5cb87a, 0xf2c14e, 0x9b6fd6, 0xf08fb3, 0x3fb6b2, 0xf4f4f4];
 
 /**
+ * Fades the map out with distance before the camera's far plane (220) cuts
+ * it off, so its far edge never shows as a line, even while the map itself
+ * is half faded in. Uses the fog's depth, so it needs the scene's fog.
+ */
+function fadeWithDistance(shader: { fragmentShader: string }) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <fog_fragment>",
+    `#include <fog_fragment>
+    #ifdef USE_FOG
+      gl_FragColor.a *= 1.0 - smoothstep(140.0, 205.0, vFogDepth);
+    #endif`,
+  );
+}
+
+/**
  * Materials of the map, so they can all fade in and out, and the ones that
  * light up at night (windows, lamps, string lights).
  */
@@ -103,6 +118,7 @@ export class Kit {
   track<T extends Material>(material: T): T {
     material.transparent = true;
     material.userData.baseOpacity = material.opacity;
+    material.onBeforeCompile = fadeWithDistance;
     this.materials.push(material);
     return material;
   }

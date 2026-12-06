@@ -1121,6 +1121,7 @@ export class Tour {
     this.carSpeed = this.carRoad.v;
 
     this.map.setPresence(presence);
+    this.map.update(time);
 
     // At speed the car pulls a little ahead of the camera, then it catches up.
     this.carLead = damp(this.carLead, clamp(this.eyeRoad.v * 0.12, 0, 3), 3, dt);

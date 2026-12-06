@@ -4,7 +4,8 @@
 //   kk-*       KayKit City Builder Bits (CC0, kaylousberg.itch.io): the city's
 //              buildings, props and parked cars, all on one texture atlas.
 //   stand-*,   Quaternius Background Posed Humans (CC0, via Eclair Assets'
-//   sit-*      GLB copy): static posed people, with a hairstyle set on the
+//   sit-*,     GLB copy): static posed people, with a hairstyle set on the
+//   walk-*
 //              head and their clothes recoloured, so a few poses make a crowd.
 //   the rest   Kenney (CC0): trees, sugar palms, furniture, pizza.
 //
@@ -74,6 +75,8 @@ const people = [
   ["sit", `${F}Sitting_Cheering`, `${FH}4`, [[0xf2c14e, 0x2f5fb3, 0x1f1a17]]],
   ["sit", `${M}Sitting`, `${MH}3`, [[0xffffff, 0x1f2a44, 0x1f1a17], [0xe0644f, 0x2c3445, 0x1f1a17]]],
   ["sit", `${M}Sitting_Cheering`, `${MH}1`, [[0x5cb87a, 0x3b4a66, 0x2b2118]]],
+  ["walk", `${M}Walking`, `${MH}2`, [[0xe0644f, 0x2c3445, 0x1f1a17], [0x4f8fe0, 0x3f3a36, 0x1f1a17]]],
+  ["walk", `${F}Walking`, `${FH}3`, [[0xf2c14e, 0x2c3445, 0x1f1a17], [0x5cb87a, 0x2f5fb3, 0x2b2118]]],
 ];
 
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
@@ -149,7 +152,7 @@ function headCentre(parts) {
 const rgb = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255, 1];
 // glTF colours are linear; these are picked in sRGB.
 const linear = (hex) => rgb(hex).map((c, i) => (i === 3 ? c : c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-const counts = { stand: 0, sit: 0 };
+const counts = { stand: 0, sit: 0, walk: 0 };
 for (const [pose, body, hair, looks] of people) {
   const bodyScene = await merge(human(body));
   const hairScene = await merge(human(hair));
@@ -157,7 +160,7 @@ for (const [pose, body, hair, looks] of people) {
   const hairNode = [...meshes(hairScene).values()][0];
   const head = headCentre(parts);
   for (const [shirt, trousers, hairColour] of looks) {
-    const skinColour = SKIN[(counts.stand + counts.sit) % SKIN.length];
+    const skinColour = SKIN[(counts.stand + counts.sit + counts.walk) % SKIN.length];
     const colours = { Shirt: shirt, Pants: trousers, Skin: skinColour, Shoes: 0x2a2522 };
     const holder = target.createNode(`${pose}-${++counts[pose]}`);
     for (const [name, node] of parts) {
@@ -192,6 +195,6 @@ for (const extension of root.listExtensionsUsed()) {
 await target.transform(dedup(), prune(), unpartition(), meshopt({ encoder: MeshoptEncoder, level: "high" }));
 await io.write(output, target);
 console.log(
-  `${holders.length} models (${counts.stand} standing, ${counts.sit} seated people), ` +
+  `${holders.length} models (${counts.stand} standing, ${counts.sit} seated, ${counts.walk} walking people), ` +
     `${(statSync(output).size / 1024).toFixed(0)} KB → ${output}`,
 );

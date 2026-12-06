@@ -2,6 +2,7 @@ import {
   AdditiveBlending,
   BufferGeometry,
   Color,
+  DynamicDrawUsage,
   Float32BufferAttribute,
   Group,
   InstancedMesh,
@@ -16,7 +17,7 @@ import {
 import { disposeTree } from "./dispose";
 import { KAYKIT_SCALE, Kit, MODEL_SCALE, PERSON_SCALE, SHAPES, buildLandmark, placeSign, type Landmark } from "./landmarks";
 import type { TownModels } from "./townModels";
-import { CITY_START, MAP_STOPS, PAVEMENT, STREET, zoneAt } from "./townLayout";
+import { CITY_START, MAP_STOPS, PAVEMENT, STREET, seeded, zoneAt } from "./townLayout";
 import { distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad, type RoadPath } from "./roadPath";
 import { radialGlow, routeTexture } from "./textures";
 
@@ -25,6 +26,15 @@ const LINE_WIDTH = 0.32;
 /** One dash of the centre line covers this much road. */
 const DASH_LENGTH = 4;
 const LAMP_SPACING = 16;
+/** Oncoming traffic keeps this far left of the centre line; parked cars sit further out, by the kerb. */
+const ONCOMING_LANE = 1.7;
+const PARKED = STREET / 2 - 0.85;
+
+/** Things that move: a model's instanced meshes, and where each copy is at a time. */
+interface Movers {
+  meshes: InstancedMesh[];
+  place: ((time: number, out: Matrix4) => void)[];
+}
 
 /** A flat strip `width` wide along the path at height `y`, textured lengthwise by road distance. */
 function ribbon(path: RoadPath, width: number, y: number, tile: number): BufferGeometry {
@@ -110,6 +120,9 @@ export class TownMap {
   private readonly distances: number[] = [];
   private presence = 1;
   private night = 0;
+  /** Oncoming cars and people walking the pavements, moved by `update`. */
+  private readonly movers: Movers[] = [];
+  private readonly scratch = new Matrix4();
 
   /** Without `models` the town is built from plain shapes. */
   constructor(path: RoadPath, monoFont: string, models?: TownModels) {
@@ -142,6 +155,7 @@ export class TownMap {
 
     this.buildTown(path, taken, monoFont);
     this.buildLamps(path);
+    this.buildMovers(path);
   }
 
   /** Grass all round, the road with its pavements, and its dashed centre line. */
@@ -316,13 +330,16 @@ export class TownMap {
           for (let k = 0; k < (town ? 2 : 3); k++)
             plant(random() < 0.3 ? palms : trees, px, pz, rx, rz, 3 + random() * 45, (random() - 0.5) * 9);
         }
-        // Parked cars along the far kerb, in the city and the town.
-        if (!near && cars.length && (zone === "city" || zone === "town") && s - lastCar > 14 && random() < 0.35) {
+        // Parked cars by the left kerb (the oncoming side, never the robot's
+        // lane), in the city and the town, and only on a straight.
+        if (side === -1 && cars.length && (zone === "city" || zone === "town") && s - lastCar > 14 && random() < 0.35) {
           const ahead = newRoadPoint();
-          sampleRoad(path, s + 6, ahead);
-          if (Math.abs(ahead.heading - point.heading) < 0.01) {
+          const behind = newRoadPoint();
+          sampleRoad(path, s + 14, ahead);
+          sampleRoad(path, s - 14, behind);
+          if (Math.abs(ahead.heading - point.heading) < 0.01 && Math.abs(behind.heading - point.heading) < 0.01) {
             lastCar = s;
-            const out = STREET / 2 - 1.1;
+            const out = PARKED;
             placeModel(kit.pick(cars), px + rx * out, pz + rz * out, -point.heading, KAYKIT_SCALE);
           }
         }
@@ -343,6 +360,97 @@ export class TownMap {
       walls.build(SHAPES.BOX, kit.track(new MeshLambertMaterial())),
       roofs.build(SHAPES.PYRAMID, kit.track(new MeshLambertMaterial())),
     );
+  }
+  /**
+   * The city's life: cars driving the oncoming lane the whole length of the
+   * road, and people walking up and down the pavements in the city and town.
+   * Each model is one instanced mesh per material whose matrices `update`
+   * rewrites every frame, so a few dozen of them cost a few draw calls.
+   */
+  private buildMovers(path: RoadPath) {
+    const models = this.kit.models;
+    if (!models) return;
+    const kit = this.kit;
+    const random = seeded(7);
+    const end = pathEnd(path);
+    const length = end - path.start;
+    const point = newRoadPoint();
+    const up = new Vector3(0, 1, 0);
+    const position = new Vector3();
+    const rotation = new Quaternion();
+    const scale = new Vector3();
+    const wrap = (s: number) => path.start + (((s - path.start) % length) + length) % length;
+    /** A matrix at road distance `s`, `offset` right of the middle, facing along the road (or back). */
+    const pose = (out: Matrix4, s: number, offset: number, backwards: boolean, size: number, lift = 0) => {
+      sampleRoad(path, s, point);
+      position.set(point.x + Math.cos(point.heading) * offset, lift, point.z + Math.sin(point.heading) * offset);
+      // Unturned, a model faces +z; facing along the road is a turn of pi - heading.
+      rotation.setFromAxisAngle(up, backwards ? -point.heading : Math.PI - point.heading);
+      return out.compose(position, rotation, scale.setScalar(size));
+    };
+
+    const groups = new Map<string, ((time: number, out: Matrix4) => void)[]>();
+    const add = (key: string, place: (time: number, out: Matrix4) => void) => {
+      const list = groups.get(key) ?? [];
+      list.push(place);
+      groups.set(key, list);
+    };
+
+    // Oncoming cars, spread along the whole road, each at its own pace.
+    const cars = models.keys("kk-car-").filter((key) => models.parts(key).length);
+    const traffic = Math.round(length / 35);
+    for (let i = 0; cars.length && i < traffic; i++) {
+      const start = path.start + (length * (i + random() * 0.6)) / traffic;
+      const speed = 7 + random() * 4;
+      add(kit.pick(cars), (time, out) => pose(out, wrap(start - speed * time), -ONCOMING_LANE, true, KAYKIT_SCALE));
+    }
+
+    // People walking a stretch of pavement in the city and town, turning round at its ends.
+    const walkers = models.keys("walk-").filter((key) => models.parts(key).length);
+    for (let s = path.start; walkers.length && s < end; s += 7) {
+      sampleRoad(path, s, point);
+      const zone = zoneAt(point.x);
+      if ((zone !== "city" && zone !== "town") || random() > (zone === "city" ? 0.5 : 0.25)) continue;
+      const side = random() < 0.5 ? -1 : 1;
+      const offset = side * (STREET / 2 + PAVEMENT * (0.3 + random() * 0.4));
+      const stretch = 10 + random() * 14;
+      const speed = 1.1 + random() * 0.5;
+      const phase = random() * 2 * stretch;
+      add(kit.pick(walkers), (time, out) => {
+        const walked = (time * speed + phase) % (2 * stretch);
+        const back = walked > stretch;
+        const along = back ? 2 * stretch - walked : walked;
+        // A small bounce in the step.
+        const bob = Math.abs(Math.sin(time * speed * 3.2 + phase)) * 0.05;
+        return pose(out, s + along, offset, back, PERSON_SCALE, bob);
+      });
+    }
+
+    for (const [key, place] of groups) {
+      const meshes = models.parts(key).map((part) => {
+        const mesh = new InstancedMesh(part.geometry, kit.convert(part.material), place.length);
+        mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+        // They move: their bounds are never up to date.
+        mesh.frustumCulled = false;
+        this.group.add(mesh);
+        return mesh;
+      });
+      this.movers.push({ meshes, place });
+    }
+    this.update(0);
+  }
+
+  /** Moves the traffic and the walkers to where they are at `time` (seconds). */
+  update(time: number) {
+    if (!this.group.visible && time > 0) return;
+    const scratch = this.scratch;
+    for (const { meshes, place } of this.movers) {
+      place.forEach((at, i) => {
+        at(time, scratch);
+        for (const mesh of meshes) mesh.setMatrixAt(i, scratch);
+      });
+      for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
+    }
   }
   /** Street lamps on the far pavement, left of the car, glowing at night. */
   private buildLamps(path: RoadPath) {
