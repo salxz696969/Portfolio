@@ -109,6 +109,10 @@
   min-width: 0;
 }
 
+.tuiLabel {
+  font-family: var(--font-sans), sans-serif;
+}
+
 /* Narrow tablets: the icon alone, named by its tooltip (phones hide it). */
 @media (max-width: 640px) {
   .start {

@@ -1,7 +1,20 @@
 import { customAccentVars, HEX_COLOR } from "@/lib/accent";
-import { ACCENTS, ACCENT_STORAGE_KEY, CUSTOM_ACCENT_STORAGE_KEY, THEME_STORAGE_KEY } from "@/lib/theme";
+import {
+  ACCENTS,
+  ACCENT_STORAGE_KEY,
+  CUSTOM_ACCENT_STORAGE_KEY,
+  DEV_LIGHT_GRAY_PATTERN,
+  DEV_LIGHT_GRAY_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+} from "@/lib/theme";
 
 const customVars = Object.keys(customAccentVars("#000000"));
+const devGrayBoot = process.env.NODE_ENV === "development" ? `
+  try {
+    var gray = localStorage.getItem(${JSON.stringify(DEV_LIGHT_GRAY_STORAGE_KEY)});
+    if (${DEV_LIGHT_GRAY_PATTERN}.test(gray)) d.style.setProperty("--dev-light-gray", gray);
+  } catch (e) {}
+` : "";
 
 /** Restore appearance synchronously before either React or the 3D scene runs. */
 export const appearanceBoot = `
@@ -29,4 +42,5 @@ export const appearanceBoot = `
       if (accent === "custom") d.dataset.accent = accent;
     }
   } catch (e) {}
+  ${devGrayBoot}
 `;

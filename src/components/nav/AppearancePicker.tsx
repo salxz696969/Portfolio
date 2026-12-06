@@ -7,10 +7,12 @@ import {
   ACCENTS,
   currentAccent,
   currentCustomAccent,
+  currentDevLightGray,
   currentTheme,
   DEFAULT_ACCENT,
   setAccent,
   setCustomAccent,
+  setDevLightGray,
   setTheme,
   subscribeTheme,
 } from "@/lib/theme";
@@ -28,6 +30,31 @@ const ACCENT_SWATCH: Record<(typeof ACCENTS)[number], string> = {
   tangerine: "#ea580c",
   gold: "#ca8a04",
 };
+
+function DevLightGraySlider() {
+  const id = useId();
+  const gray = useSyncExternalStore(subscribeTheme, currentDevLightGray, () => undefined);
+  const label = gray?.toUpperCase() ?? "Default";
+
+  return (
+    <div className={styles.grayPreview}>
+      <label htmlFor={id}>Light background</label>
+      <code aria-hidden="true">{label}</code>
+      <input
+        id={id}
+        type="range"
+        min={192}
+        max={255}
+        value={gray ? Number.parseInt(gray.slice(1, 3), 16) : 248}
+        aria-valuetext={label}
+        onChange={(event) => setDevLightGray(`#${event.currentTarget.valueAsNumber.toString(16).repeat(3)}`)}
+      />
+      <button type="button" className="btn btn-small btn-ghost" disabled={!gray} onClick={() => setDevLightGray()}>
+        Reset
+      </button>
+    </div>
+  );
+}
 
 /**
  * The colours button in the top bar: a small pop-up with the site's two
@@ -91,6 +118,7 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
               </button>
             ))}
           </div>
+          {process.env.NODE_ENV === "development" && theme === "light" && <DevLightGraySlider />}
           <p className={styles.heading}>{copy.accent}</p>
           <div className={`${styles.grid} ${styles.accents}`}>
             {ACCENTS.map((id) => (

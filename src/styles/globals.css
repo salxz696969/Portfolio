@@ -96,7 +96,7 @@
 html[data-theme="light"] {
   color-scheme: light;
   --mail-blend: lighten;
-  --bg: color-mix(in srgb, var(--robot-accent) 4%, #f8fafb);
+  --bg: var(--dev-light-gray, color-mix(in srgb, var(--robot-accent) 4%, #f8fafb));
   --bg-deep: color-mix(in srgb, var(--robot-accent) 7%, #eef1f3);
   --bg-raise: #ffffff;
   --panel: rgb(255 255 255 / 0.85);
