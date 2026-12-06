@@ -70,6 +70,8 @@ Edit text in `src/i18n/dictionaries/{en,km}.ts`; add a stack item in `src/conten
 
 ## Deployment
 
+In this repository, a request to push without a branch name means push the requested changes to `main`.
+
 The site runs on the VPS (`camcyber-ai-vps`, `/opt/saovisal-portfolio`); Vercel is no longer used. GitHub Actions (`.github/workflows/ci-cd.yml`): every push runs typecheck, lint, tests and `next build`; pushes to `main` then SSH to the VPS with a key that is locked to `deploy.sh --github`. `deploy.sh` fetches the commit from GitHub, builds the Docker image (static export served by unprivileged nginx), smoke-tests it on loopback and rolls back on failure. To deploy by hand: `ssh camcyber-ai-vps /opt/saovisal-portfolio/deploy.sh <full sha>`.
 
 `deploy.sh`, `ingress-sync.sh` and `compose.yml` run from `/opt/saovisal-portfolio`, not from the release, so after changing anything in `deploy/vps/`, copy it to the server by hand.
