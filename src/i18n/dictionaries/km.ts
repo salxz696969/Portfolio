@@ -225,7 +225,6 @@ export const km: Dictionary = {
         period: "សីហា – កញ្ញា ២០២៥",
         summary:
           "បង្រៀនប្អូនៗនិស្សិតនៅ CADT អំពីក្បួនដោះស្រាយ JavaScript ការរចនាវេប និងមូលដ្ឋានទិន្នន័យ ហើយបានបង្កើតគម្រោង KOMPLEX ជាមួយក្រុម និងទទួលបានចំណាត់ថ្នាក់លេខ ២។",
-        linkLabel: "KOMPLEX",
       },
       nextmake: {
         org: "NEXT MAKE inc.co",

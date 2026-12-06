@@ -233,7 +233,6 @@ export const en: Dictionary = {
         period: "Aug – Sep 2025",
         summary:
           "Tutored CADT juniors on algorithms, JavaScript, web design and databases, then won 2nd place building KOMPLEX with my team.",
-        linkLabel: "KOMPLEX",
       },
       nextmake: {
         org: "NEXT MAKE inc.co",

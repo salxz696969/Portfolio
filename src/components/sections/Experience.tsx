@@ -1,6 +1,5 @@
 import { experience } from "@/content/experience";
 import type { Dictionary } from "@/i18n";
-import { Icon } from "@/components/ui/Icon";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { ExperiencePhotos } from "./ExperiencePhotos";
 import styles from "./Experience.module.css";
@@ -45,17 +44,6 @@ export function Experience({ dict }: { dict: Dictionary }) {
                         <li key={role}>{role}</li>
                       ))}
                     </ul>
-                    {stop.link && copy.linkLabel && (
-                      <a
-                        className={`btn btn-small btn-ghost ${styles.link}`}
-                        href={stop.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <Icon name="github" inline />
-                        {copy.linkLabel}
-                      </a>
-                    )}
                   </div>
                 </article>
               </li>
