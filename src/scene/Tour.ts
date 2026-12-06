@@ -165,6 +165,7 @@ const RAIL_ROBOT_HEIGHT = 1.6;
 const RAIL_SIDE = 0.72;
 /** Where on the screen the robot waits while the projects scroll past (fraction of its height). */
 const RAIL_SCREEN_Y = 0.5;
+const RAIL_TAIL = 0.68;
 /**
  * On wide screens the robot stands on the text's side of the line instead,
  * in the middle of the gap between the line and the text.
@@ -978,7 +979,8 @@ export class Tour {
     const railElement = this.dom.anchors.rail;
     const rail = railElement.getBoundingClientRect();
     const lastTick = this.dom.ticks.at(-1)?.getBoundingClientRect();
-    const endY = lastTick ? Math.min(lastTick.top + lastTick.height / 2 + 36, rail.bottom) : rail.bottom;
+    const tail = this.stage.height * RAIL_TAIL;
+    const endY = lastTick ? Math.min(lastTick.top + lastTick.height / 2 + tail, rail.bottom) : rail.bottom;
     const litY = Math.min(robotY, endY);
     this.dom.ticks.forEach((tick) => {
       const rect = tick.getBoundingClientRect();

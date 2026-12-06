@@ -215,7 +215,7 @@
   );
 }
 
-/* The line lights up down to the robot and ends just past the last station. */
+/* The line lights up down to the robot, then ends partway into the transition. */
 .fill {
   height: var(--rail-lit, 0px);
   background: linear-gradient(transparent, rgb(var(--line)) 80px);
