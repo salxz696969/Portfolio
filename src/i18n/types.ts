@@ -78,8 +78,6 @@ export interface Dictionary {
       ok: string;
       /** Under the first screen while scrolling is locked. */
       hint: string;
-      /** Shown after a while: lets the visitor scroll without waiting. */
-      skip: string;
     };
   };
   /** Shared labels of the pop-up panels (CV, quick message). */

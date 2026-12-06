@@ -45,7 +45,6 @@ export const en: Dictionary = {
       landing: "landing",
       ok: "ok",
       hint: "the robot is on its way",
-      skip: "Skip the wait",
     },
   },
   overlay: {

@@ -49,6 +49,11 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
       return;
     }
 
+    // The lock is ours now: the boot script's safety timeout leaves it alone.
+    if ("tourLoading" in document.documentElement.dataset) {
+      document.documentElement.dataset.tourLoading = "app";
+    }
+
     // While the page is locked at the first screen, in-page links wait too.
     const holdLinks = (event: MouseEvent) => {
       if (!("tourLoading" in document.documentElement.dataset)) return;

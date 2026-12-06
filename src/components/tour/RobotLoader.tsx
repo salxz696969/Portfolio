@@ -1,14 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Bot from "lucide-react/icons/bot";
 import LoaderCircle from "lucide-react/icons/loader-circle";
 import type { Dictionary } from "@/i18n";
-import { loadingProgress, unlockScroll, useTourLoading } from "./loading";
+import { loadingProgress, useTourLoading } from "./loading";
 import styles from "./RobotLoader.module.css";
-
-/** After this long, the visitor may scroll on without the robot. */
-const SKIP_AFTER_MS = 8000;
 
 /**
  * The robot's boot log, standing where the robot will land while the tour
@@ -54,26 +50,12 @@ function Step({ label, done, status }: { label: string; done: boolean; status: s
   );
 }
 
-/** Stands in for the scroll hint while the page is locked; offers a way on after a while. */
+/** Stands in for the scroll hint while the page is locked. */
 export function LoadingHint({ dict }: { dict: Dictionary }) {
-  const [canSkip, setCanSkip] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setCanSkip(true), SKIP_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
     <div className={styles.hint}>
-      <span className={styles.hintText}>
-        <LoaderCircle className={styles.spinner} aria-hidden="true" />
-        {dict.hero.loading.hint}
-      </span>
-      {canSkip && (
-        <button type="button" className={`btn btn-ghost btn-small ${styles.skip}`} onClick={unlockScroll}>
-          {dict.hero.loading.skip}
-        </button>
-      )}
+      <LoaderCircle className={styles.spinner} aria-hidden="true" />
+      {dict.hero.loading.hint}
     </div>
   );
 }

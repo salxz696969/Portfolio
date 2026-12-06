@@ -45,7 +45,6 @@ export const km: Dictionary = {
       landing: "កំពុងចុះចត",
       ok: "រួចរាល់",
       hint: "មនុស្សយន្តកំពុងមក",
-      skip: "មិនរង់ចាំ",
     },
   },
   overlay: {
