@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { overlapsCityStreet } from "./cityBlocks";
+import { cityBlocks, overlapsCityStreet } from "./cityBlocks";
 import { CITY_END, CITY_START, CORNER_RADIUS, MAP_STOPS, ROUTE, ROUTE_START, STREET, zoneAt } from "./townLayout";
 import { cornerRoad, distanceToRoad, nearestDistance, newRoadPoint, sampleRoad } from "./roadPath";
 
@@ -66,6 +66,19 @@ describe("zones", () => {
 });
 
 describe("city street clearance", () => {
+  it("covers each side-street intersection with one asphalt surface", () => {
+    const asphalt: { x: number; z: number; width: number; depth: number }[] = [];
+    cityBlocks((x, _y, z, width, _height, depth, color) => {
+      if (color === 0x50555e) asphalt.push({ x, z, width, depth });
+    });
+    for (const fraction of [0.25, 0.5, 0.75]) {
+      const x = CITY_START + (CITY_END - CITY_START) * fraction;
+      for (const z of [-23, -44]) {
+        expect(asphalt.filter((road) => Math.abs(road.x - x) < road.width / 2 && Math.abs(road.z - z) < road.depth / 2)).toHaveLength(1);
+      }
+    }
+  });
+
   it("keeps objects placed from the main route out of side streets and crossings", () => {
     const sideStreet = CITY_START + (CITY_END - CITY_START) * 0.75;
     const radius = 1.4;

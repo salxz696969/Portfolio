@@ -14,9 +14,17 @@ const NORTH_EDGE = -64;
 const CITY_WIDTH = CITY_END - CITY_START;
 const CITY_CENTER = CITY_START + CITY_WIDTH / 2;
 const CROSS_STREETS = [0.25, 0.5, 0.75].map((fraction) => CITY_START + CITY_WIDTH * fraction);
+const HALF_SIDE_STREET = SIDE_STREET / 2;
+const STREET_BLOCKS = [CITY_START - HALF_SIDE_STREET, ...CROSS_STREETS, CITY_END + HALF_SIDE_STREET];
 const CITY_ROADS = [
-  ...[-23, -44].map((z) => ({ x: CITY_CENTER, y: -0.003, z, width: CITY_WIDTH, depth: SIDE_STREET })),
-  ...CROSS_STREETS.map((x) => ({ x, y: -0.002, z: (NORTH_EDGE - CURB) / 2, width: SIDE_STREET, depth: -CURB - NORTH_EDGE })),
+  ...CROSS_STREETS.map((x) => ({ x, z: (NORTH_EDGE - CURB) / 2, width: SIDE_STREET, depth: -CURB - NORTH_EDGE })),
+  // End each east–west segment at the cross street so the asphalt meets at
+  // the intersection without overlapping faces.
+  ...STREET_BLOCKS.slice(1).flatMap((end, i) => {
+    const left = STREET_BLOCKS[i]! + HALF_SIDE_STREET;
+    const right = end - HALF_SIDE_STREET;
+    return [-23, -44].map((z) => ({ x: (left + right) / 2, z, width: right - left, depth: SIDE_STREET }));
+  }),
 ];
 
 export function nearCityJunction(x: number, margin = 0) {
@@ -39,11 +47,11 @@ export function cityBlocks(box: Box) {
   // Build behind the far pavement. The foreground stays low so the car remains visible.
   box(CITY_CENTER, -0.016, -35, CITY_WIDTH, 0.012, 59, PAVING);
   box(CITY_CENTER, -0.016, 10, CITY_WIDTH, 0.012, 11, 0xc3bdb0);
-  for (const road of CITY_ROADS) box(road.x, road.y, road.z, road.width, 0.008, road.depth, ASPHALT);
+  for (const road of CITY_ROADS) box(road.x, -0.002, road.z, road.width, 0.008, road.depth, ASPHALT);
   for (const x of CROSS_STREETS) {
     for (let i = -3; i <= 3; i++) {
-      box(x + i * 0.85, 0.007, -5.3, 0.42, 0.006, 1.55, WHITE);
-      box(x + i * 0.85, 0.007, -19.6, 0.42, 0.006, 1.3, WHITE);
+      box(x + i * 0.85, 0.016, -5.3, 0.42, 0.006, 1.55, WHITE);
+      box(x + i * 0.85, 0.016, -19.6, 0.42, 0.006, 1.3, WHITE);
     }
     // Road markings tie the side street to the route.
     for (const side of [-1, 1]) {
@@ -53,10 +61,9 @@ export function cityBlocks(box: Box) {
     }
   }
 
-  const limits = [CITY_START - SIDE_STREET / 2, ...CROSS_STREETS, CITY_END + SIDE_STREET / 2];
-  for (let i = 1; i < limits.length; i++) {
-    const left = limits[i - 1]! + SIDE_STREET / 2 + PAVEMENT;
-    const right = limits[i]! - SIDE_STREET / 2 - PAVEMENT;
+  for (let i = 1; i < STREET_BLOCKS.length; i++) {
+    const left = STREET_BLOCKS[i - 1]! + HALF_SIDE_STREET + PAVEMENT;
+    const right = STREET_BLOCKS[i]! - HALF_SIDE_STREET - PAVEMENT;
     const width = right - left;
     const center = (right + left) / 2;
     box(center, -0.01, -12.6, width + 2, 0.07, 13.1, 0xd7d0c2);

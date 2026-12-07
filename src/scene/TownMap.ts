@@ -402,8 +402,9 @@ export class TownMap {
       const halfX = (w * cos + d * sin) / 2 + 0.15;
       const halfZ = (w * sin + d * cos) / 2 + 0.15;
       const plot = new Box2(new Vector2(x - halfX, z - halfZ), new Vector2(x + halfX, z + halfZ));
-      // Paddies share a surface height, including the Takeo yard slab.
-      // Reserve the full bank before drawing so their faces cannot overlap.
+      // The paddies, Takeo yard and city sidewalk share a surface height.
+      // Keep the full bank clear of adjacent plots and the city paving.
+      if (plot.max.x > CITY_START) return;
       if (fieldPlots.some((other) => plot.intersectsBox(other))) return;
       if (landmarkPlots.some(({ center, radius }) => plot.distanceToPoint(center) <= radius)) return;
       fieldPlots.push(plot);
