@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DRIVE_CLEAR, DRIVE_START, GARAGE_FRONT_Z, advanceTraffic, distanceAt, planDrive, progressAtStop, sampleDrive, waitingTrafficDistance } from "./drivePath";
+import { DRIVE_CLEAR, DRIVE_START, advanceTraffic, distanceAt, planDrive, progressAtStop, sampleDrive, waitingTrafficDistance } from "./drivePath";
 import { cornerRoad, newRoadPoint } from "./roadPath";
-import { CORNER_RADIUS, DRIVE_LANE, ROUTE, ROUTE_START } from "./townLayout";
+import { CORNER_RADIUS, DRIVE_LANE, HOME_GARAGE, PAVEMENT, ROUTE, ROUTE_START, STREET } from "./townLayout";
 
 const plan = planDrive({ signs: [16, 32, 48, 64, 80], lookAhead: 4, tail: 12 });
 
@@ -15,21 +15,23 @@ describe("planDrive", () => {
     expect(plan.waypoints.at(-1)).toBe(92);
   });
 
-  it("keeps stop progress valid when the drive starts in the garage", () => {
+  it("keeps stop progress valid when the drive starts on the path", () => {
     const fromHome = planDrive({ signs: [16, 32], start: DRIVE_START, lookAhead: 4, tail: 12 });
     expect(distanceAt(fromHome, 0)).toBe(DRIVE_START);
     expect(distanceAt(fromHome, progressAtStop(fromHome, 0))).toBeCloseTo(12);
   });
 });
 
-describe("leaving the garage", () => {
+describe("leaving the house", () => {
   const road = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
 
-  it("starts inside the garage and points forward through its opening", () => {
+  it("starts fully on the front path facing the road", () => {
     const car = sampleDrive(road, DRIVE_START, newRoadPoint());
+    const pavement = -STREET / 2 - PAVEMENT;
+    const halfCarLength = 3.25 / 2;
     expect(car.x).toBe(0);
-    // The scaled car body is 3.25 units long, so its front bumper stays inside.
-    expect(car.z + 3.25 / 2).toBeLessThan(GARAGE_FRONT_Z);
+    expect(car.z - halfCarLength).toBeGreaterThan(pavement + HOME_GARAGE.front);
+    expect(car.z + halfCarLength).toBeLessThan(pavement);
     expect(car.heading).toBe(Math.PI);
   });
 

@@ -59,8 +59,9 @@ export const MAP_STOPS: readonly MapStop[] = [
   { kind: "party", x: CITY_END + 360, z: -30, side: -1 },
 ];
 
-/** The garage opening and parking spot, relative to the home's front pavement. */
-export const HOME_GARAGE = { front: -7.5, parked: -9.7, opening: 4.4 } as const;
+/** The garage opening and the car's spot on the path, relative to the front pavement. */
+export const HOME_GARAGE = { front: -7.5, opening: 4.4 } as const;
+export const HOME_PARKED_Z = -4;
 
 /**
  * What the roadside is like: rice fields and sugar palms round home in Takeo,

@@ -7,8 +7,8 @@ import { Car } from "./Car";
 import type { FaceStyle } from "./FaceScreen";
 import { AFTERNOON, EVENING, MORNING, NIGHT, daylightAt, type Daylight, type DaylightKey } from "./daylight";
 import { CHAPTER_EVENT, type ChapterDetail } from "./chapter";
-import { DRIVE_CLEAR, DRIVE_START, GARAGE_FRONT_Z, advanceTraffic, distanceAt, planDrive, sampleDrive, type DrivePlan } from "./drivePath";
-import { CORNER_RADIUS, MAP_STOPS, ROAD_PLACES, ROUTE, ROUTE_START } from "./townLayout";
+import { DRIVE_START, advanceTraffic, distanceAt, planDrive, sampleDrive, type DrivePlan } from "./drivePath";
+import { CORNER_RADIUS, ROAD_PLACES, ROUTE, ROUTE_START } from "./townLayout";
 import { TownMap } from "./TownMap";
 import { TownModels } from "./townModels";
 import { cornerRoad, newRoadPoint, type RoadPath } from "./roadPath";
@@ -371,8 +371,6 @@ export class Tour {
   /** Road distance of the car, including its surge, arrival and departure. */
   private carS = 0;
   private trafficTime = 0;
-  private carInDriveway = false;
-  private robotAtGarage = false;
   /** How parked the car is, 0 (driving) … 1, eased in time: the head turns and the wheel drops with it. */
   private readonly parkedSpring: Spring = { x: 0, v: 0 };
   private carHeading = 0;
@@ -498,7 +496,7 @@ export class Tour {
     this.world.rotation.y = MAP_YAW;
     this.world.add(this.map.group, this.car.group);
     this.stage.scene.add(this.world);
-    // Away from the garage, the robot and car draw over the page and its cards.
+    // The robot and car draw over the page and its cards.
     if (this.stage.hasTop) {
       for (const part of [this.robot.root, this.deck.touchScreen, this.car.group]) {
         part.traverse((node) => node.layers.set(TOP_LAYER));
@@ -1194,11 +1192,6 @@ export class Tour {
     const turn = dt > 0 ? (car.heading - this.carHeading) / dt : 0;
     this.carHeading = car.heading;
     this.car.group.visible = presence > 0.001;
-    const inDriveway = this.carS < DRIVE_CLEAR;
-    if (this.stage.hasTop && inDriveway !== this.carInDriveway) {
-      this.car.group.traverse((node) => node.layers.set(inDriveway ? 0 : TOP_LAYER));
-    }
-    this.carInDriveway = inDriveway;
     this.car.update(dt, this.carSpeed, time, turn);
     this.followCar(this.eyeRoad.x);
 
@@ -1252,8 +1245,8 @@ export class Tour {
     target.quaternion.slerpQuaternions(this.poseA.quaternion, this.poseB.quaternion, e);
     target.scale = lerp(this.poseA.scale, this.poseB.scale, e);
 
-    // Tricks between stops: a lift, a flip, a hop onto the rail, a spin into
-    // the car, a roll out of it.
+    // Tricks between stops: a lift, a flip, a hop onto the rail, a soft landing
+    // in the car, a roll out of it.
     const flair = this.reducedMotion ? 0 : 1;
     const w = arc(t) * flair;
     const sc = target.scale;
@@ -1276,23 +1269,9 @@ export class Tour {
         target.position.y += w * 0.7 * sc;
         roll = turn(0.2, 0.8);
         break;
-      case 5: {
-        // Fly to the opening, then through it at seat height under the garage ceiling.
-        const doorway = 0.72;
-        const camera = this.stage.camera;
-        const entrance = this.v2.set(MAP_STOPS[0]!.x, 1, GARAGE_FRONT_Z + 2.5);
-        this.world.localToWorld(entrance);
-        camera.worldToLocal(entrance);
-        if (t < doorway) {
-          const approach = t / doorway;
-          target.position.lerpVectors(this.poseA.position, entrance, easeInOutCubic(approach));
-          target.position.y += arc(approach) * 0.9 * sc * flair;
-        } else {
-          target.position.lerpVectors(entrance, this.poseB.position, smoothstep(doorway, 1, t));
-        }
-        yaw = turn(0.05, 0.6);
+      case 5:
+        target.position.y += w * 0.9 * sc;
         break;
-      }
       case 7: {
         // Jump straight up out of the seat, clear of the car, then tumble away.
         const jump = easeOutCubic(smoothstep(0, 0.2, t));
@@ -1325,11 +1304,6 @@ export class Tour {
     // While the full-size viewer is open it flies over to hover at the screenshot.
     const viewer = this.robotOnTop ? this.viewer : null;
     if (viewer) this.viewerPose(viewer, time, target);
-    const atGarage = this.carInDriveway && !viewer && (index === 6 || (index === 5 && t > 0.64));
-    if (this.stage.hasTop && atGarage !== this.robotAtGarage) {
-      this.robot.root.traverse((node) => node.layers.set(atGarage ? 0 : TOP_LAYER));
-      this.robotAtGarage = atGarage;
-    }
 
     // Follow the target smoothly; snap on the first frame.
     const smooth = this.smoothPose;

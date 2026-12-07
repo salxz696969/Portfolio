@@ -1,18 +1,17 @@
 import { clamp, lerp } from "./math";
 import { sampleRoad, type RoadPath, type RoadPoint } from "./roadPath";
-import { DRIVE_LANE, HOME_GARAGE, MAP_STOPS, PAVEMENT, STREET } from "./townLayout";
+import { DRIVE_LANE, HOME_PARKED_Z, MAP_STOPS, PAVEMENT, STREET } from "./townLayout";
 
 const HOME = MAP_STOPS[0]!;
 const EXIT_RADIUS = 4;
 const EXIT_TURN_Z = HOME.z + DRIVE_LANE - EXIT_RADIUS;
 const EXIT_MERGE = HOME.x + EXIT_RADIUS;
 const EXIT_TURN_START = EXIT_MERGE - (Math.PI / 2) * EXIT_RADIUS;
-const GARAGE_ORIGIN_Z = HOME.z - STREET / 2 - PAVEMENT;
-export const GARAGE_FRONT_Z = GARAGE_ORIGIN_Z + HOME_GARAGE.front;
-export const DRIVE_START = EXIT_TURN_START + GARAGE_ORIGIN_Z + HOME_GARAGE.parked - EXIT_TURN_Z;
+const HOME_PAVEMENT_Z = HOME.z - STREET / 2 - PAVEMENT;
+export const DRIVE_START = EXIT_TURN_START + HOME_PAVEMENT_Z + HOME_PARKED_Z - EXIT_TURN_Z;
 export const DRIVE_CLEAR = EXIT_MERGE + 4;
 
-/** Drive forward out of the garage, then turn onto the road's right lane. */
+/** Drive forward from the house's path, then turn onto the road's right lane. */
 export function sampleDrive(path: RoadPath, distance: number, out: RoadPoint): RoadPoint {
   if (distance < EXIT_MERGE) {
     const turn = Math.max(0, (distance - EXIT_TURN_START) / EXIT_RADIUS);
