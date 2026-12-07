@@ -56,7 +56,9 @@ export function Portfolio() {
         <About dict={dict} />
         <Stack dict={dict} />
         <Projects dict={dict} />
-        <Experience dict={dict} />
+        <div data-tour-drive-track>
+          <Experience dict={dict} />
+        </div>
         <Contact dict={dict} />
       </main>
       <Tooltips />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { overlapsCityStreet } from "./cityBlocks";
-import { CITY_START, CORNER_RADIUS, MAP_STOPS, ROUTE, ROUTE_START, STREET, zoneAt } from "./townLayout";
+import { CITY_END, CITY_START, CORNER_RADIUS, MAP_STOPS, ROUTE, ROUTE_START, STREET, zoneAt } from "./townLayout";
 import { cornerRoad, distanceToRoad, nearestDistance, newRoadPoint, sampleRoad } from "./roadPath";
 
 const road = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
@@ -52,6 +52,10 @@ describe("route", () => {
 });
 
 describe("zones", () => {
+  it("limits the city drive to half of its original 155 units", () => {
+    expect(nearestDistance(road, CITY_END, 0) - nearestDistance(road, CITY_START, 0)).toBeCloseTo(77.5, 6);
+  });
+
   it("leaves home in the country and reaches the school outside the city", () => {
     const [home, school] = MAP_STOPS;
     expect(zoneAt(home!.x)).toBe("country");
@@ -63,7 +67,7 @@ describe("zones", () => {
 
 describe("city street clearance", () => {
   it("keeps objects placed from the main route out of side streets and crossings", () => {
-    const sideStreet = CITY_START + 121;
+    const sideStreet = CITY_START + (CITY_END - CITY_START) * 0.75;
     const radius = 1.4;
     expect(distanceToRoad(road, sideStreet, -12)).toBeGreaterThan(10);
     expect(overlapsCityStreet(sideStreet, -12, radius)).toBe(true);

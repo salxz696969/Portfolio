@@ -25,12 +25,14 @@ export interface MapStop {
 export const STREET = 8;
 /** Width of the pavement on either side. */
 export const PAVEMENT = 1.8;
+/** The robot drives two units to the right of the road centerline. */
+export const DRIVE_LANE = 2;
 /** Radius the road's corners are rounded with. */
 export const CORNER_RADIUS = 9;
 
-/** The drive starts at x = 0 in Takeo, with 135 units of countryside before Phnom Penh. */
+/** The road passes the house in Takeo at x = 0, with 135 units of countryside before Phnom Penh. */
 export const CITY_START = 135;
-export const CITY_END = CITY_START + 155;
+export const CITY_END = CITY_START + 77.5;
 
 /** The road, corner by corner: east, with a jog to the north and back between stops. */
 export const ROUTE: readonly { x: number; z: number }[] = [
@@ -56,6 +58,9 @@ export const MAP_STOPS: readonly MapStop[] = [
   { kind: "mentor", x: CITY_END + 265, z: 0, side: -1 },
   { kind: "party", x: CITY_END + 360, z: -30, side: -1 },
 ];
+
+/** The garage opening and parking spot, relative to the home's front pavement. */
+export const HOME_GARAGE = { front: -7.5, parked: -9.7, opening: 4.4 } as const;
 
 /**
  * What the roadside is like: rice fields and sugar palms round home in Takeo,

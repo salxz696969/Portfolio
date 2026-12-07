@@ -7,11 +7,11 @@ import { Car } from "./Car";
 import type { FaceStyle } from "./FaceScreen";
 import { AFTERNOON, EVENING, MORNING, NIGHT, daylightAt, type Daylight, type DaylightKey } from "./daylight";
 import { CHAPTER_EVENT, type ChapterDetail } from "./chapter";
-import { distanceAt, planDrive, type DrivePlan } from "./drivePath";
-import { CORNER_RADIUS, ROAD_PLACES, ROUTE, ROUTE_START } from "./townLayout";
+import { DRIVE_CLEAR, DRIVE_START, GARAGE_FRONT_Z, advanceTraffic, distanceAt, planDrive, sampleDrive, type DrivePlan } from "./drivePath";
+import { CORNER_RADIUS, MAP_STOPS, ROAD_PLACES, ROUTE, ROUTE_START } from "./townLayout";
 import { TownMap } from "./TownMap";
 import { TownModels } from "./townModels";
-import { cornerRoad, newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
+import { cornerRoad, newRoadPoint, type RoadPath } from "./roadPath";
 import {
   approach,
   arc,
@@ -135,8 +135,6 @@ const MAP_YAW = 0.3;
 const VIEW_DISTANCE = 36;
 /** Where the car sits below the centre of the frame, as a share of half the frame height. */
 const CAR_LOW = 0.4;
-/** The car keeps to the middle of the right lane, this far right of the centre line (TownMap's lanes allow for it). */
-const LANE = 2;
 /** Camera height while the road is on screen. */
 const CAMERA_LIFT = 2;
 /** How quickly the car (and the camera) catch up with the scroll; lower is lazier. */
@@ -262,6 +260,7 @@ export class Tour {
     stackView: HTMLElement;
     projects: HTMLElement;
     experience: HTMLElement;
+    driveTrack: HTMLElement;
     contact: HTMLElement;
     anchors: Record<"hero" | "about" | "contact" | "ring" | "rail", HTMLElement>;
     projectItems: HTMLElement[];
@@ -371,6 +370,9 @@ export class Tour {
   private carLead = 0;
   /** Road distance of the car, including its surge, arrival and departure. */
   private carS = 0;
+  private trafficTime = 0;
+  private carInDriveway = false;
+  private robotAtGarage = false;
   /** How parked the car is, 0 (driving) … 1, eased in time: the head turns and the wheel drops with it. */
   private readonly parkedSpring: Spring = { x: 0, v: 0 };
   private carHeading = 0;
@@ -439,6 +441,7 @@ export class Tour {
       stackView: required("[data-tour-stack-view]"),
       projects: required("#projects"),
       experience: required("#experience"),
+      driveTrack: required("[data-tour-drive-track]"),
       contact: required("#contact"),
       anchors: {
         hero: required('[data-tour-anchor="hero"]'),
@@ -470,7 +473,7 @@ export class Tour {
     const signs = Array.from({ length: Math.min(this.map.stops, this.dom.cards.length) }, (_, i) =>
       this.map.signDistance(i),
     );
-    this.plan = planDrive({ signs, lookAhead: LOOK_AHEAD, tail: DRIVE_TAIL });
+    this.plan = planDrive({ signs, start: DRIVE_START, lookAhead: LOOK_AHEAD, tail: DRIVE_TAIL });
     // Home and the school in the morning, the tutoring and the office in the
     // afternoon, the mentoring in the evening and the last internship at night.
     const times = [MORNING, AFTERNOON, AFTERNOON, EVENING, NIGHT];
@@ -495,9 +498,7 @@ export class Tour {
     this.world.rotation.y = MAP_YAW;
     this.world.add(this.map.group, this.car.group);
     this.stage.scene.add(this.world);
-    // With a top canvas, the robot (with its tablet and touch screen) and the
-    // car are always drawn on it: over the page, and in front of the
-    // experience cards, which sit between the road (main canvas) and the car.
+    // Away from the garage, the robot and car draw over the page and its cards.
     if (this.stage.hasTop) {
       for (const part of [this.robot.root, this.deck.touchScreen, this.car.group]) {
         part.traverse((node) => node.layers.set(TOP_LAYER));
@@ -525,8 +526,13 @@ export class Tour {
     this.driveTrigger = ScrollTrigger.create({
       trigger: this.dom.experience,
       start: "top top",
-      end: () => `+=${vh() * distanceAt(this.plan, 1) / DRIVE_UNITS_PER_SCREEN}`,
+      end: () => {
+        const scrollDistance = vh() * (distanceAt(this.plan, 1) - DRIVE_START) / DRIVE_UNITS_PER_SCREEN;
+        this.dom.driveTrack.style.setProperty("--drive-scroll", `${scrollDistance}px`);
+        return `+=${scrollDistance}`;
+      },
       pin: true,
+      pinSpacing: false,
       anticipatePin: 1,
       invalidateOnRefresh: true,
     });
@@ -614,6 +620,7 @@ export class Tour {
     this.stackTrigger.kill();
     this.projectsTrigger.kill();
     this.driveTrigger.kill();
+    this.dom.driveTrack.style.removeProperty("--drive-scroll");
     this.lenis?.destroy();
 
     const styled = [
@@ -744,8 +751,7 @@ export class Tour {
 
   /**
    * Whether the robot is flying over the page (draggable, free to visit the
-   * viewer) rather than riding in the car. Both are drawn on the top canvas
-   * when there is one, the car with it (see the constructor).
+   * viewer) rather than riding in the car.
    */
   private setRobotOnTop(onTop: boolean) {
     this.robotOnTop = onTop;
@@ -1179,24 +1185,26 @@ export class Tour {
     springTo(this.eyeRoad, distance, DRIVE_RESPONSE, dt);
     this.carSpeed = this.carRoad.v;
 
-    this.map.setPresence(presence);
-    this.map.update(time, this.eyeRoad.x, !this.reducedMotion);
-
     // At speed the car pulls a little ahead of the camera, then it catches up.
     this.carLead = damp(this.carLead, clamp(this.eyeRoad.v * 0.12, 0, 3), 3, dt);
     this.carS = this.carRoad.x + this.carLead;
-    const car = sampleRoad(this.path, this.carS, this.carPoint);
-    this.car.group.position.set(
-      car.x + Math.cos(car.heading) * LANE,
-      0,
-      car.z + Math.sin(car.heading) * LANE,
-    );
+    const car = sampleDrive(this.path, this.carS, this.carPoint);
+    this.car.group.position.set(car.x, 0, car.z);
     this.car.group.rotation.y = -car.heading;
     const turn = dt > 0 ? (car.heading - this.carHeading) / dt : 0;
     this.carHeading = car.heading;
     this.car.group.visible = presence > 0.001;
+    const inDriveway = this.carS < DRIVE_CLEAR;
+    if (this.stage.hasTop && inDriveway !== this.carInDriveway) {
+      this.car.group.traverse((node) => node.layers.set(inDriveway ? 0 : TOP_LAYER));
+    }
+    this.carInDriveway = inDriveway;
     this.car.update(dt, this.carSpeed, time, turn);
     this.followCar(this.eyeRoad.x);
+
+    this.trafficTime = advanceTraffic(this.trafficTime, this.car.group.visible ? dt : 0, this.carS);
+    this.map.setPresence(presence);
+    this.map.update(time, this.eyeRoad.x, !this.reducedMotion, this.trafficTime);
 
     // The day goes by along the drive; the page's own light comes back as it leaves.
     daylightAt(this.daylightKeys, this.carS, this.light);
@@ -1213,9 +1221,7 @@ export class Tour {
    * space.
    */
   private followCar(distance: number) {
-    const eye = sampleRoad(this.path, distance, this.eyePoint);
-    const x = eye.x + Math.cos(eye.heading) * LANE;
-    const z = eye.z + Math.sin(eye.heading) * LANE;
+    const { x, z } = sampleDrive(this.path, distance, this.eyePoint);
     const far = this.viewDistance;
     const low = CAR_LOW * far * TAN_HALF_FOV;
     const sin = Math.sin(DRIVE_TILT);
@@ -1271,9 +1277,19 @@ export class Tour {
         roll = turn(0.2, 0.8);
         break;
       case 5: {
-        // Spin over the car, hover above the open cabin, then drop into the seat.
-        target.position.y +=
-          w * 0.9 * sc + smoothstep(0.45, 0.7, t) * (1 - smoothstep(0.78, 0.97, t)) * 0.9;
+        // Fly to the opening, then through it at seat height under the garage ceiling.
+        const doorway = 0.72;
+        const camera = this.stage.camera;
+        const entrance = this.v2.set(MAP_STOPS[0]!.x, 1, GARAGE_FRONT_Z + 2.5);
+        this.world.localToWorld(entrance);
+        camera.worldToLocal(entrance);
+        if (t < doorway) {
+          const approach = t / doorway;
+          target.position.lerpVectors(this.poseA.position, entrance, easeInOutCubic(approach));
+          target.position.y += arc(approach) * 0.9 * sc * flair;
+        } else {
+          target.position.lerpVectors(entrance, this.poseB.position, smoothstep(doorway, 1, t));
+        }
         yaw = turn(0.05, 0.6);
         break;
       }
@@ -1309,6 +1325,11 @@ export class Tour {
     // While the full-size viewer is open it flies over to hover at the screenshot.
     const viewer = this.robotOnTop ? this.viewer : null;
     if (viewer) this.viewerPose(viewer, time, target);
+    const atGarage = this.carInDriveway && !viewer && (index === 6 || (index === 5 && t > 0.64));
+    if (this.stage.hasTop && atGarage !== this.robotAtGarage) {
+      this.robot.root.traverse((node) => node.layers.set(atGarage ? 0 : TOP_LAYER));
+      this.robotAtGarage = atGarage;
+    }
 
     // Follow the target smoothly; snap on the first frame.
     const smooth = this.smoothPose;

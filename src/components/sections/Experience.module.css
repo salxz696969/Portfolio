@@ -196,6 +196,11 @@
 
 /* ── Tour layout: pinned, cards follow the roadside signs ── */
 
+/* Reserve the drive's scroll distance before the contact section. */
+:global(html[data-tour="on"] [data-tour-drive-track]) {
+  padding-bottom: var(--drive-scroll, 0px);
+}
+
 /* Above the 3D canvas so the cards stay readable; the background stays clear. */
 :global(html[data-tour="on"]) .experience {
   z-index: var(--z-above-stage);

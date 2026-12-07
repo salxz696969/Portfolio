@@ -18,8 +18,7 @@ import {
   type Texture,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import type { LandmarkKind } from "./townLayout";
-import { seeded, type ROAD_PLACES } from "./townLayout";
+import { HOME_GARAGE, PAVEMENT, seeded, type LandmarkKind, type ROAD_PLACES } from "./townLayout";
 import { classroomBoardTexture, facadeTextures, placeSignTexture, radialGlow, slideTexture } from "./textures";
 import type { TownModels } from "./townModels";
 import { gesture, townActor } from "./townPeople";
@@ -422,24 +421,30 @@ function bake(group: Group) {
 // ── The landmarks ─────────────────────────────────────────
 
 function home(kit: Kit, g: Group, anchor: Object3D, signFont: string, landmark: { sign?: PlaceSign }) {
-  // Home in Takeo: a two-storey brick house with a tiled roof, behind a front wall and gate.
+  // Home in Takeo: a two-storey brick house with an open garage and a tiled roof.
   box(g, kit.solid(0xd8d2c4), 0, -8, 16, 12, 0.05);
-  box(g, kit.facade("#b5583a", 4, 2, 0.6), 0, -11, 10, 7, 6.4);
+  const brick = kit.facade("#b5583a", 1, 1, 0.55);
+  const wing = (10 - HOME_GARAGE.opening) / 2;
+  for (const side of [-1, 1]) {
+    box(g, brick, side * (5 - wing / 2), -11, wing, 7, 3.1);
+  }
+  box(g, kit.solid(0x785242), 0, -14.35, HOME_GARAGE.opening, 0.3, 3.1);
+  box(g, kit.facade("#b5583a", 4, 1, 0.6), 0, -11, 10, 7, 3.3, 3.1);
   box(g, kit.solid(0xf1e6d2), 0, -11, 10.3, 7.3, 0.3, 3.1);
   put(g, PYRAMID, kit.solid(0x8a3b2a), 0, 6.4, -11, 12, 2.6, 8.6);
   // A balcony over the porch, on white columns.
   box(g, kit.solid(0xf1e6d2), 0, -6.6, 5, 1.8, 0.25, 3.1);
   box(g, kit.solid(0xf4f4f4), 0, -5.8, 5, 0.12, 0.9, 3.35);
   for (const x of [-2.3, 2.3]) put(g, POST, kit.solid(0xf4f4f4), x, 0, -5.9, 0.3, 3.1, 0.3);
-  box(g, kit.solid(0x5a3a26), 0, -7.53, 1.4, 0.08, 2.2);
-  box(g, kit.solid(0x9aa0a6), 0, -4, 3.2, 7, 0.06);
-  // The front wall with its gate.
+  box(g, kit.solid(0x4d545c), 0, HOME_GARAGE.front, HOME_GARAGE.opening, 0.15, 0.24, 2.86);
+  const drivewayStart = -14;
+  box(g, kit.solid(0x9aa0a6), 0, (drivewayStart + PAVEMENT) / 2, 3.8, PAVEMENT - drivewayStart, 0.025, 0.041);
+  // The front wall leaves the driveway open between its posts.
   const wall = kit.solid(0xe9dcc8);
   box(g, wall, -5.25, -1.3, 5.5, 0.3, 1.5);
   box(g, wall, 5.25, -1.3, 5.5, 0.3, 1.5);
   for (const x of [-7.9, 7.9]) box(g, wall, x, -8, 0.3, 13.4, 1.5);
   for (const x of [-2.5, 2.5]) box(g, kit.solid(0xf1e6d2), x, -1.3, 0.6, 0.6, 2);
-  box(g, kit.solid(0x2b3445), 0, -1.3, 4.4, 0.08, 1.6);
   tree(kit, g, -5.5, -4.5, 0.8);
   for (const [x, z, s] of [[-7, -16, 1], [7.5, -15.5, 1.1]] as const) palm(kit, g, x, z, s);
   landmark.sign = placeSign(kit, g, "home", signFont, 10.8, -0.6);

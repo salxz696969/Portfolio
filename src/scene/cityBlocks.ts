@@ -8,12 +8,12 @@ const WHITE = 0xf4f3ee;
 const GLASS = [0x537687, 0x6c8898, 0x45637a, 0x607981];
 const PLASTER = [0xd9c8b4, 0xe8dec8, 0xc2d0ca, 0xc1aaa1, 0xd3cec4, 0xd5c3a0];
 const AWNING = [0x476b68, 0xb75c46, 0x466783, 0xb0894b, 0xf0e2ca];
-const CROSS_STREETS = [39, 79, 121].map((offset) => CITY_START + offset);
 const SIDE_STREET = 7;
 const CURB = STREET / 2;
 const NORTH_EDGE = -64;
 const CITY_WIDTH = CITY_END - CITY_START;
 const CITY_CENTER = CITY_START + CITY_WIDTH / 2;
+const CROSS_STREETS = [0.25, 0.5, 0.75].map((fraction) => CITY_START + CITY_WIDTH * fraction);
 const CITY_ROADS = [
   ...[-23, -44].map((z) => ({ x: CITY_CENTER, y: -0.003, z, width: CITY_WIDTH, depth: SIDE_STREET })),
   ...CROSS_STREETS.map((x) => ({ x, y: -0.002, z: (NORTH_EDGE - CURB) / 2, width: SIDE_STREET, depth: -CURB - NORTH_EDGE })),

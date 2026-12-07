@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { distanceAt, planDrive, progressAtStop } from "./drivePath";
+import { DRIVE_CLEAR, DRIVE_START, GARAGE_FRONT_Z, advanceTraffic, distanceAt, planDrive, progressAtStop, sampleDrive, waitingTrafficDistance } from "./drivePath";
+import { cornerRoad, newRoadPoint } from "./roadPath";
+import { CORNER_RADIUS, DRIVE_LANE, ROUTE, ROUTE_START } from "./townLayout";
 
 const plan = planDrive({ signs: [16, 32, 48, 64, 80], lookAhead: 4, tail: 12 });
 
@@ -11,6 +13,40 @@ describe("planDrive", () => {
   it("starts at 0 and ends tail units past the last landmark", () => {
     expect(plan.waypoints[0]).toBe(0);
     expect(plan.waypoints.at(-1)).toBe(92);
+  });
+
+  it("keeps stop progress valid when the drive starts in the garage", () => {
+    const fromHome = planDrive({ signs: [16, 32], start: DRIVE_START, lookAhead: 4, tail: 12 });
+    expect(distanceAt(fromHome, 0)).toBe(DRIVE_START);
+    expect(distanceAt(fromHome, progressAtStop(fromHome, 0))).toBeCloseTo(12);
+  });
+});
+
+describe("leaving the garage", () => {
+  const road = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
+
+  it("starts inside the garage and points forward through its opening", () => {
+    const car = sampleDrive(road, DRIVE_START, newRoadPoint());
+    expect(car.x).toBe(0);
+    // The scaled car body is 3.25 units long, so its front bumper stays inside.
+    expect(car.z + 3.25 / 2).toBeLessThan(GARAGE_FRONT_Z);
+    expect(car.heading).toBe(Math.PI);
+  });
+
+  it("joins the eastbound lane before traffic starts moving", () => {
+    const car = sampleDrive(road, DRIVE_CLEAR, newRoadPoint());
+    expect(car.x).toBeCloseTo(DRIVE_CLEAR);
+    expect(car.z).toBeCloseTo(DRIVE_LANE);
+    expect(car.heading).toBeCloseTo(Math.PI / 2);
+    expect(advanceTraffic(0, 0.5, DRIVE_CLEAR - 0.01)).toBe(0);
+    expect(advanceTraffic(0, 0.5, DRIVE_CLEAR)).toBe(0.5);
+  });
+
+  it("keeps the crossing empty for a fresh or reversed launch", () => {
+    expect(waitingTrafficDistance(0, 35, 0)).toBeCloseTo(7);
+    expect(waitingTrafficDistance(-1, 35, 1)).toBeCloseTo(-7);
+    expect(advanceTraffic(3, 0.5, DRIVE_CLEAR - 1)).toBe(3);
+    expect(advanceTraffic(3, 0.5, DRIVE_START)).toBe(0);
   });
 });
 

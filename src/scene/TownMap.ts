@@ -20,6 +20,7 @@ import {
 } from "three";
 import { cityBlocks, nearCityJunction, overlapsCityStreet } from "./cityBlocks";
 import { disposeTree } from "./dispose";
+import { waitingTrafficDistance } from "./drivePath";
 import { FADE_START, KAYKIT_SCALE, Kit, MODEL_SCALE, PERSON_SCALE, SHAPES, buildLandmark, placeSign, type Landmark, type PlaceSign } from "./landmarks";
 import type { TownModels } from "./townModels";
 import { townActor } from "./townPeople";
@@ -37,8 +38,7 @@ const BATCH_LENGTH = 64;
 /**
  * Lanes, from the road's middle: oncoming traffic this far left, parked cars
  * by the left kerb. KayKit's cars are 1.7 wide, so they pass a parked car
- * with a gap, and the robot's car (in the middle of the right lane, `LANE`
- * in Tour.ts) with a wider one.
+ * with a gap, and the robot's car in the middle of the right lane with a wider one.
  */
 const ONCOMING_LANE = 1.2;
 const PARKED = STREET / 2 - 0.9;
@@ -147,6 +147,7 @@ export class TownMap {
   private fading = false;
   /** Oncoming cars, moved by `update`. */
   private readonly movers: Movers[] = [];
+  private trafficSample: number | undefined;
   private readonly updateWalkers: (time: number, distance: number) => void;
   private readonly scratch = new Matrix4();
   private citySign: PlaceSign | null = null;
@@ -187,7 +188,7 @@ export class TownMap {
     this.updateWalkers = this.buildWalkers(path);
     this.buildDepthPass();
     this.applyPools();
-    this.update(0, 0, true);
+    this.update(0, 0, true, 0);
   }
 
   /**
@@ -510,11 +511,12 @@ export class TownMap {
     // Oncoming cars, spread along the whole road. One lane, one pace: they
     // keep their gaps (at their own speeds they would drive through each other).
     const cars = models.keys("kk-car-").filter((key) => models.parts(key).length);
-    const traffic = Math.round(length / 35);
+    const traffic = Math.max(1, Math.round(length / 35));
+    const spacing = length / traffic;
     const speed = 8.5;
     for (let i = 0; cars.length && i < traffic; i++) {
       // At least 35 * 0.4 = 14 apart, more than two car lengths.
-      const start = path.start + (length * (i + random() * 0.6)) / traffic;
+      const start = waitingTrafficDistance(i, spacing, random());
       add(kit.pick(cars), (time, out) => pose(out, wrap(start - speed * time)));
     }
 
@@ -611,15 +613,18 @@ export class TownMap {
   }
 
   /** Moves the traffic and updates figures near the current stretch of road. */
-  update(time: number, distance: number, animatePeople: boolean) {
+  update(time: number, distance: number, animatePeople: boolean, trafficTime: number) {
     if (!this.group.visible) return;
-    const scratch = this.scratch;
-    for (const { meshes, place } of this.movers) {
-      place.forEach((at, i) => {
-        at(time, scratch);
-        for (const mesh of meshes) mesh.setMatrixAt(i, scratch);
-      });
-      for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
+    if (trafficTime !== this.trafficSample) {
+      this.trafficSample = trafficTime;
+      const scratch = this.scratch;
+      for (const { meshes, place } of this.movers) {
+        place.forEach((at, i) => {
+          at(trafficTime, scratch);
+          for (const mesh of meshes) mesh.setMatrixAt(i, scratch);
+        });
+        for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
+      }
     }
     const peopleTime = animatePeople ? time : 0;
     this.updateWalkers(peopleTime, distance);
