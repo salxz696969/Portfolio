@@ -24,6 +24,7 @@ export const en: Dictionary = {
     language: "Language",
     tui: "Terminal",
     tuiHint: "Open the terminal version",
+    tuiResize: "Resize terminal panel",
     appearance: {
       button: "Colours",
       mode: "Mode",

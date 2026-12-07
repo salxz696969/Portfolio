@@ -24,6 +24,7 @@ export const km: Dictionary = {
     language: "ភាសា",
     tui: "Terminal",
     tuiHint: "បើកកំណែ terminal",
+    tuiResize: "ប្ដូរទំហំផ្ទាំង Terminal",
     appearance: {
       button: "ពណ៌",
       mode: "របៀប",

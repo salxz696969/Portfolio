@@ -60,6 +60,7 @@ export interface Dictionary {
     tui: string;
     /** Its tooltip, and its name where only the icon shows. */
     tuiHint: string;
+    tuiResize: string;
     /** The appearance picker: its button, its two groups and each choice's name. */
     appearance: {
       button: string;

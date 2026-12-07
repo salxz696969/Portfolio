@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
@@ -13,6 +13,7 @@ import { CHAPTER_EVENT, type ChapterDetail } from "@/scene/chapter";
 import { Code, EnvelopeSimple, FileText, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
 import { AppearancePicker } from "./AppearancePicker";
+import { TerminalDock } from "./TerminalDock";
 import styles from "./Nav.module.css";
 
 /** Each language's name, written in that language. */
@@ -40,6 +41,9 @@ const SECTIONS: readonly { id: "home" | "about" | "stack" | "projects" | "experi
 export function Nav({ dict }: { dict: Dictionary }) {
   const { locale, setLocale } = useLocale();
   const openOverlay = useOpenOverlay();
+  const terminalId = useId();
+  const terminalLink = useRef<HTMLAnchorElement>(null);
+  const [terminalOpen, setTerminalOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   /** The part of each section in view, by section id. */
   const [parts, setParts] = useState<Record<string, string>>({});
@@ -123,15 +127,22 @@ export function Nav({ dict }: { dict: Dictionary }) {
             )}
             <span className={styles.cursor}>_</span>
           </a>
-          {/* The terminal version of the portfolio, in a new tab. */}
           <a
+            ref={terminalLink}
             className={`btn btn-small ${styles.tui}`}
             href={profile.tuiUrl}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={dict.nav.tuiHint}
-            data-tooltip=""
+            aria-expanded={terminalOpen}
+            aria-controls={terminalOpen ? terminalId : undefined}
+            data-tooltip={terminalOpen ? undefined : ""}
             data-tooltip-side="below"
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              setTerminalOpen((open) => !open);
+            }}
           >
             <TerminalWindow className="btn-glyph" />
             <span className={styles.tuiLabel}>{dict.nav.tui}</span>
@@ -184,6 +195,16 @@ export function Nav({ dict }: { dict: Dictionary }) {
           ))}
         </ol>
       </nav>
+      {terminalOpen && (
+        <TerminalDock
+          id={terminalId}
+          dict={dict}
+          onClose={() => {
+            setTerminalOpen(false);
+            terminalLink.current?.focus();
+          }}
+        />
+      )}
     </>
   );
 }

@@ -25,6 +25,7 @@ export const ja: Dictionary = {
     language: "言語",
     tui: "Terminal",
     tuiHint: "ターミナル版を開く",
+    tuiResize: "ターミナルパネルのサイズを調整",
     appearance: {
       button: "カラー",
       mode: "モード",

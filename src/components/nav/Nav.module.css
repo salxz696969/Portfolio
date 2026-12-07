@@ -13,9 +13,9 @@
   background: var(--bg);
 }
 
-/* Keep the open appearance panel above the robot and its drag handle. */
+/* Keep the open appearance panel above the robot and the terminal dock. */
 .bar:has(button[aria-expanded="true"]) {
-  z-index: calc(var(--z-robot) + 1);
+  z-index: calc(var(--z-robot) + 2);
 }
 
 /* With the section rail showing, the bar spans the screen edge to edge: the
@@ -70,8 +70,7 @@
 }
 
 /* Phones: tighter gaps, a smaller wordmark and a narrower language switch
-   (--seg), so the bar fits a 360px-wide screen. The terminal version, a
-   keyboard tool, isn't offered on phones. */
+   (--seg), so the bar fits a 360px-wide screen. */
 @media (max-width: 520px) {
   .bar {
     gap: 10px;
@@ -84,9 +83,6 @@
   }
   .segmented {
     --seg: 44px;
-  }
-  .start .tui {
-    display: none;
   }
 }
 
@@ -113,7 +109,7 @@
   font-family: var(--font-sans), sans-serif;
 }
 
-/* Narrow tablets: the icon alone, named by its tooltip (phones hide it). */
+/* Small screens show the terminal icon with its tooltip. */
 @media (max-width: 640px) {
   .start {
     gap: 12px;
