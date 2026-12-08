@@ -1,6 +1,8 @@
 /* ── Inline gallery ─────────────────────────────────────── */
 
 .gallery {
+  --control-ease: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --control-idle: color-mix(in srgb, var(--fill-dark) 60%, transparent);
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
@@ -44,12 +46,8 @@
   user-select: none;
 }
 
-/* iOS glass, as on the Photos app's controls: a frosted disc with a thin
-   bright rim. Muted (gray glyph, faint fill) until hovered or focused, when
-   it brightens; it shrinks a little while pressed. Off the picture (the
-   viewer) its fill is still clear of the page's navy, so it never blends in. */
-.glass {
-  border: 0;
+/* Frosted glass on the full-size viewer's controls. */
+.viewer .glass {
   background: rgb(255 255 255 / 0.1);
   color: var(--muted);
   box-shadow:
@@ -64,6 +62,7 @@ button.glass {
   display: grid;
   place-items: center;
   padding: 0;
+  border: 0;
   border-radius: 999px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -73,13 +72,13 @@ button.glass {
     transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-button.glass:hover,
-button.glass:focus-visible {
+.viewer button.glass:hover,
+.viewer button.glass:focus-visible {
   background: rgb(255 255 255 / 0.2);
   color: #fff;
 }
 
-button.glass:active {
+.viewer button.glass:active {
   transform: scale(0.92);
 }
 
@@ -95,13 +94,6 @@ button.glass:focus-visible,
   outline-offset: 2px;
 }
 
-/* On the picture: dark glass, so it shows on light screenshots too. */
-.expand,
-.navArrow,
-.dots {
-  background: rgb(3 10 23 / 0.42);
-}
-
 .expand {
   position: absolute;
   top: 10px;
@@ -111,81 +103,157 @@ button.glass:focus-visible,
   height: 36px;
 }
 
-button.expand,
-button.navArrow {
-  color: rgb(255 255 255 / 0.72);
+/* Scale the visible surface and icon inside a steady click target. */
+button:is(.expand, .navArrow) {
+  --control-scale: 0.76;
+  background: transparent;
+  color: rgb(255 255 255 / 0.6);
 }
 
-button.expand:hover,
-button.expand:focus-visible,
-button.navArrow:hover,
-button.navArrow:focus-visible {
-  background: rgb(3 10 23 / 0.66);
-  color: #fff;
+button.expand {
+  --control-bg: var(--control-idle);
+  isolation: isolate;
 }
 
-/* Previous and next at the sides, halfway down; the dots at the bottom. */
-.nav {
+button.expand::before {
+  content: "";
   position: absolute;
   inset: 0;
-  z-index: 2;
-  pointer-events: none;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--control-bg);
+  transform: scale(var(--control-scale));
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s var(--control-ease);
 }
 
-.nav > * {
-  pointer-events: auto;
+button:is(.expand, .navArrow) svg {
+  transform: scale(var(--control-scale));
+  transition: transform 0.2s var(--control-ease);
 }
 
-.navArrow {
+button:is(.expand, .navArrow):is(:hover, :focus-visible) {
+  --control-scale: 1;
+}
+
+@media (hover: hover) {
+  .gallery:hover .expand:not(:active) {
+    --control-scale: 1;
+  }
+}
+
+button.expand:is(:hover, :focus-visible) {
+  --control-bg: var(--button);
+  color: var(--button-ink);
+}
+
+button:is(.expand, .navArrow):active {
+  --control-scale: 0.92;
+}
+
+/* The arrows and slide dots share a pill at the foot of the screenshot. */
+.nav {
   position: absolute;
-  top: 50%;
-  width: 36px;
-  height: 36px;
-  margin-top: -18px;
-}
-
-.navArrow.prev {
-  left: 10px;
-}
-
-.navArrow.next {
-  right: 10px;
-}
-
-.dots {
-  position: absolute;
+  bottom: 6px;
   left: 50%;
-  bottom: 10px;
+  z-index: 2;
   display: flex;
-  gap: 6px;
-  padding: 7px 9px;
+  align-items: center;
+  gap: 2px;
+  padding-inline: 2px;
   border-radius: 999px;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  isolation: isolate;
   transform: translateX(-50%);
 }
 
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--control-idle);
+  transition:
+    background-color 0.2s ease,
+    inset-block 0.2s var(--control-ease);
+}
+
+.nav:is(:hover, :focus-within)::before {
+  inset-block: 3px;
+  background: color-mix(in srgb, var(--fill-dark) 76%, transparent);
+}
+
+button.expand::before,
+.nav::before {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.navArrow {
+  position: relative;
+  width: 32px;
+  height: 36px;
+}
+
+button.navArrow svg {
+  width: 16px;
+  height: 16px;
+}
+
+.navArrow:is(:hover, :focus-visible) {
+  color: var(--robot-accent);
+}
+
+button.navArrow:focus-visible {
+  outline-offset: -5px;
+}
+
+.dots {
+  display: flex;
+  gap: 5px;
+}
+
 .dots button {
-  width: 7px;
-  height: 7px;
+  --dot-color: rgb(255 255 255 / 0.45);
+  --dot-scale: 0.82;
+  position: relative;
+  width: 6px;
+  height: 6px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.45);
+  background: transparent;
   cursor: pointer;
-  transition:
-    width 0.3s ease,
-    background-color 0.3s ease;
+  transition: width 0.3s ease;
 }
 
-.dots button:hover {
-  background: rgb(255 255 255 / 0.75);
+.dots button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--dot-color);
+  transform: scale(var(--dot-scale));
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s var(--control-ease);
+}
+
+.dots button:is(:hover, :focus-visible) {
+  --dot-color: rgb(255 255 255 / 0.8);
+  --dot-scale: 1;
 }
 
 .dots button[aria-current] {
-  width: 20px;
-  background: var(--accent);
+  --dot-color: rgb(255 255 255 / 0.65);
+  width: 16px;
+}
+
+.nav:is(:hover, :focus-within) .dots button[aria-current] {
+  --dot-color: var(--robot-accent);
+  --dot-scale: 1;
 }
 
 /* The feature the screenshot shows, as a title. Room for two lines, so the
@@ -370,7 +438,13 @@ button.navArrow:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .strip {
+  .strip,
+  button.glass,
+  button.expand::before,
+  button:is(.expand, .navArrow) svg,
+  .nav::before,
+  .dots button,
+  .dots button::before {
     transition-duration: 0.01s;
   }
 }
@@ -385,12 +459,13 @@ button.navArrow:focus-visible {
     inset: -4px;
     border-radius: 999px;
   }
-  .dots button {
-    position: relative;
+
+  button.navArrow::after {
+    inset-inline: 0;
   }
   .dots button::after {
     content: "";
     position: absolute;
-    inset: -14px -3px;
+    inset: -14px -2px;
   }
 }

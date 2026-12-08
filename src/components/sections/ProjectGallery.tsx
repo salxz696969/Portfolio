@@ -132,30 +132,21 @@ export function ProjectGallery({
         {caption}
       </p>
     );
-  // Previous and next: on the inline gallery and in the viewer.
-  const arrows = (className: string | undefined) =>
-    count > 1 && (
-      <>
-        <button
-          type="button"
-          className={`${styles.glass} ${className} ${styles.prev}`}
-          onClick={() => go(-1)}
-          aria-label={labels.previous}
-          data-tooltip=""
-        >
-          <CaretLeft weight="bold" />
-        </button>
-        <button
-          type="button"
-          className={`${styles.glass} ${className} ${styles.next}`}
-          onClick={() => go(1)}
-          aria-label={labels.next}
-          data-tooltip=""
-        >
-          <CaretRight weight="bold" />
-        </button>
-      </>
+  const arrow = (direction: "previous" | "next", className: string | undefined) => {
+    const previous = direction === "previous";
+    const Icon = previous ? CaretLeft : CaretRight;
+    return (
+      <button
+        type="button"
+        className={`${styles.glass} ${className} ${previous ? styles.prev : styles.next}`}
+        onClick={() => go(previous ? -1 : 1)}
+        aria-label={labels[direction]}
+        data-tooltip=""
+      >
+        <Icon weight="bold" />
+      </button>
     );
+  };
   // The strip: a copy of the last screenshot, them all, a copy of the first.
   const strip = count > 1 ? [images[count - 1]!, ...images, images[0]!] : images;
   const stripStyle = { "--slot": slot } as CSSProperties;
@@ -273,10 +264,10 @@ export function ProjectGallery({
           <ArrowsOutSimple weight="bold" />
         </button>
 
-        {/* On the picture: previous and next at the sides, a dot per screenshot. */}
+        {/* A single control pill with a dot per screenshot between the arrows. */}
         {count > 1 && (
           <div className={styles.nav}>
-            {arrows(styles.navArrow)}
+            {arrow("previous", styles.navArrow)}
             <div className={styles.dots}>
               {images.map((src, i) => (
                 <button
@@ -289,6 +280,7 @@ export function ProjectGallery({
                 />
               ))}
             </div>
+            {arrow("next", styles.navArrow)}
           </div>
         )}
       </div>
@@ -334,7 +326,8 @@ export function ProjectGallery({
                   {slides("min(1280px, 100vw)", false)}
                 </div>
               </div>
-              {arrows(styles.bigArrow)}
+              {count > 1 && arrow("previous", styles.bigArrow)}
+              {count > 1 && arrow("next", styles.bigArrow)}
             </div>
 
             {captionBlock(`${styles.caption} ${styles.bigCaption}`)}
