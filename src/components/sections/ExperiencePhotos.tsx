@@ -14,10 +14,12 @@ const STEP_MS = 3500;
 export function ExperiencePhotos({
   images,
   name,
+  photoLabel,
   badge,
 }: {
   images: string[];
   name: string;
+  photoLabel: string;
   /** The "now" tag, for a stop that is still going on. */
   badge?: string;
 }) {
@@ -54,8 +56,9 @@ export function ExperiencePhotos({
             <button
               key={src}
               type="button"
-              aria-label={`${i + 1} / ${images.length}`}
+              aria-label={photoLabel.replace("{n}", String(i + 1)).replace("{total}", String(images.length))}
               aria-current={i === slot || undefined}
+              data-tooltip=""
               onClick={() => setSlot(i)}
             />
           ))}

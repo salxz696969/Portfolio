@@ -250,6 +250,7 @@ export const en: Dictionary = {
   experience: {
     title: "Experience",
     current: "now",
+    photo: "Photo {n} of {total}",
     arriving: "Arriving",
     stopOf: "Stop {n} of {total}",
     places: { home: "Takeo", city: "Phnom Penh" },

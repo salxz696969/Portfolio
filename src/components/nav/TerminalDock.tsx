@@ -51,6 +51,8 @@ export function TerminalDock({ id, dict, onClose }: { id: string; dict: Dictiona
         role="separator"
         tabIndex={0}
         aria-label={dict.nav.tuiResize}
+        data-tooltip=""
+        data-tooltip-side="left"
         aria-orientation={small ? "horizontal" : "vertical"}
         aria-valuemin={MIN_SIZE}
         aria-valuemax={MAX_SIZE}
@@ -84,7 +86,15 @@ export function TerminalDock({ id, dict, onClose }: { id: string; dict: Dictiona
       <div className={styles.content}>
         <div className={styles.toolbar}>
           <strong>{dict.nav.tui}</strong>
-          <button ref={close} type="button" className={`btn btn-small btn-ghost ${styles.close}`} aria-label={dict.overlay.close} onClick={onClose}>
+          <button
+            ref={close}
+            type="button"
+            className={`btn btn-small btn-ghost ${styles.close}`}
+            aria-label={dict.overlay.close}
+            data-tooltip=""
+            data-tooltip-side="below"
+            onClick={onClose}
+          >
             <X className="btn-glyph" aria-hidden="true" />
           </button>
         </div>

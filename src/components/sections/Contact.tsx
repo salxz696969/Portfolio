@@ -30,7 +30,7 @@ export function Contact({ dict }: { dict: Dictionary }) {
                 <a
                   className="btn btn-ghost"
                   href={link.href}
-                  title={dict.social[link.id]}
+                  data-tooltip={`${dict.social[link.id]}: ${link.handle}`}
                   {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 >
                   <LinkLogo id={link.id} />

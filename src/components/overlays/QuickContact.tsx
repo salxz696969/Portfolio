@@ -16,11 +16,12 @@ export function QuickContact({ dict }: { dict: Dictionary }) {
       <h2 className={styles.title}>{dict.quickContact.title}</h2>
       <ContactForm dict={dict} variant="panel" />
       <ul className={styles.linkGrid} aria-label={dict.social.listLabel}>
-        {LINKS.map(({ id, href, external }) => (
+        {LINKS.map(({ id, href, handle, external }) => (
           <li key={id}>
             <a
               className="btn btn-ghost"
               href={href}
+              data-tooltip={handle}
               target={external ? "_blank" : undefined}
               rel={external ? "noopener noreferrer" : undefined}
             >

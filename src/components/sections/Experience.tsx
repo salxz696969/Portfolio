@@ -34,6 +34,7 @@ export function Experience({ dict }: { dict: Dictionary }) {
                   <ExperiencePhotos
                     images={stop.images}
                     name={copy.org}
+                    photoLabel={dict.experience.photo}
                     badge={stop.current ? dict.experience.current : undefined}
                   />
                   <div className={styles.body}>
