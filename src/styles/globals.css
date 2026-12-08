@@ -660,9 +660,9 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
   --btn-ink: var(--button-ink);
 }
 
-.btn-primary:hover {
+.btn-primary:is(:hover, :focus-visible) {
+  --btn-fill: color-mix(in srgb, var(--glass-accent-fill), var(--button-ink) 4%);
   filter: none;
-  background-color: color-mix(in srgb, var(--glass-accent-fill) 82%, var(--button));
 }
 
 .btn-ghost:hover {

@@ -184,17 +184,34 @@
   right: 28px;
   bottom: 28px;
   display: flex;
-  gap: 1px;
   overflow: hidden;
-  background: rgb(255 255 255 / 0.3);
   border-radius: 12px;
-  box-shadow: var(--shadow-soft);
+  background: var(--glass-accent-fill);
+  box-shadow: var(--glass-accent-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 .pdfZoom :global(.btn) {
   width: 48px;
   padding: 0;
   border-radius: 0;
+  background: transparent;
+  color: var(--button-ink);
+}
+
+.pdfZoom :global(.btn + .btn) {
+  border-inline-start: 1px solid rgb(255 255 255 / 0.3);
+}
+
+.pdfZoom :global(.btn:is(:hover, :focus-visible)) {
+  background-color: rgb(255 255 255 / 0.08);
+  filter: none;
+}
+
+.pdfZoom :global(.btn:focus-visible) {
+  outline-color: var(--button-ink);
+  outline-offset: -3px;
 }
 
 .panel:has(.links) {
