@@ -21,13 +21,13 @@ export function QuickContact({ dict }: { dict: Dictionary }) {
       </h2>
       <ContactForm dict={dict} variant="panel" />
       <ul
-        className="mt-[18px] grid list-none grid-cols-2 gap-2.5 border-t-[0.5px] border-line pt-[18px]"
+        className="mt-[18px] mb-0 grid list-none grid-cols-2 ps-0 gap-2.5 border-t-[0.5px] border-line pt-[18px]"
         aria-label={dict.social.listLabel}
       >
         {LINKS.map(({ id, href, handle, external }) => (
           <li key={id}>
             <a
-              className="btn btn-ghost w-full justify-start px-3.5 backdrop-filter-none [--btn-fill:var(--glass-inset)] [--btn-shadow:var(--glass-inset-shadow)]"
+              className="btn btn-ghost w-full justify-start px-3.5 backdrop-filter-none [--btn-fill:var(--popup-inset)] [--btn-shadow:inset_0_0_0_1px_var(--line)]"
               href={href}
               data-tooltip={handle}
               target={external ? "_blank" : undefined}

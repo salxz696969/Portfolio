@@ -9,8 +9,8 @@ interface ModalProps {
   closeLabel: string;
   /**
    * "document" for the CV: wide and tall on the PDF viewer's dark gray, with
-   * the close button top left. "glass" for the rest: a narrow frosted panel
-   * over a lighter backdrop, the close button top right.
+   * the close button top left. "glass" for the rest: a narrow solid panel in
+   * the theme's neutral pop-up gray (`popup`), the close button top right.
    */
   look?: "glass" | "document";
   children: ReactNode;
@@ -18,10 +18,10 @@ interface ModalProps {
 
 const LOOK = {
   glass: {
-    dialog: "backdrop:bg-[color-mix(in_srgb,var(--backdrop)_65%,transparent)]",
-    panel: "w-[min(440px,100%)] rounded-[20px] bg-(--glass-fill) shadow-(--glass-shadow) frost",
+    dialog: "backdrop:bg-(--popup-backdrop)",
+    panel: "w-[min(440px,100%)] rounded-[20px] popup",
     close:
-      "top-3.5 right-3.5 bg-(--glass-inset) text-muted shadow-(--glass-inset-shadow) hover:bg-[color-mix(in_srgb,var(--glass-inset),var(--text)_10%)] hover:text-fg",
+      "top-3.5 right-3.5 bg-(--popup-inset) text-muted shadow-[inset_0_0_0_1px_var(--line)] hover:bg-(--popup-inset-hover) hover:text-fg",
   },
   document: {
     dialog: "backdrop:bg-(--backdrop)",

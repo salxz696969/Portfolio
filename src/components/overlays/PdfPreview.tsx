@@ -10,9 +10,9 @@ import type { Dictionary } from "@/i18n";
 import styles from "./Overlays.module.css";
 import { PDF_STATUS } from "./pdfStatus";
 
-/** Zoom out and in, joined on the accent glass at the bottom right. */
+/** Zoom out and in, joined on a neutral gray pill at the bottom right. */
 const ZOOM_BUTTON =
-  "btn w-12 rounded-none bg-transparent p-0 text-button-ink hover:bg-white/8 hover:filter-none focus-visible:bg-white/8 focus-visible:filter-none focus-visible:-outline-offset-3 focus-visible:outline-button-ink [&+&]:border-s [&+&]:border-white/30";
+  "btn w-12 rounded-none bg-transparent p-0 text-(--pdf-ink) hover:bg-white/10 hover:filter-none focus-visible:bg-white/10 focus-visible:filter-none focus-visible:-outline-offset-3 focus-visible:outline-(--pdf-ink) [&+&]:border-s [&+&]:border-white/15";
 
 // Bypass immutable responses cached with the old content type.
 const workerUrl = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
@@ -130,7 +130,7 @@ export function PdfPreview({ copy }: { copy: Dictionary["cv"] }) {
         </div>
       )}
       {status === "ready" && (
-        <div className="absolute right-7 bottom-7 flex overflow-hidden rounded-xl bg-(--glass-accent-fill) shadow-(--glass-accent-shadow) frost max-sm:right-3.5 max-sm:bottom-3.5">
+        <div className="absolute right-7 bottom-7 flex overflow-hidden rounded-xl bg-(--fill-dark-strong) shadow-[0_4px_12px_rgb(0_0_0/0.3)] max-sm:right-3.5 max-sm:bottom-3.5">
           <button className={ZOOM_BUTTON} type="button" aria-label={copy.zoomOut} data-tooltip="" onClick={() => zoom(1 / ZOOM_STEP)}>
             <MagnifyingGlassMinus className="btn-glyph" />
           </button>

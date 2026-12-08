@@ -4,7 +4,7 @@ export const siteUrl = "https://saovisal.me";
 
 export const profile = {
   email: "saovisal12192005@gmail.com",
-  phoneDisplay: "+855 96 664 3834",
+  phoneDisplay: "(+855) 96 664 3834",
   phoneHref: "tel:+855966643834",
   github: "https://github.com/salxz696969",
   githubHandle: "salxz696969",

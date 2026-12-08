@@ -196,6 +196,16 @@
   /* Chrome's regular PDF viewer background. */
   --pdf-bg: #282828;
   --pdf-ink: #dddde0;
+  /* The message pop-up: plain neutral grays for each theme, never tinted by
+     the accent (the `popup` utility). */
+  --popup: #1c1d20;
+  --popup-ink: #ececee;
+  --popup-muted: #a1a1a6;
+  --popup-line: rgb(255 255 255 / 0.1);
+  --popup-inset: rgb(255 255 255 / 0.07);
+  --popup-inset-hover: rgb(255 255 255 / 0.12);
+  --popup-shadow: 0 30px 90px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --popup-backdrop: rgb(0 0 0 / 0.7);
   --bubble: rgb(0 18 48 / 0.9);
   --shadow-bubble: 0 16px 40px -18px rgb(0 0 0 / 0.8);
   --scrollbar: rgb(255 255 255 / 0.13);
@@ -283,6 +293,14 @@ html[data-theme="light"] {
   --backdrop: rgb(10 20 28 / 0.45);
   --shadow-panel: 0 0 0 1px rgb(15 30 40 / 0.06), 0 24px 64px rgb(15 30 40 / 0.16);
   --shadow-soft: 0 6px 18px rgb(15 30 40 / 0.18);
+  --popup: #ffffff;
+  --popup-ink: #1c1c1e;
+  --popup-muted: #636366;
+  --popup-line: rgb(0 0 0 / 0.08);
+  --popup-inset: rgb(0 0 0 / 0.045);
+  --popup-inset-hover: rgb(0 0 0 / 0.08);
+  --popup-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 24px 64px rgb(0 0 0 / 0.18);
+  --popup-backdrop: rgb(0 0 0 / 0.4);
   --track: rgb(15 30 40 / 0.12);
   --track-dot: #b3b5ba;
   --bubble: rgb(255 255 255 / 0.95);
@@ -665,6 +683,18 @@ html[data-drive] {
 @utility frost {
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+}
+
+/* A pop-up panel: the neutral pop-up fill, and the text, grays and lines
+   inside it set to the neutral ones too (fg, muted, line utilities follow). */
+@utility popup {
+  --text: var(--popup-ink);
+  --muted: var(--popup-muted);
+  --muted-2: var(--popup-muted);
+  --line: var(--popup-line);
+  background-color: var(--popup);
+  box-shadow: var(--popup-shadow);
+  color: var(--text);
 }
 
 @utility cap-blur {

@@ -33,7 +33,7 @@ const LOOK = {
     form: "mt-[22px] gap-2.5",
     row: "grid-cols-[1fr] gap-2.5",
     label: "sr-only",
-    field: `${FIELD} rounded-[10px] bg-(--glass-inset) text-[1rem] shadow-(--glass-inset-shadow) placeholder:text-[color:var(--contact-placeholder,var(--muted-2))] focus:shadow-[0_0_0_2px_rgb(var(--accent-rgb)/0.55)] aria-invalid:not-focus:shadow-[0_0_0_2px_rgb(var(--danger-rgb)/0.7)]`,
+    field: `${FIELD} rounded-[10px] bg-(--popup-inset) text-[1rem] shadow-[inset_0_0_0_1px_var(--line)] placeholder:text-[color:var(--contact-placeholder,var(--muted-2))] focus:shadow-[0_0_0_2px_rgb(var(--accent-rgb)/0.55)] aria-invalid:not-focus:shadow-[0_0_0_2px_rgb(var(--danger-rgb)/0.7)]`,
     input: "h-11 px-3.5 py-0",
     textarea: "h-[116px] px-3.5 py-3 leading-[1.45] resize-none",
     actions: "mt-1.5 flex-col items-stretch gap-2",
