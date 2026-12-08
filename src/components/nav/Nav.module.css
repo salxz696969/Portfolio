@@ -10,8 +10,7 @@
   gap: 24px;
   height: var(--nav-h);
   padding-inline: var(--gutter);
-  background: var(--bg);
-  transition: background-color 0.4s ease;
+  color: var(--cap-hover);
 }
 
 /* Keep the open appearance panel above the robot and the terminal dock. */
@@ -19,7 +18,7 @@
   z-index: calc(var(--z-robot) + 2);
 }
 
-/* The wordmark and Terminal share a glass capsule over the driving scene. */
+/* The wordmark and Terminal share a glass capsule. */
 .bar .start {
   position: relative;
   isolation: isolate;
@@ -32,30 +31,10 @@
   z-index: -1;
   border-radius: 999px;
   pointer-events: none;
-  transition:
-    background-color 0.4s ease,
-    box-shadow 0.4s ease,
-    backdrop-filter 0.4s ease;
-}
-
-:global(html[data-drive]) .bar {
-  background-color: transparent;
-  color: var(--cap-hover);
-}
-
-:global(html[data-drive]) .bar .start::before {
-  background-color: var(--cap-bg);
-  box-shadow: var(--cap-shadow);
+  background-color: var(--glass-fill);
+  box-shadow: var(--glass-shadow);
   -webkit-backdrop-filter: var(--cap-blur);
   backdrop-filter: var(--cap-blur);
-}
-
-:global(html[data-drive]) .bar :is(.prompt, .cursor) {
-  color: var(--cap-current);
-}
-
-:global(html[data-drive]) .bar .part {
-  color: var(--cap-icon);
 }
 
 /* With the section rail showing, the bar spans the screen edge to edge: the
@@ -76,7 +55,7 @@
 
 .prompt,
 .cursor {
-  color: var(--accent);
+  color: var(--cap-current);
 }
 
 .cursor {
@@ -168,7 +147,7 @@
 
 /* The language switch, an iOS segmented control (iOS 13–18): 32px tall, a 2px
    inset, 9px outer and 7px thumb corners, 13px text, bold when picked. The
-   thumb (the accent button fill, white text) is one shared ::before that
+   thumb (accent glass with white text) is one shared ::before that
    slides to the current segment. */
 .segmented {
   position: relative;
@@ -178,22 +157,14 @@
   height: 32px;
   padding: 2px;
   border-radius: 9px;
-  background: var(--fill);
+  background-color: var(--glass-fill);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--cap-blur);
+  backdrop-filter: var(--cap-blur);
   transition:
     background-color 0.4s ease,
     box-shadow 0.4s ease,
     backdrop-filter 0.4s ease;
-}
-
-:global(html[data-drive]) .segmented {
-  background-color: var(--cap-bg);
-  box-shadow: var(--cap-shadow);
-  -webkit-backdrop-filter: var(--cap-blur);
-  backdrop-filter: var(--cap-blur);
-}
-
-:global(html[data-drive]) .segmented button:not([aria-pressed="true"]) {
-  color: var(--cap-hover);
 }
 
 .segmented::before {
@@ -202,10 +173,8 @@
   inset: 2px auto 2px 2px;
   width: var(--seg, 56px);
   border-radius: 7px;
-  background: var(--button);
-  box-shadow:
-    0 3px 8px rgb(0 0 0 / 0.12),
-    0 3px 1px rgb(0 0 0 / 0.04);
+  background: var(--glass-accent-fill);
+  box-shadow: var(--glass-accent-shadow);
   transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
@@ -233,7 +202,7 @@
 }
 
 .segmented button[aria-pressed="true"] {
-  color: #fff;
+  color: var(--button-ink);
   font-weight: 600;
   cursor: default;
 }
@@ -285,16 +254,15 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  margin: 0;
-  padding: 3px 0;
+  margin: 0 0 0 -12px;
+  padding: 10px 12px;
   border-radius: 22px;
+  background: var(--glass-fill);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--cap-blur);
+  backdrop-filter: var(--cap-blur);
   list-style: none;
   pointer-events: auto;
-  transition:
-    background-color 0.4s ease,
-    box-shadow 0.4s ease,
-    padding 0.4s var(--ease),
-    margin 0.4s var(--ease);
 }
 
 .rail a {
@@ -303,14 +271,8 @@
   gap: 10px;
   /* Tall enough to meet the next item, so the space between them is hoverable. */
   padding: 12px 0;
-  color: var(--rail-ink, var(--muted-2));
+  color: var(--cap-icon);
   transition: color 0.35s var(--ease);
-}
-
-/* On the light page the paler gray blends in: the rail takes the stronger one
-   (a variable, so the current and hovered items' accent still wins). */
-:global(html[data-theme="light"]) .rail {
-  --rail-ink: var(--muted);
 }
 
 .rail a svg {
@@ -353,7 +315,7 @@
 }
 
 .rail a[aria-current] {
-  color: var(--accent);
+  color: var(--cap-current);
 }
 
 .rail a[aria-current] .tick {
@@ -393,31 +355,13 @@
   }
 }
 
-/* On the experience map (the tour sets html[data-drive]) the bright scene
-   runs under the rail, so the same rail, styled and animated as on every other
-   section, sits on a frosted glass capsule that grows with its hover names. Its
-   padding is taken back by the margin, so the icons stay where they are. */
-:global(html[data-drive]) .rail ol {
-  margin-left: -12px;
-  padding: 10px 12px;
-  background: var(--cap-bg);
-  box-shadow: var(--cap-shadow);
-  backdrop-filter: var(--cap-blur);
-  -webkit-backdrop-filter: var(--cap-blur);
-}
-:global(html[data-drive]) .rail {
-  --rail-ink: var(--cap-icon);
-}
-:global(html[data-drive]) .rail a[aria-current] {
-  color: var(--cap-current);
-}
 /* The path in the wordmark: ~/sao-visal/<section>/<part>. */
 .crumb b {
   font-weight: inherit;
 }
 
 .crumb .part {
-  color: var(--muted);
+  color: var(--cap-icon);
 }
 
 @media (max-width: 720px) {

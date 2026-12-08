@@ -99,7 +99,7 @@ export function Projects({ dict }: { dict: Dictionary }) {
                       )}
                       {project.code && (
                         <a
-                          className={`btn ${styles.codeLink}`}
+                          className={`btn btn-ghost ${styles.codeLink}`}
                           href={project.code}
                           target="_blank"
                           rel="noopener noreferrer"

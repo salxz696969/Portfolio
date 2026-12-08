@@ -22,9 +22,11 @@
   background: var(--backdrop);
 }
 
+.dialog:has(.links)::backdrop {
+  background: color-mix(in srgb, var(--backdrop) 65%, transparent);
+}
+
 .panel {
-  --overlay-control-bg: var(--fill-strong);
-  --overlay-control-ink: var(--text);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -123,17 +125,13 @@
 }
 
 .dialog[data-size="wide"] .close,
-.cvHeader :global(.btn),
-.panel:has(.links) .close,
-.linkGrid :global(.btn) {
+.cvHeader :global(.btn) {
   background: var(--overlay-control-bg);
   color: var(--overlay-control-ink);
 }
 
 .dialog[data-size="wide"] .close:hover,
-.cvHeader :global(.btn):hover,
-.panel:has(.links) .close:hover,
-.linkGrid :global(.btn):hover {
+.cvHeader :global(.btn):hover {
   background: color-mix(in srgb, var(--overlay-control-bg), var(--overlay-control-ink) 16%);
   filter: none;
 }
@@ -200,18 +198,28 @@
 }
 
 .panel:has(.links) {
-  background: var(--fill);
+  background: var(--glass-fill);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
-:global(html[data-theme="light"]) .panel:has(.links) {
-  --overlay-control-bg: var(--fill-dark-strong);
-  --overlay-control-ink: var(--button-ink);
+.panel:has(.links) .close,
+.linkGrid :global(.btn-ghost) {
+  background: var(--glass-inset);
+  box-shadow: var(--glass-inset-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.panel:has(.links) .close:hover,
+.linkGrid :global(.btn-ghost):hover {
+  background: color-mix(in srgb, var(--glass-inset), var(--text) 10%);
+  filter: none;
 }
 
 .links {
-  --contact-field-fill: var(--overlay-control-bg);
-  --contact-field-ink: var(--overlay-control-ink);
-  --contact-placeholder: color-mix(in srgb, var(--contact-field-ink), var(--muted) 35%);
+  --contact-placeholder: color-mix(in srgb, var(--text), var(--muted) 35%);
   padding: 26px 24px 24px;
 }
 

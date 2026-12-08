@@ -22,11 +22,31 @@
   --muted: color-mix(in srgb, var(--robot-accent) 10%, #a6b0b5);
   --muted-2: color-mix(in srgb, var(--robot-accent) 12%, #6c787e);
   --danger: #ff6b8a;
-  /* Plain iOS-style controls (everything except the robot's own screens):
-     filled buttons in the accent's deep shade that white text reads on, gray fills
-     for secondary buttons, fields and the language switch. */
+  /* The solid accent is also used by the robot and the scene's active markers. */
   --button: #0a74d1;
   --button-ink: #fff;
+  --glass-blur: blur(20px) saturate(1.55);
+  --glass-dark-fill: rgb(21 27 37 / 0.79);
+  --glass-dark-shadow:
+    0 8px 24px rgb(3 10 23 / 0.32),
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  --glass-fill: var(--glass-dark-fill);
+  --glass-shadow: var(--glass-dark-shadow);
+  --cap-blur: var(--glass-blur);
+  --cap-icon: var(--text);
+  --cap-hover: #fff;
+  --cap-current: var(--accent);
+  --cap-fold: var(--fill);
+  --cap-fold-blend: darken;
+  --glass-inset: rgb(255 255 255 / 0.08);
+  --glass-inset-shadow: inset 0 0 0 1px var(--line);
+  /* Deepen the accent before adding transparency to keep white labels legible. */
+  --glass-accent-fill: color-mix(in srgb, color-mix(in srgb, var(--button) 78%, #000) 84%, transparent);
+  --glass-accent-shadow:
+    0 4px 12px rgb(3 10 23 / 0.2),
+    inset 0 1px 0 rgb(255 255 255 / 0.42),
+    inset 0 0 0 1px rgb(255 255 255 / 0.22);
   /* One neutral gray for every accent, never tinted. */
   --fill-dark: #1f2124;
   --fill-dark-strong: #45484d;
@@ -116,7 +136,17 @@ html[data-theme="light"] {
   --muted-2: color-mix(in srgb, var(--robot-accent) 12%, #505c64);
   --danger: #c8243f;
   --danger-rgb: 200 36 63;
-  /* White fills for secondary buttons, the language switch and fields. */
+  --glass-fill: rgb(246 249 252 / 0.76);
+  --glass-shadow:
+    0 0 0 1px rgb(11 26 48 / 0.08),
+    0 8px 24px rgb(3 10 23 / 0.18),
+    inset 0 0 0 1px rgb(255 255 255 / 0.86);
+  --glass-inset: rgb(39 74 104 / 0.08);
+  --cap-icon: #4a5a72;
+  --cap-hover: #0b1a30;
+  --cap-current: var(--button);
+  --cap-fold: #eef1f5;
+  --cap-fold-blend: lighten;
   --fill: #ffffffff;
   --fill-strong: #b3b5ba;
   --fill-hover: #cfd0d4;
@@ -368,31 +398,13 @@ html[data-locale="ja"] {
   word-break: auto-phrase;
 }
 
-/* The glass capsules the rail and the social dock sit on over the experience
-   map (html[data-drive]): background, edge, icons, hover and current item.
-   Frosted white glass with slate icons. The mail icon's fold takes the
-   capsule's colour, and being lighter than the icon it needs the lighter
-   blend (.solid-mail). */
+/* Tooltips use the light-theme colors over the driving scene. */
 html[data-drive] {
-  --cap-bg: rgb(246 249 252 / 0.86);
-  --cap-edge: rgb(255 255 255 / 0.9);
-  --cap-blur: blur(28px) saturate(1.8);
-  /* A faint dark outline and a deeper shadow lift it off the bright map. */
-  --cap-shadow:
-    0 0 0 1px rgb(11 26 48 / 0.1),
-    0 12px 32px rgb(3 10 23 / 0.28),
-    inset 0 0 0 1px var(--cap-edge);
-  --cap-icon: #4a5a72;
-  --cap-hover: #0b1a30;
-  --cap-current: var(--button);
-  --cap-fold: #eef1f5;
-  --cap-fold-blend: lighten;
-  /* Tooltips over the bright map are NexTask's light-theme ones, in both themes. */
   --tip-bg: #1e293b;
   --tip-ink: #ffffff;
 }
 
-/* The drive keeps moving behind these panels, so use plain fills on phones. */
+/* Skip the backdrop blur on phones while the driving scene is moving. */
 @media (max-width: 759px), (pointer: coarse) {
   html[data-drive] {
     --cap-blur: none;
@@ -549,10 +561,7 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 
 /* ── Buttons ────────────────────────────────────────────── */
 
-/* iOS buttons from before the glass redesign, at iPhone's regular size: flat
-   fills, 44px tall with 15px medium text (small: 32px, 13px), plain 12px
-   corners, dimmed while pressed. The site's font is wide, so anything bigger
-   or bolder crowds the button. */
+/* Buttons are 44px tall with 15px medium text (small: 32px, 13px). */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -623,7 +632,7 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 }
 
 .btn-ghost .solid-mail {
-  --mail-fold: var(--fill);
+  --mail-fold: var(--bg-raise);
 }
 
 .btn-logo,
@@ -635,14 +644,30 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
   object-fit: contain;
   overflow: visible;
 }
-.btn-primary {
-  background: var(--button);
-  color: var(--button-ink);
+
+.btn-primary,
+.btn-ghost {
+  background-color: var(--btn-fill, var(--glass-fill));
+  box-shadow: var(--btn-shadow, var(--glass-shadow));
+  color: var(--btn-ink, var(--text));
+  -webkit-backdrop-filter: var(--cap-blur);
+  backdrop-filter: var(--cap-blur);
 }
 
-.btn-ghost {
-  background: var(--fill);
-  color: var(--text);
+.btn-primary {
+  --btn-fill: var(--glass-accent-fill);
+  --btn-shadow: var(--glass-accent-shadow);
+  --btn-ink: var(--button-ink);
+}
+
+.btn-primary:hover {
+  filter: none;
+  background-color: color-mix(in srgb, var(--glass-accent-fill) 82%, var(--button));
+}
+
+.btn-ghost:hover {
+  filter: none;
+  background-color: color-mix(in srgb, var(--btn-fill, var(--glass-fill)), var(--btn-ink, var(--text)) 10%);
 }
 
 /* StableLabel: every language's label in one cell, only the current one seen. */

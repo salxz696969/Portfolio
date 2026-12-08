@@ -34,7 +34,7 @@
 /* ── Bento ──────────────────────────────────────────────── */
 
 /* Row 1: the intro (two columns) and "now"; row 2: education, location,
-   languages. Plain flat tiles, 16px corners, no outlines. */
+   languages. */
 .bento {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -49,7 +49,10 @@
   margin: 0;
   padding: 20px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--fill) 72%, transparent);
+  background: var(--tile-fill, var(--glass-fill));
+  box-shadow: var(--tile-shadow, var(--glass-shadow));
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 .intro {
@@ -59,9 +62,9 @@
   line-height: 1.6;
 }
 
-/* The one solid tile: what I'm doing right now. */
 .now {
-  background: var(--button);
+  --tile-fill: var(--glass-accent-fill);
+  --tile-shadow: var(--glass-accent-shadow);
   color: var(--button-ink);
 }
 

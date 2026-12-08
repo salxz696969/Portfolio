@@ -30,7 +30,7 @@
   display: none;
 }
 
-/* ── The form: iOS filled fields, as in the message pop-up ── */
+/* ── The form ── */
 
 .form label > span {
   color: var(--muted);
@@ -41,7 +41,6 @@
 .form :is(input, textarea) {
   border: 0;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--fill) 72%, transparent);
   transition: box-shadow 0.2s ease;
 }
 
@@ -64,7 +63,7 @@
   box-shadow: 0 0 0 2px rgb(var(--danger-rgb) / 0.7);
 }
 
-/* ── Links: gray buttons like the hero's, two to a row ── */
+/* ── Links, two to a row ── */
 
 .links {
   display: grid;

@@ -144,7 +144,7 @@ button:is(.expand, .navArrow):is(:hover, :focus-visible) {
 }
 
 button.expand:is(:hover, :focus-visible) {
-  --control-bg: var(--button);
+  --control-bg: var(--glass-accent-fill);
   color: var(--button-ink);
 }
 

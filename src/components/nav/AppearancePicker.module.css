@@ -7,17 +7,9 @@
   padding: 0;
 }
 
-:global(html[data-drive]) .trigger {
-  background-color: var(--cap-bg);
-  color: var(--cap-hover);
-  box-shadow: var(--cap-shadow);
-  -webkit-backdrop-filter: var(--cap-blur);
-  backdrop-filter: var(--cap-blur);
-}
-
 /* The pop-up under the button, aligned to its right edge. */
 .panel {
-  --appearance-fill: var(--fill);
+  --appearance-fill: var(--bg-raise);
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
@@ -26,9 +18,10 @@
   overflow-y: auto;
   padding: 14px 14px 10px;
   border-radius: 12px;
-  background: var(--appearance-fill);
-  box-shadow: var(--shadow-panel);
-  border: 1px solid var(--line);
+  background: var(--glass-fill);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--cap-blur);
+  backdrop-filter: var(--cap-blur);
   transform-origin: top right;
   animation: var(--popup-enter, none);
 }
@@ -71,7 +64,7 @@
   padding: 8px 4px 6px;
   border: 0;
   border-radius: 10px;
-  background: var(--appearance-fill);
+  background: var(--choice-fill, transparent);
   color: var(--text);
   font: inherit;
   cursor: pointer;
@@ -155,7 +148,7 @@
   content: "";
   position: absolute;
   inset: 2px;
-  border: 2px solid var(--appearance-fill);
+  border: 2px solid var(--choice-fill, var(--appearance-fill));
   border-radius: inherit;
   background-color: inherit;
   background-clip: padding-box;
@@ -166,7 +159,7 @@
 }
 
 .choice[aria-pressed="true"]:has(:where(.customDot)) {
-  --appearance-fill: var(--fill-hover);
+  --choice-fill: var(--glass-inset);
 }
 
 .name {
@@ -181,7 +174,7 @@
 
 @media (hover: hover) {
   .choice:hover {
-    --appearance-fill: var(--fill-strong);
+    --choice-fill: var(--glass-inset);
   }
 
   .choice:hover .name {

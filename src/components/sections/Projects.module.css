@@ -151,9 +151,9 @@
 }
 
 .links .codeLink {
-  border: 1px solid color-mix(in srgb, var(--muted) 62%, transparent);
-  background: var(--bg-dark);
-  color: var(--button-ink);
+  --btn-fill: var(--glass-dark-fill);
+  --btn-shadow: var(--glass-dark-shadow);
+  --btn-ink: var(--button-ink);
 }
 
 .external {
