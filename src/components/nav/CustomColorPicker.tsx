@@ -55,14 +55,12 @@ export function CustomColorPicker({
     <div className="grid origin-top animate-[var(--popup-enter,none)] gap-3 px-[7px] pt-2 pb-1.5">
       <div className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-2">
         <span className="size-11 rounded-xl border border-line" style={{ backgroundColor: color }} aria-hidden="true" />
-        {/* The label sits on the field's top edge, over the pop-up's fill. */}
-        <label className="relative min-w-0">
-          <span className="absolute top-0 left-2 -translate-y-1/2 bg-(--appearance-fill) px-1 text-[11px] leading-[1.15] text-muted">
-            {labels.color}
-          </span>
+        {/* The label notches the field's top border (a legend), so no fill has to hide the line on the glass. */}
+        <div className="relative min-w-0">
           <input
-            className={`h-10 w-full rounded-lg border border-line bg-transparent px-3 py-0 font-code text-[13px] leading-[normal] text-fg placeholder:text-muted ${FOCUS_RING}`}
+            className={`relative h-10 w-full rounded-lg border-0 bg-transparent px-3 py-0 font-code text-[13px] leading-[normal] text-fg placeholder:text-muted ${FOCUS_RING}`}
             type="text"
+            aria-label={labels.color}
             value={draft?.value ?? color.toUpperCase()}
             placeholder="#52C2FF, rgb(), hsl()…"
             spellCheck={false}
@@ -75,7 +73,13 @@ export function CustomColorPicker({
               if (event.key === "Enter" && !invalid) event.currentTarget.blur();
             }}
           />
-        </label>
+          <fieldset
+            className="pointer-events-none absolute inset-x-0 -top-1.5 bottom-0 m-0 min-w-0 rounded-lg border border-line px-2 py-0"
+            aria-hidden="true"
+          >
+            <legend className="px-1 text-[11px] leading-3 text-muted">{labels.color}</legend>
+          </fieldset>
+        </div>
         {invalid && (
           <span id={errorId} className="col-start-2 text-[11px] leading-[1.25] text-muted">
             {labels.invalid}
