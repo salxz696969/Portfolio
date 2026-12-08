@@ -372,6 +372,12 @@
   transition: color 0.3s ease;
 }
 
+.tick[data-dir="portfolio-tui"]::after {
+  content: "~ $ cd portfolio\A-tui";
+  white-space: pre;
+  background-position: calc(4ch + 3px) calc(100% - 3px);
+}
+
 .tick[data-done]::after {
   color: rgb(var(--term));
   animation: term-cursor 1.1s steps(1, end) infinite;
