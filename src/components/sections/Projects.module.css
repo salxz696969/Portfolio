@@ -6,7 +6,7 @@
   /* Wide screens, with the tour: the screenshot runs close to the line. The
      text leaves room for the station's `cd` prompt and the robot. */
   --shot-gap: 36px;
-  --text-gap: 165px;
+  --text-gap: 176px;
   /* The line's colours, as "r g b": the azure line, and bash's green (its own
      colour, not the accent) for the stations, the stretch of line round each
      (from --glow-above above it to --glow-below below it) and the `cd` prompt beside it. */
@@ -146,6 +146,7 @@
 
 .links > a {
   gap: 7px;
+  height: 40px;
   padding-inline: 10px;
   font-size: 0.8125rem;
 }
@@ -370,12 +371,6 @@
   white-space: nowrap;
   transform: translateY(-50%);
   transition: color 0.3s ease;
-}
-
-.tick[data-dir="portfolio-tui"]::after {
-  content: "~ $ cd portfolio\A-tui";
-  white-space: pre;
-  background-position: calc(4ch + 3px) calc(100% - 3px);
 }
 
 .tick[data-done]::after {
