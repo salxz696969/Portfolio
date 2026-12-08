@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { japanese, khmer, mono, sans } from "@/app/fonts";
+import { japanese, khmer, mono, quicksand, sans } from "@/app/fonts";
 import { profile } from "@/content/profile";
 import { defaultLocale, LOCALE_STORAGE_KEY, localeTag } from "@/i18n";
 import { appearanceBoot } from "./appearanceBoot";
@@ -33,7 +33,7 @@ export function Document({ children }: { children: ReactNode }) {
     <html
       lang={localeTag[defaultLocale]}
       data-locale={defaultLocale}
-      className={`${sans.variable} ${mono.variable} ${khmer.variable} ${japanese.variable}`}
+      className={`${quicksand.variable} ${sans.variable} ${mono.variable} ${khmer.variable} ${japanese.variable}`}
       suppressHydrationWarning
     >
       <body>

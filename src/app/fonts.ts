@@ -1,6 +1,13 @@
 import { Noto_Sans_JP } from "next/font/google";
 import localFont from "next/font/local";
 
+export const quicksand = localFont({
+  src: "./fonts/Quicksand.woff2",
+  weight: "300 700",
+  variable: "--font-quicksand",
+  display: "swap",
+});
+
 export const sans = localFont({
   src: [
     { path: "./fonts/BeVietnamPro-Light.woff2", weight: "300" },
@@ -11,6 +18,7 @@ export const sans = localFont({
   ],
   variable: "--font-sans",
   display: "swap",
+  preload: false,
 });
 
 export const mono = localFont({

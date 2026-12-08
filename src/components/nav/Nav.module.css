@@ -149,7 +149,7 @@
 }
 
 .tuiLabel {
-  font-family: var(--font-sans), sans-serif;
+  font-family: var(--site-font), sans-serif;
 }
 
 /* Small screens show the terminal icon with its tooltip. */
@@ -395,7 +395,7 @@
 
 /* On the experience map (the tour sets html[data-drive]) the bright scene
    runs under the rail, so the same rail, styled and animated as on every other
-   section, sits on a dark glass capsule that grows with its hover names. Its
+   section, sits on a frosted glass capsule that grows with its hover names. Its
    padding is taken back by the margin, so the icons stay where they are. */
 :global(html[data-drive]) .rail ol {
   margin-left: -12px;
@@ -405,12 +405,8 @@
   backdrop-filter: var(--cap-blur);
   -webkit-backdrop-filter: var(--cap-blur);
 }
-:global(html[data-drive]) .rail a {
-  color: var(--cap-icon);
-}
-:global(html[data-drive]) .rail a:hover,
-:global(html[data-drive]) .rail a:focus-visible {
-  color: var(--cap-hover);
+:global(html[data-drive]) .rail {
+  --rail-ink: var(--cap-icon);
 }
 :global(html[data-drive]) .rail a[aria-current] {
   color: var(--cap-current);

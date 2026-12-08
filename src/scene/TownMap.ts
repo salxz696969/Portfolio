@@ -726,11 +726,11 @@ export class TownMap {
   }
 
   /** Writes the names on the road signs (home's province, the city); `force` repaints them anyway, once fonts load. */
-  setPlaces(places: { home: string; city: string }, force = false) {
+  setPlaces(places: { home: string; city: string }, force = false, font?: string) {
     if (!force && places.home === this.places.home && places.city === this.places.city) return;
     this.places = { ...places };
-    this.landmarks[0]?.sign?.rename(places.home);
-    this.citySign?.rename(places.city);
+    this.landmarks[0]?.sign?.rename(places.home, font);
+    this.citySign?.rename(places.city, font);
   }
 
   dispose() {

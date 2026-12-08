@@ -1,4 +1,4 @@
-/* Design tokens: deep navy + azure (the default accent), Be Vietnam Pro + DM Mono (Kantumruy Pro for Khmer).
+/* Design tokens: deep navy + azure (the default accent), Quicksand for English and DM Mono for terminal text.
    The 3D scene reads its colours from these (--robot-*, components/tour/Tour.tsx). */
 :root {
   --bg-dark: color-mix(in srgb, var(--robot-accent) 3%, #090909);
@@ -68,7 +68,8 @@
   --tip-bg: #94a3b8;
   --tip-ink: #0f172a;
   --radius: 16px;
-  --font: var(--font-sans), var(--font-khmer), var(--font-ja), Inter, system-ui, sans-serif;
+  --site-font: var(--font-sans);
+  --font: var(--site-font), var(--font-khmer), var(--font-ja), Inter, system-ui, sans-serif;
   --mono: var(--font-mono), var(--font-khmer), var(--font-ja), ui-monospace, SFMono-Regular, Menlo, monospace;
   --nav-h: 76px;
   --gutter: clamp(20px, 5vw, 72px);
@@ -85,6 +86,10 @@
   /* The robot's own canvas and its drag handle, over everything. */
   --z-robot: 30;
   color-scheme: dark;
+}
+
+html[lang="en"] {
+  --site-font: var(--font-quicksand);
 }
 
 /* Light mode (html[data-theme="light"], set before paint by the boot script in
@@ -132,12 +137,6 @@ html[data-theme="light"] {
   --mark-light: #0b1216;
   --tip-bg: #1e293b;
   --tip-ink: #ffffff;
-}
-
-html[data-theme="light"][data-dev-light-fill] {
-  --fill: var(--dev-light-fill);
-  --fill-hover: color-mix(in srgb, var(--fill) 94%, black);
-  --fill-strong: color-mix(in srgb, var(--fill) 82%, black);
 }
 
 /* Accent colours (html[data-accent], picked in nav/AppearancePicker.tsx).

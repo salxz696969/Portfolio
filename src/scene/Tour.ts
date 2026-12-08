@@ -223,7 +223,7 @@ function sceneFonts(): SceneFonts {
       .filter(Boolean)
       .join(", ");
   return {
-    sans: stack("--font-sans", "--font-khmer", "--font-ja", "sans-serif"),
+    sans: stack("--site-font", "--font-khmer", "--font-ja", "sans-serif"),
     mono: stack("--font-mono", "--font-khmer", "--font-ja", "monospace"),
   };
 }
@@ -568,10 +568,12 @@ export class Tour {
     this.copy = copy;
     this.deck.setGroups(copy.stack);
     this.map.setPlaces(copy.places);
-    this.redrawWhenFontsLoad();
-    // Card and section heights change with the language: re-measure once React has painted.
+    // Read the locale's font and layout after React updates the document language.
     requestAnimationFrame(() => {
-      if (!this.destroyed) ScrollTrigger.refresh();
+      if (this.destroyed) return;
+      Object.assign(this.fonts, sceneFonts());
+      this.redrawWhenFontsLoad();
+      ScrollTrigger.refresh();
     });
   }
 
@@ -853,7 +855,7 @@ export class Tour {
       .then(() => {
         if (this.destroyed) return;
         this.deck.redraw();
-        this.map.setPlaces(this.copy.places, true);
+        this.map.setPlaces(this.copy.places, true, this.fonts.sans);
       });
   }
 

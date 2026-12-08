@@ -253,7 +253,7 @@ export function palm(kit: Kit, parent: Object3D, x: number, z: number, size = 1)
 /** A road sign that can be renamed (when the language changes). */
 export interface PlaceSign {
   group: Group;
-  rename(name: string): void;
+  rename(name: string, font?: string): void;
 }
 
 /** A roadside place sign, with its painted face toward +z. */
@@ -277,9 +277,9 @@ export function placeSign(kit: Kit, parent: Object3D, place: keyof typeof ROAD_P
   parent.add(group);
   return {
     group,
-    rename(name) {
+    rename(name, family = font) {
       face.map?.dispose();
-      face.map = placeSignTexture(place, name, font);
+      face.map = placeSignTexture(place, name, family);
       face.needsUpdate = true;
     },
   };
