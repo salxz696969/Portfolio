@@ -15,7 +15,7 @@ export function CvViewer({ dict }: { dict: Dictionary }) {
           no title text; the dialog is named by its aria-label. */}
       <header className="flex min-h-[52px] items-center justify-end gap-3 py-2 pr-4 pl-[60px]">
         <a
-          className="btn btn-small btn-ghost [--btn-fill:var(--overlay-control-bg)] [--btn-ink:var(--overlay-control-ink)] hover:bg-[color-mix(in_srgb,var(--overlay-control-bg),var(--overlay-control-ink)_16%)]"
+          className="btn btn-small btn-primary"
           href={profile.cvPath}
           download="Sao_Visal-CV.pdf"
         >
@@ -23,7 +23,7 @@ export function CvViewer({ dict }: { dict: Dictionary }) {
           {dict.cv.download}
         </a>
       </header>
-      <div className="relative min-h-0 min-w-0 flex-1 bg-(--pdf-bg) [--scrollbar:rgb(255_255_255/0.25)]">
+      <div className="relative min-h-0 min-w-0 flex-1 bg-(--popup-well) [--scrollbar:color-mix(in_srgb,var(--text)_25%,transparent)]">
         <Suspense
           fallback={
             <p className={PDF_STATUS} role="status">

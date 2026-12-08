@@ -10,9 +10,9 @@ import type { Dictionary } from "@/i18n";
 import styles from "./Overlays.module.css";
 import { PDF_STATUS } from "./pdfStatus";
 
-/** Zoom out and in, joined on a neutral gray pill at the bottom right. */
+/** Zoom out and in round the current zoom, on a pop-up gray pill at the bottom centre. */
 const ZOOM_BUTTON =
-  "btn w-12 rounded-none bg-transparent p-0 text-(--pdf-ink) hover:bg-white/10 hover:filter-none focus-visible:bg-white/10 focus-visible:filter-none focus-visible:-outline-offset-3 focus-visible:outline-(--pdf-ink) [&+&]:border-s [&+&]:border-white/15";
+  "btn btn-small w-8 rounded-[10px] bg-transparent p-0 text-fg hover:bg-(--popup-inset-hover) hover:filter-none focus-visible:bg-(--popup-inset-hover) focus-visible:outline-2 focus-visible:outline-accent";
 
 // Bypass immutable responses cached with the old content type.
 const workerUrl = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
@@ -46,6 +46,7 @@ export function PdfPreview({ copy }: { copy: Dictionary["cv"] }) {
   const pages = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<PDFViewer>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [percent, setPercent] = useState(100);
 
   useEffect(() => {
     const container = scroll.current;
@@ -71,6 +72,10 @@ export function PdfPreview({ copy }: { copy: Dictionary["cv"] }) {
     eventBus.on("pagesinit", () => {
       viewer.currentScaleValue = "page-fit";
       setStatus("ready");
+    }, { signal });
+
+    eventBus.on("scalechanging", ({ scale }: { scale: number }) => {
+      setPercent(Math.round(scale * 100));
     }, { signal });
 
     const resize = new ResizeObserver(() => {
@@ -130,10 +135,13 @@ export function PdfPreview({ copy }: { copy: Dictionary["cv"] }) {
         </div>
       )}
       {status === "ready" && (
-        <div className="absolute right-7 bottom-7 flex overflow-hidden rounded-xl bg-(--fill-dark-strong) shadow-[0_4px_12px_rgb(0_0_0/0.3)] max-sm:right-3.5 max-sm:bottom-3.5">
+        <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-[14px] bg-(--popup) p-1 shadow-(--popup-shadow) max-sm:bottom-3">
           <button className={ZOOM_BUTTON} type="button" aria-label={copy.zoomOut} data-tooltip="" onClick={() => zoom(1 / ZOOM_STEP)}>
             <MagnifyingGlassMinus className="btn-glyph" />
           </button>
+          <span className="min-w-11 text-center font-code text-[12px] text-muted tabular-nums" aria-hidden="true">
+            {percent}%
+          </span>
           <button className={ZOOM_BUTTON} type="button" aria-label={copy.zoomIn} data-tooltip="" onClick={() => zoom(ZOOM_STEP)}>
             <MagnifyingGlassPlus className="btn-glyph" />
           </button>

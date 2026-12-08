@@ -193,12 +193,11 @@
   /* The experience banner's route bar, its dots, the PDF's backdrop, the speech bubble. */
   --track: rgb(255 255 255 / 0.14);
   --track-dot: #2c2f33;
-  /* Chrome's regular PDF viewer background. */
-  --pdf-bg: #282828;
-  --pdf-ink: #dddde0;
-  /* The message pop-up: plain neutral grays for each theme, never tinted by
-     the accent (the `popup` utility). */
+  /* The pop-ups (CV viewer, message form): plain neutral grays for each
+     theme, never tinted by the accent (the `popup` utility); the well is the
+     CV's backdrop. */
   --popup: #1c1d20;
+  --popup-well: #121315;
   --popup-ink: #ececee;
   --popup-muted: #a1a1a6;
   --popup-line: rgb(255 255 255 / 0.1);
@@ -294,6 +293,7 @@ html[data-theme="light"] {
   --shadow-panel: 0 0 0 1px rgb(15 30 40 / 0.06), 0 24px 64px rgb(15 30 40 / 0.16);
   --shadow-soft: 0 6px 18px rgb(15 30 40 / 0.18);
   --popup: #ffffff;
+  --popup-well: #eeeff1;
   --popup-ink: #1c1c1e;
   --popup-muted: #636366;
   --popup-line: rgb(0 0 0 / 0.08);
