@@ -25,8 +25,10 @@
   /* The solid accent is also used by the robot and the scene's active markers. */
   --button: #0a74d1;
   --button-ink: #fff;
-  --glass-blur: blur(20px) saturate(1.55);
-  --glass-dark-fill: rgb(21 27 37 / 0.79);
+  --glass-strength: 1;
+  --glass-opacity: calc(100% * var(--glass-strength));
+  --glass-blur: blur(calc(20px * var(--glass-strength))) saturate(calc(1 + 0.55 * var(--glass-strength)));
+  --glass-dark-fill: rgb(21 27 37 / calc(0.79 * var(--glass-strength)));
   --glass-dark-shadow:
     0 8px 24px rgb(3 10 23 / 0.32),
     inset 0 1px 0 rgb(255 255 255 / 0.2),
@@ -39,10 +41,11 @@
   --cap-current: var(--accent);
   --cap-fold: var(--fill);
   --cap-fold-blend: darken;
-  --glass-inset: rgb(255 255 255 / 0.08);
+  --glass-inset: rgb(255 255 255 / calc(0.08 * var(--glass-strength)));
   --glass-inset-shadow: inset 0 0 0 1px var(--line);
   /* Deepen the accent before adding transparency to keep white labels legible. */
-  --glass-accent-fill: color-mix(in srgb, color-mix(in srgb, var(--button) 78%, #000) 84%, transparent);
+  --glass-accent-tint: color-mix(in srgb, color-mix(in srgb, var(--button) 78%, #000) 84%, transparent);
+  --glass-accent-fill: color-mix(in srgb, var(--glass-accent-tint) var(--glass-opacity), transparent);
   --glass-accent-shadow:
     0 4px 12px rgb(3 10 23 / 0.2),
     inset 0 1px 0 rgb(255 255 255 / 0.42),
@@ -65,8 +68,6 @@
   /* The experience banner's route bar, its dots, the PDF's backdrop, the speech bubble. */
   --track: rgb(255 255 255 / 0.14);
   --track-dot: #2c2f33;
-  --banner: rgb(7 20 38 / 0.92);
-  --shadow-banner: 0 18px 50px rgb(0 0 0 / 0.45);
   /* Chrome's regular PDF viewer background. */
   --pdf-bg: #282828;
   --pdf-ink: #dddde0;
@@ -136,12 +137,12 @@ html[data-theme="light"] {
   --muted-2: color-mix(in srgb, var(--robot-accent) 12%, #505c64);
   --danger: #c8243f;
   --danger-rgb: 200 36 63;
-  --glass-fill: rgb(246 249 252 / 0.76);
+  --glass-fill: rgb(246 249 252 / calc(0.76 * var(--glass-strength)));
   --glass-shadow:
     0 0 0 1px rgb(11 26 48 / 0.08),
     0 8px 24px rgb(3 10 23 / 0.18),
     inset 0 0 0 1px rgb(255 255 255 / 0.86);
-  --glass-inset: rgb(39 74 104 / 0.08);
+  --glass-inset: rgb(39 74 104 / calc(0.08 * var(--glass-strength)));
   --cap-icon: #4a5a72;
   --cap-hover: #0b1a30;
   --cap-current: var(--button);
@@ -158,8 +159,6 @@ html[data-theme="light"] {
   --shadow-soft: 0 6px 18px rgb(15 30 40 / 0.18);
   --track: rgb(15 30 40 / 0.12);
   --track-dot: #b3b5ba;
-  --banner: rgb(255 255 255 / 0.94);
-  --shadow-banner: 0 0 0 1px rgb(15 30 40 / 0.06), 0 18px 50px rgb(15 30 40 / 0.22);
   --bubble: rgb(255 255 255 / 0.95);
   --shadow-bubble: 0 16px 40px -18px rgb(15 30 40 / 0.45);
   --scrollbar: rgb(15 30 40 / 0.2);
@@ -270,7 +269,6 @@ html[data-theme="dark"][data-accent="gold"] {
   --surface: #1f1b0a;
   --surface-sunk: #171405;
   --glass-rgb: 40 34 4;
-  --banner: rgb(36 32 10 / 0.92);
   --bubble: rgb(44 38 4 / 0.9);
 }
 html[data-theme="dark"][data-accent="emerald"] {
@@ -278,7 +276,6 @@ html[data-theme="dark"][data-accent="emerald"] {
   --surface: #0a1f18;
   --surface-sunk: #061712;
   --glass-rgb: 0 30 20;
-  --banner: rgb(8 30 22 / 0.92);
   --bubble: rgb(0 40 26 / 0.9);
 }
 html[data-theme="dark"][data-accent="custom"] {
@@ -286,7 +283,6 @@ html[data-theme="dark"][data-accent="custom"] {
   --surface: var(--custom-surface);
   --surface-sunk: var(--custom-surface-sunk);
   --glass-rgb: var(--custom-panel-rgb);
-  --banner: rgb(var(--custom-panel-rgb) / 0.92);
   --bubble: rgb(var(--custom-panel-rgb) / 0.9);
 }
 html[data-theme="dark"][data-accent="ruby"] {
@@ -294,7 +290,6 @@ html[data-theme="dark"][data-accent="ruby"] {
   --surface: #230d0c;
   --surface-sunk: #1a0807;
   --glass-rgb: 48 10 8;
-  --banner: rgb(42 14 12 / 0.92);
   --bubble: rgb(54 10 8 / 0.9);
 }
 html[data-theme="dark"][data-accent="indigo"] {
@@ -302,7 +297,6 @@ html[data-theme="dark"][data-accent="indigo"] {
   --surface: #10102c;
   --surface-sunk: #0a0a22;
   --glass-rgb: 12 12 48;
-  --banner: rgb(14 14 44 / 0.92);
   --bubble: rgb(14 14 56 / 0.9);
 }
 html[data-theme="dark"][data-accent="fuchsia"] {
@@ -310,7 +304,6 @@ html[data-theme="dark"][data-accent="fuchsia"] {
   --surface: #210d26;
   --surface-sunk: #18081c;
   --glass-rgb: 40 8 44;
-  --banner: rgb(38 12 42 / 0.92);
   --bubble: rgb(46 10 52 / 0.9);
 }
 html[data-theme="dark"][data-accent="sakura"] {
@@ -318,7 +311,6 @@ html[data-theme="dark"][data-accent="sakura"] {
   --surface: #220d1a;
   --surface-sunk: #190812;
   --glass-rgb: 46 10 30;
-  --banner: rgb(40 14 30 / 0.92);
   --bubble: rgb(52 10 34 / 0.9);
 }
 html[data-theme="dark"][data-accent="tangerine"] {
@@ -326,7 +318,6 @@ html[data-theme="dark"][data-accent="tangerine"] {
   --surface: #20130a;
   --surface-sunk: #170d05;
   --glass-rgb: 42 18 4;
-  --banner: rgb(38 20 10 / 0.92);
   --bubble: rgb(48 22 4 / 0.9);
 }
 html[data-theme="light"][data-accent="gold"] {
@@ -408,7 +399,6 @@ html[data-drive] {
 @media (max-width: 759px), (pointer: coarse) {
   html[data-drive] {
     --cap-blur: none;
-    --banner-blur: none;
   }
 }
 
@@ -661,7 +651,11 @@ html[data-locale-pending] :is(header, nav, main, footer, aside) {
 }
 
 .btn-primary:is(:hover, :focus-visible) {
-  --btn-fill: color-mix(in srgb, var(--glass-accent-fill), var(--button-ink) 4%);
+  --btn-fill: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--glass-accent-tint), var(--button-ink) 4%) var(--glass-opacity),
+    transparent
+  );
   filter: none;
 }
 

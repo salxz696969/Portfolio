@@ -20,12 +20,13 @@
   list-style: none;
 }
 
-/* A flat panel like the pop-ups: no outline, a soft shadow. */
 .card {
   position: relative;
   border-radius: 20px;
-  background: var(--surface);
-  box-shadow: var(--shadow-panel);
+  background: var(--glass-fill);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--cap-blur);
+  backdrop-filter: var(--cap-blur);
 }
 
 /* ── Photos: edge to edge across the top, sliding on in turn ── */
@@ -254,10 +255,6 @@
 :global(html[data-tour="on"]) .card {
   width: min(760px, 100vw - 32px);
   border-radius: 18px;
-  background: var(--banner);
-  box-shadow: var(--shadow-banner);
-  -webkit-backdrop-filter: var(--banner-blur, blur(14px));
-  backdrop-filter: var(--banner-blur, blur(14px));
 }
 
 :global(html[data-tour="on"]) .card article {

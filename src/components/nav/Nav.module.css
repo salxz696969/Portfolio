@@ -173,9 +173,11 @@
   inset: 2px auto 2px 2px;
   width: var(--seg, 56px);
   border-radius: 7px;
-  background: var(--glass-accent-fill);
+  background-color: var(--glass-accent-fill);
   box-shadow: var(--glass-accent-shadow);
-  transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+  transition:
+    transform 0.3s cubic-bezier(0.25, 1, 0.5, 1),
+    background-color 0.15s ease;
 }
 
 .segmented[data-current="km"]::before {
@@ -191,7 +193,7 @@
   padding: 0;
   border: 0;
   border-radius: 7px;
-  background: none;
+  background-color: transparent;
   color: var(--text);
   font: inherit;
   font-size: 13px;
@@ -199,12 +201,31 @@
   line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease;
 }
 
 .segmented button[aria-pressed="true"] {
   color: var(--button-ink);
   font-weight: 600;
   cursor: default;
+}
+
+@media (hover: hover) {
+  .segmented:has(button[aria-pressed="true"]:hover)::before {
+    background-color: color-mix(
+      in srgb,
+      color-mix(
+        in srgb,
+        var(--glass-accent-tint) 36%,
+        color-mix(in srgb, var(--button) 95%, var(--button-ink))
+      ) var(--glass-opacity),
+      transparent
+    );
+  }
+
+  .segmented button[aria-pressed="false"]:hover {
+    background-color: color-mix(in srgb, var(--text) 12%, transparent);
+  }
 }
 
 .segmented button:not([aria-pressed="true"]):active {

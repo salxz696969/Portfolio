@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { profile } from "@/content/profile";
 import { stack } from "@/content/stack";
 import { useLocale } from "@/i18n/LocaleProvider";
@@ -8,6 +8,7 @@ import { refreshCustomAccent } from "@/lib/theme";
 import type { TourCopy } from "@/scene";
 import { Nav } from "@/components/nav/Nav";
 import { About } from "@/components/sections/About";
+import { GlassTuner } from "@/components/dev/GlassTuner";
 import { Contact } from "@/components/sections/Contact";
 import { Experience } from "@/components/sections/Experience";
 import { Hero } from "@/components/sections/Hero";
@@ -57,6 +58,11 @@ export function Portfolio() {
         <Contact dict={dict} />
       </main>
       <Tooltips />
+      {process.env.NODE_ENV === "development" && (
+        <Suspense>
+          <GlassTuner />
+        </Suspense>
+      )}
     </OverlayProvider>
   );
 }
