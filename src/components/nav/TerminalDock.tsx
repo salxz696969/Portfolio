@@ -4,7 +4,6 @@ import X from "lucide-react/icons/x";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { profile } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
-import styles from "./TerminalDock.module.css";
 
 const SMALL_SCREEN = "(max-width: 760px)";
 const DEFAULT_SIZE = 50;
@@ -37,7 +36,7 @@ export function TerminalDock({ id, dict, onClose }: { id: string; dict: Dictiona
   return (
     <aside
       id={id}
-      className={styles.dock}
+      className="group fixed inset-[var(--nav-h)_0_0_auto] z-[calc(var(--z-robot)_+_1)] grid grid-cols-[16px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] bg-fill text-fg shadow-(--shadow-panel) data-small:inset-[auto_0_0] data-small:grid-cols-[minmax(0,1fr)] data-small:grid-rows-[20px_minmax(0,1fr)] data-small:pb-[env(safe-area-inset-bottom)]"
       aria-label={dict.nav.tui}
       data-small={small ? "" : undefined}
       data-resizing={resizing ? "" : undefined}
@@ -47,7 +46,7 @@ export function TerminalDock({ id, dict, onClose }: { id: string; dict: Dictiona
       }}
     >
       <div
-        className={styles.grip}
+        className="grid cursor-ew-resize touch-none place-items-center before:h-8 before:w-[3px] before:rounded-[99px] before:bg-muted-2 hover:bg-fill-hover focus-visible:bg-fill-hover focus-visible:-outline-offset-2 group-data-small:cursor-ns-resize group-data-small:before:h-[3px] group-data-small:before:w-8"
         role="separator"
         tabIndex={0}
         aria-label={dict.nav.tuiResize}
@@ -83,13 +82,13 @@ export function TerminalDock({ id, dict, onClose }: { id: string; dict: Dictiona
           resize(next);
         }}
       />
-      <div className={styles.content}>
-        <div className={styles.toolbar}>
+      <div className="grid grid-rows-[auto_minmax(0,1fr)]">
+        <div className="flex items-center justify-between py-1.5 pr-2.5 pl-1 text-[13px]">
           <strong>{dict.nav.tui}</strong>
           <button
             ref={close}
             type="button"
-            className={`btn btn-small btn-ghost ${styles.close}`}
+            className="btn btn-small btn-ghost w-8 p-0 [--btn-fill:var(--fill-hover)]"
             aria-label={dict.overlay.close}
             data-tooltip=""
             data-tooltip-side="below"
@@ -98,7 +97,8 @@ export function TerminalDock({ id, dict, onClose }: { id: string; dict: Dictiona
             <X className="btn-glyph" aria-hidden="true" />
           </button>
         </div>
-        <iframe className={styles.frame} src={profile.tuiUrl} title={dict.nav.tui} />
+        {/* While the grip is dragged, the page keeps the pointer, not the frame. */}
+        <iframe className="block size-full border-0 bg-(--bg-dark) group-data-resizing:pointer-events-none" src={profile.tuiUrl} title={dict.nav.tui} />
       </div>
     </aside>
   );

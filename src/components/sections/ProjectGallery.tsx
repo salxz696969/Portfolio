@@ -34,6 +34,16 @@ interface Labels {
   shot: string;
 }
 
+/**
+ * The screenshots sit side by side on a strip that slides left or right to
+ * the one showing (--slot). A transform, not `translate`: `settle` waits for
+ * its `transform` transition. Looping round from a copy at either end jumps
+ * without the animation.
+ */
+const STRIP = "flex size-full [transform:translate3d(calc(var(--slot,0)*-100%),0,0)]";
+const SLIDE = "transition-transform duration-600 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:duration-[0.01s]";
+const SHOT = "block size-full flex-[0_0_100%] object-cover select-none";
+
 const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
 
@@ -132,13 +142,13 @@ export function ProjectGallery({
         {caption}
       </p>
     );
-  const arrow = (direction: "previous" | "next", className: string | undefined) => {
+  const arrow = (direction: "previous" | "next", className: string) => {
     const previous = direction === "previous";
     const Icon = previous ? CaretLeft : CaretRight;
     return (
       <button
         type="button"
-        className={`${styles.glass} ${className} ${previous ? styles.prev : styles.next}`}
+        className={`${styles.glass} ${className}`}
         onClick={() => go(previous ? -1 : 1)}
         aria-label={labels[direction]}
         data-tooltip=""
@@ -150,7 +160,7 @@ export function ProjectGallery({
   // The strip: a copy of the last screenshot, them all, a copy of the first.
   const strip = count > 1 ? [images[count - 1]!, ...images, images[0]!] : images;
   const stripStyle = { "--slot": slot } as CSSProperties;
-  const stripClass = `${styles.strip} ${animate ? "" : styles.jump}`;
+  const stripClass = `${STRIP} ${animate ? SLIDE : ""}`;
 
   useEffect(() => {
     if (index === lastIndex.current) return;
@@ -226,6 +236,7 @@ export function ProjectGallery({
           loading={lazy ? "lazy" : undefined}
           decoding="async"
           draggable={false}
+          className={SHOT}
         />
       );
     });
@@ -234,7 +245,7 @@ export function ProjectGallery({
     <>
       <div
         ref={rootRef}
-        className={styles.gallery}
+        className={`relative aspect-[16/10] touch-pan-y overflow-hidden rounded-[14px] bg-surface-sunk shadow-[0_0_0_1px_var(--line),0_30px_60px_-40px_rgba(0,0,0,0.9)] select-none ${styles.gallery}`}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)}
@@ -244,7 +255,7 @@ export function ProjectGallery({
       >
         {/* Tapping the picture opens it full size, the same as the expand button (which keyboards reach). */}
         <div
-          className={styles.frame}
+          className="absolute inset-0 cursor-pointer overflow-hidden"
           onClick={() => {
             if (moved.current <= TAP_SLOP) setOpen(true);
           }}
@@ -267,7 +278,7 @@ export function ProjectGallery({
         {/* A single control pill with a dot per screenshot between the arrows. */}
         {count > 1 && (
           <div className={styles.nav}>
-            {arrow("previous", styles.navArrow)}
+            {arrow("previous", styles.navArrow ?? "")}
             <div className={styles.dots}>
               {images.map((src, i) => (
                 <button
@@ -280,7 +291,7 @@ export function ProjectGallery({
                 />
               ))}
             </div>
-            {arrow("next", styles.navArrow)}
+            {arrow("next", styles.navArrow ?? "")}
           </div>
         )}
       </div>
@@ -288,7 +299,7 @@ export function ProjectGallery({
       {/* Outside the inline gallery, so its pointer and hover handlers don't see the viewer's. */}
       <dialog
         ref={dialogRef}
-        className={styles.viewer}
+        className={`m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0 text-fg backdrop:bg-[rgb(2_8_20/0.92)] backdrop:backdrop-blur-[4px] ${styles.viewer}`}
         aria-label={name}
         data-lenis-prevent
         onClose={() => setOpen(false)}
@@ -299,12 +310,12 @@ export function ProjectGallery({
         }}
       >
         {open && (
-          <div className={styles.stage}>
-            <header className={styles.bar}>
-              <p>{name}</p>
+          <div className="mx-auto grid h-full w-[min(1280px,100%_-_32px)] touch-pan-y grid-rows-[auto_minmax(0,1fr)_auto_auto] gap-3.5 py-4">
+            <header className="flex items-center justify-between gap-4">
+              <p className="text-[1.1rem] font-bold">{name}</p>
               <button
                 type="button"
-                className={`${styles.glass} ${styles.close}`}
+                className={`${styles.glass} size-11`}
                 onClick={() => setOpen(false)}
                 aria-label={labels.close}
                 data-tooltip=""
@@ -314,10 +325,12 @@ export function ProjectGallery({
               </button>
             </header>
 
-            <div className={styles.big}>
+            {/* The picture between the arrows, which stay clear of it; on phones
+                the picture takes the full width and the arrows go under it. */}
+            <div className="relative grid min-h-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 max-[700px]:grid-cols-[1fr_1fr] max-[700px]:grid-rows-[minmax(0,1fr)_auto] max-[700px]:gap-3">
               {/* The tour's robot hovers over this corner while the viewer is open. */}
               <div
-                className={styles.bigFrame}
+                className="relative col-start-2 row-start-1 aspect-[16/10] w-[min(100%,(100dvh_-_270px)*1.6)] touch-pan-y justify-self-center overflow-hidden rounded-xl shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] max-[700px]:col-[1/-1]"
                 data-tour-viewer
                 onPointerDown={press}
                 onPointerUp={release}
@@ -326,14 +339,19 @@ export function ProjectGallery({
                   {slides("min(1280px, 100vw)", false)}
                 </div>
               </div>
-              {count > 1 && arrow("previous", styles.bigArrow)}
-              {count > 1 && arrow("next", styles.bigArrow)}
+              {count > 1 &&
+                arrow("previous", "col-start-1 row-start-1 size-12 max-[700px]:row-start-2 max-[700px]:justify-self-end")}
+              {count > 1 &&
+                arrow(
+                  "next",
+                  "col-start-3 row-start-1 size-12 max-[700px]:col-start-2 max-[700px]:row-start-2 max-[700px]:justify-self-start",
+                )}
             </div>
 
-            {captionBlock(`${styles.caption} ${styles.bigCaption}`)}
+            {captionBlock("mx-auto max-w-[720px] animate-caption-in text-center text-[1.05rem] leading-[1.45] font-semibold text-fg")}
 
             {count > 1 && (
-              <div className={styles.thumbs}>
+              <div className="flex justify-center gap-2 overflow-x-auto p-1">
                 {images.map((src, i) => (
                   <button
                     key={src}
@@ -342,6 +360,7 @@ export function ProjectGallery({
                     data-tooltip=""
                     aria-current={i === index ? "true" : undefined}
                     onClick={() => show(i)}
+                    className="w-24 flex-none cursor-pointer overflow-hidden rounded-lg border-2 border-transparent bg-transparent p-0 opacity-55 transition-[opacity,border-color] duration-200 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&[aria-current]]:border-accent [&[aria-current]]:opacity-100"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimisation */}
                     <img
@@ -351,6 +370,7 @@ export function ProjectGallery({
                       height={100}
                       loading="lazy"
                       draggable={false}
+                      className="block h-auto w-full"
                     />
                   </button>
                 ))}

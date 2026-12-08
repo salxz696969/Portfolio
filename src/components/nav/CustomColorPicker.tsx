@@ -8,6 +8,8 @@ import styles from "./CustomColorPicker.module.css";
 
 const unit = (value: number) => Math.max(0, Math.min(value, 1));
 
+const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
 export function CustomColorPicker({
   color,
   labels,
@@ -50,13 +52,16 @@ export function CustomColorPicker({
   }
 
   return (
-    <div className={styles.controls}>
-      <div className={styles.colorRow}>
-        <span className={styles.preview} style={{ backgroundColor: color }} aria-hidden="true" />
-        <label className={styles.field}>
-          <span>{labels.color}</span>
+    <div className="grid origin-top animate-[var(--popup-enter,none)] gap-3 px-[7px] pt-2 pb-1.5">
+      <div className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-2">
+        <span className="size-11 rounded-xl border border-line" style={{ backgroundColor: color }} aria-hidden="true" />
+        {/* The label sits on the field's top edge, over the pop-up's fill. */}
+        <label className="relative min-w-0">
+          <span className="absolute top-0 left-2 -translate-y-1/2 bg-(--appearance-fill) px-1 text-[11px] leading-[1.15] text-muted">
+            {labels.color}
+          </span>
           <input
-            className={styles.colorInput}
+            className={`h-10 w-full rounded-lg border border-line bg-transparent px-3 py-0 font-code text-[13px] leading-[normal] text-fg placeholder:text-muted ${FOCUS_RING}`}
             type="text"
             value={draft?.value ?? color.toUpperCase()}
             placeholder="#52C2FF, rgb(), hsl()…"
@@ -71,11 +76,16 @@ export function CustomColorPicker({
             }}
           />
         </label>
-        {invalid && <span id={errorId} className={styles.error}>{labels.invalid}</span>}
+        {invalid && (
+          <span id={errorId} className="col-start-2 text-[11px] leading-[1.25] text-muted">
+            {labels.invalid}
+          </span>
+        )}
       </div>
 
+      {/* Saturation across, brightness up, over the hue. */}
       <div
-        className={styles.plane}
+        className="relative aspect-[2.5] max-h-[165px] cursor-crosshair touch-none rounded-lg bg-[linear-gradient(to_top,black,transparent),linear-gradient(to_right,white,transparent)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
         style={{ backgroundColor: hueColor }}
         onPointerDown={(event) => {
           if (!event.isPrimary || event.button !== 0) return;
@@ -87,7 +97,7 @@ export function CustomColorPicker({
         }}
       >
         <span
-          className={styles.marker}
+          className="pointer-events-none absolute size-3.5 -translate-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.45)]"
           aria-hidden="true"
           style={{ left: `${saturation * 100}%`, top: `${(1 - brightness) * 100}%`, backgroundColor: color }}
         />
@@ -107,9 +117,10 @@ export function CustomColorPicker({
         />
       </div>
 
-      <div className={styles.hueControl}>
+      {/* The rainbow track is drawn behind a transparent range input. */}
+      <div className="relative grid items-center before:pointer-events-none before:absolute before:inset-x-0 before:h-3 before:rounded-full before:bg-[linear-gradient(to_right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)]">
         <input
-          className={styles.hue}
+          className={`relative m-0 h-6 w-full cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 ${styles.hue} ${FOCUS_RING}`}
           type="range"
           aria-label={labels.hue}
           max={360}

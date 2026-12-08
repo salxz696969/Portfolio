@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 import type { SocialId } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { SocialLinks } from "./SocialLinks";
-import styles from "./SocialDock.module.css";
 
 /** Email opens the quick message panel; the phone number stays in the contact section. */
 const DOCK_LINKS: readonly SocialId[] = ["github", "linkedin", "email"];
 
 /**
  * Fixed social links on the right edge, shown once the hero's own links scroll
- * away and hidden again once the contact section's links scroll in.
+ * away and hidden again once the contact section's links scroll in. Its links
+ * take the capsule colours (--cap-*), as the rail's do.
  */
 export function SocialDock({ dict }: { dict: Dictionary }) {
   const [visible, setVisible] = useState(false);
@@ -28,8 +28,18 @@ export function SocialDock({ dict }: { dict: Dictionary }) {
   }, []);
 
   return (
-    <aside className={styles.dock} data-visible={visible || undefined} aria-hidden={!visible}>
-      <SocialLinks dict={dict} variant="icons" only={DOCK_LINKS} />
+    <aside
+      className="invisible fixed right-[26px] bottom-[94px] z-(--z-nav) flex translate-y-4 flex-col items-center opacity-0 transition-[opacity,translate,visibility] duration-400 data-visible:visible data-visible:translate-y-0 data-visible:opacity-100 max-xl:hidden [&_a]:text-(--cap-icon) [&_a]:[--mail-blend:var(--cap-fold-blend)] [&_a]:[--mail-fold:var(--cap-fold)] [&_a:hover]:text-(--cap-hover)"
+      data-visible={visible || undefined}
+      aria-hidden={!visible}
+    >
+      {/* The capsule extends past the list without shifting its links. */}
+      <SocialLinks
+        dict={dict}
+        variant="icons"
+        only={DOCK_LINKS}
+        className="relative isolate before:pointer-events-none before:absolute before:inset-x-0 before:-inset-y-1 before:-z-1 before:rounded-[20px] before:glass"
+      />
     </aside>
   );
 }

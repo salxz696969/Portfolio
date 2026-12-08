@@ -21,6 +21,10 @@ interface TourProps {
 
 const DECK_DESIGN: DeckDesign = "drum";
 
+/** The robot's speech bubble: a pill on the accent glass, blurred once shown. */
+const BUBBLE =
+  "absolute top-0 left-0 max-w-[min(300px,100vw_-_24px)] rounded-[1.4em] bg-(--glass-accent-fill) px-[17px] py-[9px] text-[0.92rem] leading-[1.4] font-medium text-button-ink opacity-0 shadow-(--glass-accent-shadow) transition-opacity duration-250 will-change-[transform,opacity] wrap-anywhere data-visible:opacity-100 data-visible:cap-blur km:leading-[1.8]";
+
 /**
  * The default palette in the visitor's accent colour: the robot's colours from
  * globals.css (html[data-accent]), read as the scene is built and again
@@ -173,9 +177,10 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
   return (
     <>
       <div ref={spaceRef} className={styles.space} aria-hidden="true" />
-      <div ref={stageRef} className={styles.stage} aria-hidden="true" />
-      <div className={styles.overlay} aria-hidden="true">
-        <div ref={bubbleRef} className={styles.bubble}>
+      <div ref={stageRef} className="pointer-events-none fixed inset-0 z-(--z-stage) [&_canvas]:block [&_canvas]:size-full" aria-hidden="true" />
+      <div className="pointer-events-none fixed inset-0 z-(--z-overlay)" aria-hidden="true">
+        {/* The tour places the speech bubble beside the robot's head. */}
+        <div ref={bubbleRef} className={BUBBLE}>
           <span data-tour-bubble-text />
         </div>
       </div>

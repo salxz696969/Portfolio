@@ -1,4 +1,6 @@
-﻿/* Night-sky backdrop behind the road; faded in by the scene. */
+﻿/* Night-sky backdrop behind the road; faded in by the scene. A layered
+   painting (a glow and a few stars over the page's gradient), so it stays
+   CSS; the stage, overlay and speech bubble are Tailwind (Tour.tsx). */
 .space {
   position: fixed;
   inset: 0;
@@ -20,54 +22,4 @@
     radial-gradient(1px 1px at 91% 9%, rgba(160, 235, 255, 0.6), transparent),
     radial-gradient(1px 1px at 37% 28%, rgba(255, 255, 255, 0.5), transparent),
     linear-gradient(var(--bg-deep), var(--bg-raise) 32%, var(--bg));
-}
-
-.stage {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-stage);
-  pointer-events: none;
-}
-
-.stage canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  pointer-events: none;
-}
-
-/* The tour positions the speech bubble beside the robot's head. */
-.bubble {
-  position: absolute;
-  left: 0;
-  top: 0;
-  max-width: min(300px, 100vw - 24px);
-  padding: 9px 17px;
-  border-radius: 1.4em;
-  background: var(--glass-accent-fill);
-  box-shadow: var(--glass-accent-shadow);
-  color: var(--button-ink);
-  font-size: 0.92rem;
-  font-weight: 500;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  will-change: transform, opacity;
-}
-
-.bubble[data-visible] {
-  opacity: 1;
-  -webkit-backdrop-filter: var(--cap-blur);
-  backdrop-filter: var(--cap-blur);
-}
-
-:global(html[data-locale="km"]) .bubble {
-  line-height: 1.8;
 }

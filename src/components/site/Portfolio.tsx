@@ -35,7 +35,10 @@ export function Portfolio() {
 
   return (
     <OverlayProvider dict={dict}>
-      <a className="skip-link" href="#about">
+      <a
+        className="fixed -top-20 left-4 z-50 rounded-[10px] bg-accent px-4 py-2.5 font-semibold text-accent-ink focus:top-4"
+        href="#about"
+      >
         {dict.nav.skip}
       </a>
       <Tour
@@ -52,7 +55,8 @@ export function Portfolio() {
         <About dict={dict} />
         <Stack dict={dict} />
         <Projects dict={dict} />
-        <div data-tour-drive-track>
+        {/* With the tour on, it reserves the drive's scroll distance before the contact section. */}
+        <div className="tour:pb-[var(--drive-scroll,0px)]" data-tour-drive-track>
           <Experience dict={dict} />
         </div>
         <Contact dict={dict} />

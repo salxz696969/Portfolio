@@ -113,23 +113,39 @@ export function Nav({ dict }: { dict: Dictionary }) {
 
   return (
     <>
-      <header className={styles.bar} data-tour-nav>
-        <div className={styles.start}>
-          <a className={styles.brand} href="#home" aria-label={dict.person.name}>
-            <span className={styles.prompt}>~/</span>
+      {/* The bar spans the screen edge to edge while the section rail shows:
+          the name starts on the rail's line and the buttons end as far from
+          the right edge. It rises over the robot and the terminal dock while
+          the appearance panel is open. */}
+      <header
+        className="fixed inset-x-0 top-0 z-(--z-nav) flex h-(--nav-h) items-center justify-between gap-6 px-(--gutter) text-(--cap-hover) has-[button[aria-expanded=true]]:z-[calc(var(--z-robot)_+_2)] lg:px-8 max-phone:gap-2.5 max-[380px]:px-4"
+        data-tour-nav
+      >
+        {/* The wordmark and Terminal share a glass capsule. */}
+        <div className="relative isolate flex min-w-0 items-center gap-5 before:pointer-events-none before:absolute before:-inset-x-2.5 before:-inset-y-1.5 before:-z-1 before:rounded-full before:glass max-sm:gap-3 max-phone:before:-inset-x-1">
+          {/* The buttons never shrink: short of room, the wordmark clips with
+              an ellipsis instead. On touch screens it takes taps over 44px
+              through padding, because it clips its own overflow. */}
+          <a
+            className="min-w-0 shrink overflow-hidden font-[family-name:var(--font-mono),monospace] text-[1.15rem] font-medium text-ellipsis whitespace-nowrap max-phone:text-[1rem] max-[380px]:text-[0.95rem] coarse:-my-[9px] coarse:py-[9px]"
+            href="#home"
+            aria-label={dict.person.name}
+          >
+            <span className="text-(--cap-current)">~/</span>
             {/* A path, so English in every language, like the section names after it. */}
             sao-visal
             {active && active !== "home" && (
-              <span className={styles.crumb}>
-                /<b>{active}</b>
-                {parts[active] && <span className={styles.part}>/{parts[active]}</span>}
+              <span className="max-xs:hidden">
+                /<b className="[font-weight:inherit]">{active}</b>
+                {parts[active] && <span className="text-(--cap-icon) max-[720px]:hidden">/{parts[active]}</span>}
               </span>
             )}
-            <span className={styles.cursor}>_</span>
+            <span className="animate-blink text-(--cap-current)">_</span>
           </a>
+          {/* Small screens show the terminal icon with its tooltip. */}
           <a
             ref={terminalLink}
-            className={`btn btn-small ${styles.tui}`}
+            className="btn btn-small shrink-0 max-sm:w-8 max-sm:p-0"
             href={profile.tuiUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -145,10 +161,10 @@ export function Nav({ dict }: { dict: Dictionary }) {
             }}
           >
             <TerminalWindow className="btn-glyph" />
-            <span className={styles.tuiLabel}>{dict.nav.tui}</span>
+            <span className="font-[family-name:var(--site-font),sans-serif] max-sm:hidden">{dict.nav.tui}</span>
           </a>
         </div>
-        <div className={styles.actions}>
+        <div className="flex shrink-0 items-center gap-2.5 max-phone:gap-1.5">
           <AppearancePicker dict={dict} />
           {/* An iOS segmented control: the thumb slides under the current language. */}
           <div className={styles.segmented} role="group" aria-label={dict.nav.language} data-current={locale}>
@@ -166,7 +182,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
           </div>
           <button
             type="button"
-            className={`btn btn-small btn-primary ${styles.cv}`}
+            className="btn btn-small btn-primary max-phone:w-8 max-phone:p-0 max-phone:[&_svg]:size-4"
             aria-haspopup="dialog"
             aria-label={dict.nav.cv}
             data-tooltip=""
@@ -174,7 +190,8 @@ export function Nav({ dict }: { dict: Dictionary }) {
             onClick={() => openOverlay("cv")}
           >
             <FileText className="btn-glyph" />
-            <span className={styles.cvLabel}>
+            {/* Phones keep only the icon. */}
+            <span className="max-phone:hidden">
               <StableLabel dict={dict} pick={(d) => d.nav.cv} />
             </span>
           </button>

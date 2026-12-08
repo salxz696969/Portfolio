@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import styles from "./GlassTuner.module.css";
 
 const DEFAULT_STRENGTH = 100;
 const STRENGTH_PROPERTY = "--glass-strength";
@@ -25,13 +24,18 @@ function GlassControls() {
   }, [strength]);
 
   return (
-    <aside className={styles.panel} aria-label="Glass preview controls">
-      <div className={styles.heading}>
+    <aside
+      className="fixed top-[calc(var(--nav-h)_+_10px)] right-4 z-[calc(var(--z-robot)_+_3)] grid w-[min(280px,100vw_-_32px)] gap-1.5 rounded-xl border border-line bg-surface p-3 text-[13px] shadow-(--shadow-panel)"
+      aria-label="Glass preview controls"
+    >
+      <div className="flex items-center justify-between gap-2 font-semibold">
         <label htmlFor="glass-strength">Frosted glass</label>
-        <output htmlFor="glass-strength">{strength}%</output>
+        <output className="font-code" htmlFor="glass-strength">
+          {strength}%
+        </output>
       </div>
       <input
-        className={styles.range}
+        className="m-0 w-full accent-accent"
         id="glass-strength"
         type="range"
         min="0"
@@ -39,8 +43,8 @@ function GlassControls() {
         value={strength}
         onChange={(event) => setStrength(event.currentTarget.valueAsNumber)}
       />
-      <div className={styles.actions}>
-        <span>Clearer at lower values</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted">Clearer at lower values</span>
         <button className="btn btn-small btn-ghost" type="button" onClick={() => setStrength(DEFAULT_STRENGTH)}>
           Reset
         </button>

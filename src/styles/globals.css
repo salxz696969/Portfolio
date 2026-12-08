@@ -1,3 +1,121 @@
+/* Tailwind v4 without its Preflight reset: the base rules below are the
+   site's own reset. Utilities live in the last layer, so they beat the base and
+   component rules here; CSS Modules are unlayered and beat utilities, which is
+   why a module keeps only the rules Tailwind can't say well (tour states,
+   keyframes, pseudo-element art). */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* Tailwind's scales, trimmed to the site's own: no stock palette or type
+   sizes (sizes are written as text-[15px], so they never change the line
+   height), and the site's breakpoints. `max-lg:` is max-width 900px, `lg:`
+   min-width 901px, and so on. Fonts are font-site and font-code (below);
+   don't use Tailwind's font-sans or font-mono, whose names next/font's
+   variables share. */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --leading-*: initial;
+  --tracking-*: initial;
+  --breakpoint-*: initial;
+  --breakpoint-xs: 421px;
+  --breakpoint-phone: 521px;
+  --breakpoint-sm: 641px;
+  --breakpoint-md: 761px;
+  --breakpoint-lg: 901px;
+  --breakpoint-xl: 1101px;
+  /* Plain CSS `ease`, as the site's transitions always used. */
+  --default-transition-timing-function: ease;
+
+  /* The wordmark's cursor, and the loading log's (a touch faster). */
+  --animate-blink: blink 1.1s steps(1) infinite;
+  --animate-caret: blink 1s steps(1) infinite;
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* The loading robot's slow hover, like the 3D robot's idle. */
+  --animate-bob: bob 3.2s ease-in-out infinite;
+  @keyframes bob {
+    50% {
+      transform: translateY(-2.5cqi);
+    }
+  }
+
+  /* A gallery caption rising in as the screenshot changes. */
+  --animate-caption-in: caption-in 0.45s ease;
+  @keyframes caption-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  /* The hero's scroll hint: the mouse wheel rolls down and fades. */
+  --animate-wheel: wheel 1.8s ease-in-out infinite;
+  @keyframes wheel {
+    0% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    70% {
+      opacity: 0;
+      transform: translateY(9px);
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}
+
+/* The design tokens below as Tailwind colours and fonts (bg-surface,
+   text-muted, border-line, font-code, ...). `inline` makes the utilities read
+   the live variables, so the theme and accent switches still apply. */
+@theme inline {
+  --color-white: #fff;
+  --color-black: #000;
+  --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
+  --color-bg-raise: var(--bg-raise);
+  --color-panel: var(--panel);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-muted-2: var(--muted-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-dim: var(--accent-dim);
+  --color-accent-ink: var(--accent-ink);
+  --color-button: var(--button);
+  --color-button-ink: var(--button-ink);
+  --color-danger: var(--danger);
+  --color-fill: var(--fill);
+  --color-fill-strong: var(--fill-strong);
+  --color-fill-hover: var(--fill-hover);
+  --color-surface: var(--surface);
+  --color-surface-sunk: var(--surface-sunk);
+  --color-track: var(--track);
+  --color-track-dot: var(--track-dot);
+  --color-tip-bg: var(--tip-bg);
+  --color-tip-ink: var(--tip-ink);
+  --color-robot-accent: var(--robot-accent);
+  --font-site: var(--font);
+  --font-code: var(--mono);
+}
+
+/* The page states the boot script and the tour set on <html>. */
+@custom-variant tour (html[data-tour="on"] &);
+@custom-variant no-tour (html:not([data-tour="on"]) &);
+@custom-variant tour-loading (html[data-tour-loading] &);
+@custom-variant drive (html[data-drive] &);
+@custom-variant light (html[data-theme="light"] &);
+@custom-variant km (html[data-locale="km"] &);
+@custom-variant ja (html[data-locale="ja"] &);
+@custom-variant coarse (@media (pointer: coarse));
+
 /* Design tokens: deep navy + azure (the default accent), Quicksand for English and DM Mono for terminal text.
    The 3D scene reads its colours from these (--robot-*, components/tour/Tour.tsx). */
 :root {
@@ -27,11 +145,11 @@
   --button-ink: #fff;
   --glass-strength: 1;
   --glass-opacity: calc(100% * var(--glass-strength));
-  --glass-blur: blur(calc(20px * var(--glass-strength))) saturate(calc(1 + 0.55 * var(--glass-strength)));
+  --glass-blur: blur(calc(20px * var(--glass-strength)))
+    saturate(calc(1 + 0.55 * var(--glass-strength)));
   --glass-dark-fill: rgb(21 27 37 / calc(0.79 * var(--glass-strength)));
   --glass-dark-shadow:
-    0 8px 24px rgb(3 10 23 / 0.32),
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 8px 24px rgb(3 10 23 / 0.32), inset 0 1px 0 rgb(255 255 255 / 0.2),
     inset 0 0 0 1px rgb(255 255 255 / 0.1);
   --glass-fill: var(--glass-dark-fill);
   --glass-shadow: var(--glass-dark-shadow);
@@ -44,11 +162,18 @@
   --glass-inset: rgb(255 255 255 / calc(0.08 * var(--glass-strength)));
   --glass-inset-shadow: inset 0 0 0 1px var(--line);
   /* Deepen the accent before adding transparency to keep white labels legible. */
-  --glass-accent-tint: color-mix(in srgb, color-mix(in srgb, var(--button) 78%, #000) 84%, transparent);
-  --glass-accent-fill: color-mix(in srgb, var(--glass-accent-tint) var(--glass-opacity), transparent);
+  --glass-accent-tint: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--button) 78%, #000) 84%,
+    transparent
+  );
+  --glass-accent-fill: color-mix(
+    in srgb,
+    var(--glass-accent-tint) var(--glass-opacity),
+    transparent
+  );
   --glass-accent-shadow:
-    0 4px 12px rgb(3 10 23 / 0.2),
-    inset 0 1px 0 rgb(255 255 255 / 0.42),
+    0 4px 12px rgb(3 10 23 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.42),
     inset 0 0 0 1px rgb(255 255 255 / 0.22);
   /* One neutral gray for every accent, never tinted. */
   --fill-dark: #1f2124;
@@ -91,7 +216,9 @@
   --radius: 16px;
   --site-font: var(--font-sans);
   --font: var(--site-font), var(--font-khmer), var(--font-ja), Inter, system-ui, sans-serif;
-  --mono: var(--font-mono), var(--font-khmer), var(--font-ja), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --mono:
+    var(--font-mono), var(--font-khmer), var(--font-ja), ui-monospace, SFMono-Regular, Menlo,
+    monospace;
   --nav-h: 76px;
   --gutter: clamp(20px, 5vw, 72px);
   --leading: 1.65;
@@ -139,8 +266,7 @@ html[data-theme="light"] {
   --danger-rgb: 200 36 63;
   --glass-fill: rgb(246 249 252 / calc(0.76 * var(--glass-strength)));
   --glass-shadow:
-    0 0 0 1px rgb(11 26 48 / 0.08),
-    0 8px 24px rgb(3 10 23 / 0.18),
+    0 0 0 1px rgb(11 26 48 / 0.08), 0 8px 24px rgb(3 10 23 / 0.18),
     inset 0 0 0 1px rgb(255 255 255 / 0.86);
   --glass-inset: rgb(39 74 104 / calc(0.08 * var(--glass-strength)));
   --cap-icon: #4a5a72;
@@ -402,298 +528,302 @@ html[data-drive] {
   }
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+/* ── Base: the site's reset (Tailwind's Preflight is not loaded) ── */
 
-html {
-  -webkit-text-size-adjust: 100%;
-  background: var(--bg);
-}
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-/* While the robot is being dragged, don't select text. */
-html[data-robot-drag] {
-  user-select: none;
-}
+  html {
+    -webkit-text-size-adjust: 100%;
+    background: var(--bg);
+  }
 
-/* While a screenshot or a pop-up panel is open, the page behind it stays put. */
-html[data-gallery-open],
-html[data-modal-open] {
-  overflow: hidden;
-}
+  /* While the robot is being dragged, don't select text. */
+  html[data-robot-drag] {
+    user-select: none;
+  }
 
-/* Until the tour is ready, the page stays on its first screen (the hero's
+  /* While a screenshot or a pop-up panel is open, the page behind it stays put. */
+  html[data-gallery-open],
+  html[data-modal-open] {
+    overflow: hidden;
+  }
+
+  /* Until the tour is ready, the page stays on its first screen (the hero's
    buttons and the pop-ups still work). Set by the boot script in site/Document.tsx. */
-html[data-tour-loading],
-html[data-tour-loading] body {
-  overflow: hidden;
-  overscroll-behavior: none;
-}
+  html[data-tour-loading],
+  html[data-tour-loading] body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
 
-/* A swipe started on the loader stays blocked even if loading finishes mid-gesture. */
-html[data-tour-loading] main {
-  touch-action: pan-x pinch-zoom;
-}
+  /* A swipe started on the loader stays blocked even if loading finishes mid-gesture. */
+  html[data-tour-loading] main {
+    touch-action: pan-x pinch-zoom;
+  }
 
-html.lenis,
-html.lenis body {
-  height: auto;
-}
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
 
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  color: var(--text);
-  font-family: var(--font);
-  font-size: 17px;
-  line-height: var(--leading);
-  -webkit-font-smoothing: antialiased;
-  overflow-x: clip;
-}
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 17px;
+    line-height: var(--leading);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
 
-::selection {
-  background: rgb(var(--accent-rgb) / 0.3);
-}
+  ::selection {
+    background: rgb(var(--accent-rgb) / 0.3);
+  }
 
-::-webkit-scrollbar {
-  width: 8px;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--scrollbar);
-  border-radius: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar);
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 
-img,
-svg {
-  display: block;
-}
+  img,
+  svg {
+    display: block;
+  }
 
-h1,
-h2,
-h3,
-p,
-ul,
-ol,
-dl,
-dd {
-  margin: 0;
-}
+  /* Text fields take the page's font (a utility's `font` shorthand would
+   undo the text-[..] size beside it, so it's set here). */
+  input,
+  textarea {
+    font: inherit;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-  border-radius: 6px;
-}
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  ol,
+  dl,
+  dd {
+    margin: 0;
+  }
 
-/* A saved Khmer choice is applied right after hydration; hide the English
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  /* A saved Khmer choice is applied right after hydration; hide the English
    text until then (the robot keeps flying). See Document.tsx. */
-html[data-locale-pending] :is(header, nav, main, footer, aside) {
-  visibility: hidden;
+  html[data-locale-pending] :is(header, nav, main, footer, aside) {
+    visibility: hidden;
+  }
 }
 
-/* ── Utilities ──────────────────────────────────────────── */
+/* ── Site utilities ─────────────────────────────────────── */
 
-.container {
+/* The page's content column, inside the gutters. (Not Tailwind's `container`,
+   which steps through breakpoints.) */
+@utility page-wrap {
   width: min(1200px, 100% - 2 * var(--gutter));
   margin-inline: auto;
 }
 
-.mono {
-  font-family: var(--mono);
+/* Frosted glass: the theme's glass fill, rim and blur (no blur on phones
+   while the map drives, --cap-blur). */
+@utility glass {
+  background-color: var(--glass-fill);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--cap-blur);
+  backdrop-filter: var(--cap-blur);
 }
 
-.muted {
-  color: var(--muted);
+/* Only the glass's blur, for surfaces with their own fill: `frost` always,
+   `cap-blur` not on phones while the map drives. */
+@utility frost {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
-.accent {
-  color: var(--accent);
+@utility cap-blur {
+  -webkit-backdrop-filter: var(--cap-blur);
+  backdrop-filter: var(--cap-blur);
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+/* ── Components: buttons and icons shared by every section ── */
 
-.skip-link {
-  position: fixed;
-  left: 16px;
-  top: -80px;
-  z-index: 50;
-  padding: 10px 16px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
-}
-.skip-link:focus {
-  top: 16px;
-}
+@layer components {
+  /* Buttons are 44px tall with 15px medium text (small: 32px, 13px). */
 
-/* ── Buttons ────────────────────────────────────────────── */
-
-/* Buttons are 44px tall with 15px medium text (small: 32px, 13px). */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 12px;
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    filter 0.2s ease,
-    opacity 0.15s ease,
-    background-color 0.2s ease,
-    color 0.2s ease;
-}
-.btn:hover {
-  filter: brightness(1.12);
-}
-.btn:active {
-  opacity: 0.7;
-}
-.btn svg {
-  flex: none;
-}
-/* One rule for every icon beside text (buttons, tags, labels, contact
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      filter 0.2s ease,
+      opacity 0.15s ease,
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+  .btn:hover {
+    filter: brightness(1.12);
+  }
+  .btn:active {
+    opacity: 0.7;
+  }
+  .btn svg {
+    flex: none;
+  }
+  /* One rule for every icon beside text (buttons, tags, labels, contact
    links): its box is --ico, 1.15 times the text's size (the owner's pick,
    "compact"), centred on the text, so icon and text always keep the same
    proportion. A Phosphor drawing (.btn-glyph, .ico) fills 208/256 of its
    box; a logo (.btn-logo, .ico-logo) is drawn at that same size inside the
    same footprint, so a logo and a symbol beside the same text match. */
-:root {
-  --ico: 1.15em;
-}
+  :root {
+    --ico: 1.15em;
+  }
 
-.btn-glyph,
-.ico {
-  flex: none;
-  width: var(--ico);
-  height: var(--ico);
-}
+  .btn-glyph,
+  .ico {
+    flex: none;
+    width: var(--ico);
+    height: var(--ico);
+  }
 
-/* Keep the fold visible through Lucide's filled envelope body. */
-.solid-mail {
-  isolation: isolate;
-}
+  /* Keep the fold visible through Lucide's filled envelope body. */
+  .solid-mail {
+    isolation: isolate;
+  }
 
-.solid-mail path {
-  stroke: var(--mail-fold, var(--bg));
-}
+  .solid-mail path {
+    stroke: var(--mail-fold, var(--bg));
+  }
 
-/* The fold shows through the filled envelope by blending: darken for a fold
+  /* The fold shows through the filled envelope by blending: darken for a fold
    darker than the icon, lighten (--mail-blend) for a lighter one. */
-.solid-mail rect {
-  fill: currentColor;
-  mix-blend-mode: var(--mail-blend, darken);
-}
+  .solid-mail rect {
+    fill: currentColor;
+    mix-blend-mode: var(--mail-blend, darken);
+  }
 
-.btn-primary .solid-mail {
-  --mail-fold: var(--button);
-  --mail-blend: darken;
-}
+  .btn-primary .solid-mail {
+    --mail-fold: var(--button);
+    --mail-blend: darken;
+  }
 
-.btn-ghost .solid-mail {
-  --mail-fold: var(--bg-raise);
-}
+  .btn-ghost .solid-mail {
+    --mail-fold: var(--bg-raise);
+  }
 
-.btn-logo,
-.ico-logo {
-  flex: none;
-  width: calc(var(--ico) * 0.8125);
-  height: calc(var(--ico) * 0.8125);
-  margin: calc(var(--ico) * 0.09375);
-  object-fit: contain;
-  overflow: visible;
-}
+  .btn-logo,
+  .ico-logo {
+    flex: none;
+    width: calc(var(--ico) * 0.8125);
+    height: calc(var(--ico) * 0.8125);
+    margin: calc(var(--ico) * 0.09375);
+    object-fit: contain;
+    overflow: visible;
+  }
 
-.btn-primary,
-.btn-ghost {
-  background-color: var(--btn-fill, var(--glass-fill));
-  box-shadow: var(--btn-shadow, var(--glass-shadow));
-  color: var(--btn-ink, var(--text));
-  -webkit-backdrop-filter: var(--cap-blur);
-  backdrop-filter: var(--cap-blur);
-}
+  .btn-primary,
+  .btn-ghost {
+    background-color: var(--btn-fill, var(--glass-fill));
+    box-shadow: var(--btn-shadow, var(--glass-shadow));
+    color: var(--btn-ink, var(--text));
+    -webkit-backdrop-filter: var(--cap-blur);
+    backdrop-filter: var(--cap-blur);
+  }
 
-.btn-primary {
-  --btn-fill: var(--glass-accent-fill);
-  --btn-shadow: var(--glass-accent-shadow);
-  --btn-ink: var(--button-ink);
-}
+  .btn-primary {
+    --btn-fill: var(--glass-accent-fill);
+    --btn-shadow: var(--glass-accent-shadow);
+    --btn-ink: var(--button-ink);
+  }
 
-.btn-primary:is(:hover, :focus-visible) {
-  --btn-fill: color-mix(
-    in srgb,
-    color-mix(in srgb, var(--glass-accent-tint), var(--button-ink) 4%) var(--glass-opacity),
-    transparent
-  );
-  filter: none;
-}
+  .btn-primary:is(:hover, :focus-visible) {
+    --btn-fill: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--glass-accent-tint), var(--button-ink) 4%) var(--glass-opacity),
+      transparent
+    );
+    filter: none;
+  }
 
-.btn-ghost:hover {
-  filter: none;
-  background-color: color-mix(in srgb, var(--btn-fill, var(--glass-fill)), var(--btn-ink, var(--text)) 10%);
-}
+  .btn-ghost:hover {
+    filter: none;
+    background-color: color-mix(
+      in srgb,
+      var(--btn-fill, var(--glass-fill)),
+      var(--btn-ink, var(--text)) 10%
+    );
+  }
 
-/* StableLabel: every language's label in one cell, only the current one seen. */
-.stable-label {
-  display: inline-grid;
-  justify-items: center;
-}
-.stable-label > * {
-  grid-area: 1 / 1;
-}
-.stable-label > [aria-hidden] {
-  visibility: hidden;
-}
+  /* StableLabel: every language's label in one cell, only the current one seen. */
+  .stable-label {
+    display: inline-grid;
+    justify-items: center;
+  }
+  .stable-label > * {
+    grid-area: 1 / 1;
+  }
+  .stable-label > [aria-hidden] {
+    visibility: hidden;
+  }
 
-.btn-small {
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  font-size: 0.8125rem;
-}
+  .btn-small {
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    font-size: 0.8125rem;
+  }
 
-/* On touch screens a small button still looks 32px tall but takes taps over
+  /* On touch screens a small button still looks 32px tall but takes taps over
    44px, iOS's minimum target, through an invisible ring round it (narrower
    at the sides, so neighbours 6px apart don't overlap). */
-@media (pointer: coarse) {
-  .btn-small {
-    position: relative;
-  }
-  .btn-small::after {
-    content: "";
-    position: absolute;
-    inset: -6px -3px;
+  @media (pointer: coarse) {
+    .btn-small {
+      position: relative;
+    }
+    .btn-small::after {
+      content: "";
+      position: absolute;
+      inset: -6px -3px;
+    }
   }
 }
 

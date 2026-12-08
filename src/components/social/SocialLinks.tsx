@@ -5,7 +5,6 @@ import { socialLinks, type SocialId } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { usePanelClick, type OverlayId } from "@/components/overlays/Overlays";
 import { Icon } from "@/components/ui/Icon";
-import styles from "./SocialLinks.module.css";
 
 interface SocialLinksProps {
   dict: Dictionary;
@@ -18,6 +17,19 @@ interface SocialLinksProps {
   only?: readonly SocialId[];
   className?: string;
 }
+
+/** Each variant's list and link classes. Icon-only links lift on hover a shade brighter. */
+const VARIANT = {
+  chips: {
+    list: "gap-2.5",
+    link: "inline-flex h-[42px] items-center gap-2 rounded-xl border border-line bg-[rgb(var(--glass-rgb)/0.45)] px-3.5 font-code text-[0.8rem] text-muted transition-[color,border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:text-accent",
+  },
+  buttons: { list: "gap-3", link: "btn btn-ghost" },
+  icons: {
+    list: "flex-col items-center gap-2.5",
+    link: "grid size-[38px] place-items-center rounded-[10px] text-muted transition-[color,translate] duration-200 hover:-translate-y-0.5 hover:text-fg",
+  },
+} as const;
 
 /** The panel a link opens instead of leaving the page, if any. */
 const panelFor = (id: SocialId): OverlayId | null =>
@@ -33,7 +45,7 @@ export function SocialLinks({ dict, variant, only, className }: SocialLinksProps
 
   return (
     <ul
-      className={`${styles.list} ${styles[variant]} ${className ?? ""}`}
+      className={`flex list-none flex-wrap p-0 ${VARIANT[variant].list} ${className ?? ""}`}
       aria-label={dict.social.listLabel}
     >
       {links.map((link) => {
@@ -42,7 +54,7 @@ export function SocialLinks({ dict, variant, only, className }: SocialLinksProps
         return (
           <li key={link.id}>
             <a
-              className={variant === "buttons" ? "btn btn-ghost" : undefined}
+              className={VARIANT[variant].link}
               href={link.href}
               aria-label={panel ? label : `${label}: ${link.handle}`}
               data-tooltip={label}

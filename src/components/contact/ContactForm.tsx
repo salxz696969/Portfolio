@@ -5,10 +5,41 @@ import { profile } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import { PaperPlaneTilt } from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
-import styles from "./ContactForm.module.css";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ENDPOINT = "https://api.web3forms.com/submit";
+
+/** Both forms' fields: borderless, with a focus ring (and a red one while invalid). */
+const FIELD =
+  "w-full border-0 text-fg outline-none transition-shadow duration-200 placeholder:opacity-100 disabled:opacity-60";
+
+/**
+ * The contact section's form: frosted fields with their labels above, two
+ * across on wide screens. The pop-up's: iOS filled fields with the label
+ * inside, stacked, and a full-width Send.
+ */
+const LOOK = {
+  section: {
+    form: "mt-7 gap-3.5",
+    row: "grid-cols-[1fr_1fr] gap-3.5 max-lg:grid-cols-[1fr]",
+    label: "font-site text-[13px] text-muted",
+    field: `${FIELD} rounded-xl bg-(--glass-fill) text-[0.95rem] shadow-(--glass-inset-shadow) placeholder:text-muted-2 frost focus:shadow-[0_0_0_2px_rgb(var(--accent-rgb)/0.55)] aria-invalid:not-focus:shadow-[0_0_0_2px_rgb(var(--danger-rgb)/0.7)]`,
+    input: "h-11 px-3.5 py-0",
+    textarea: "h-32 px-3.5 py-3 leading-[1.5] resize-none",
+    actions: "gap-3",
+    status: "",
+  },
+  panel: {
+    form: "mt-[22px] gap-2.5",
+    row: "grid-cols-[1fr] gap-2.5",
+    label: "sr-only",
+    field: `${FIELD} rounded-[10px] bg-(--glass-inset) text-[1rem] shadow-(--glass-inset-shadow) placeholder:text-[color:var(--contact-placeholder,var(--muted-2))] focus:shadow-[0_0_0_2px_rgb(var(--accent-rgb)/0.55)] aria-invalid:not-focus:shadow-[0_0_0_2px_rgb(var(--danger-rgb)/0.7)]`,
+    input: "h-11 px-3.5 py-0",
+    textarea: "h-[116px] px-3.5 py-3 leading-[1.45] resize-none",
+    actions: "mt-1.5 flex-col items-stretch gap-2",
+    status: "text-center empty:hidden",
+  },
+} as const;
 
 interface Fields {
   name: string;
@@ -25,6 +56,7 @@ type Status = "idle" | "invalid" | "sending" | "sent" | "failed";
  */
 export function ContactForm({ dict, variant = "section" }: { dict: Dictionary; variant?: "section" | "panel" }) {
   const panel = variant === "panel";
+  const look = LOOK[variant];
   const t = dict.contact;
   const id = useId();
   const [fields, setFields] = useState<Fields>({ name: "", email: "", message: "" });
@@ -97,12 +129,13 @@ export function ContactForm({ dict, variant = "section" }: { dict: Dictionary; v
       onChange: (event: { target: { value: string } }) => update(key)(event.target.value),
     };
     return (
-      <label className={styles.field} htmlFor={props.id}>
-        <span className={panel ? "sr-only" : undefined}>{label}</span>
+      <label className="grid gap-1.5" htmlFor={props.id}>
+        <span className={look.label}>{label}</span>
         {multiline ? (
-          <textarea rows={4} maxLength={5000} {...props} />
+          <textarea className={`${look.field} ${look.textarea}`} rows={4} maxLength={5000} {...props} />
         ) : (
           <input
+            className={`${look.field} ${look.input}`}
             type={key === "email" ? "email" : "text"}
             autoComplete={key === "email" ? "email" : "name"}
             maxLength={200}
@@ -114,15 +147,15 @@ export function ContactForm({ dict, variant = "section" }: { dict: Dictionary; v
   };
 
   return (
-    <form className={`${styles.form} ${panel ? styles.panel : ""}`} onSubmit={onSubmit} noValidate>
-      <div className={styles.row}>
+    <form className={`grid ${look.form}`} onSubmit={onSubmit} noValidate>
+      <div className={`grid ${look.row}`}>
         {field("name", t.nameLabel)}
         {field("email", t.emailLabel)}
       </div>
       {field("message", t.messageLabel, true)}
       {/* Spam trap: hidden from people, ticked by bots. */}
       <input
-        className={styles.trap}
+        className="pointer-events-none absolute size-px opacity-0"
         type="checkbox"
         name="botcheck"
         tabIndex={-1}
@@ -130,8 +163,12 @@ export function ContactForm({ dict, variant = "section" }: { dict: Dictionary; v
         checked={botcheck}
         onChange={(event) => setBotcheck(event.target.checked)}
       />
-      <div className={styles.actions}>
-        <button className="btn btn-primary" type="submit" disabled={status === "sending"}>
+      <div className={`flex flex-wrap items-center ${look.actions}`}>
+        <button
+          className="btn btn-primary disabled:cursor-progress disabled:opacity-75"
+          type="submit"
+          disabled={status === "sending"}
+        >
           {panel && <PaperPlaneTilt className="btn-glyph" />}
           {status === "sending" ? (
             <StableLabel dict={dict} pick={(d) => d.contact.sending} extra={[(d) => d.contact.send]} />
@@ -139,7 +176,11 @@ export function ContactForm({ dict, variant = "section" }: { dict: Dictionary; v
             <StableLabel dict={dict} pick={(d) => d.contact.send} extra={[(d) => d.contact.sending]} />
           )}
         </button>
-        <p className={styles.status} role="status" data-status={status}>
+        <p
+          className={`font-code text-[0.8rem] text-muted data-[status=failed]:text-danger data-[status=invalid]:text-danger data-[status=sent]:text-accent [&_a]:text-accent [&_a]:underline ${look.status}`}
+          role="status"
+          data-status={status}
+        >
           {status === "invalid" && t.invalid}
           {status === "sent" && t.sent}
           {status === "failed" && (

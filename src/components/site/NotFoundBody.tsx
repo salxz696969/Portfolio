@@ -7,9 +7,9 @@ import { useLocale } from "@/i18n/LocaleProvider";
 export function NotFoundBody() {
   const { dict } = useLocale();
   return (
-    <main className="container" style={{ minHeight: "100vh", display: "grid", placeContent: "center", gap: 18 }}>
-      <p className="mono accent">{"// 404"}</p>
-      <h1 style={{ fontSize: "clamp(2rem, 5vw, 3.4rem)", lineHeight: 1.1 }}>{dict.notFound.title}</h1>
+    <main className="page-wrap grid min-h-screen place-content-center gap-[18px]">
+      <p className="font-code text-accent">{"// 404"}</p>
+      <h1 className="text-[clamp(2rem,5vw,3.4rem)] leading-[1.1]">{dict.notFound.title}</h1>
       <p>
         <Link className="btn btn-primary" href="/">
           {dict.notFound.back}

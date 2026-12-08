@@ -45,7 +45,7 @@ export function OverlayProvider({ dict, children }: { dict: Dictionary; children
   return (
     <OverlayContext.Provider value={setCurrent}>
       {children}
-      <Modal open={current === "cv"} label={dict.cv.title} size="wide" {...common}>
+      <Modal open={current === "cv"} label={dict.cv.title} look="document" {...common}>
         <CvViewer dict={dict} />
       </Modal>
       <Modal open={current === "contact"} label={dict.quickContact.title} {...common}>

@@ -11,47 +11,71 @@ import styles from "./Experience.module.css";
  * the stop's place along the route. Without it, the cards are a plain grid.
  * Each card leads with its photos, then the dates, the place, a summary and
  * my roles.
+ *
+ * On the map a card is the banner, docked at the bottom centre (the scene
+ * places it and fades it in): the photo on the left, then "Arriving", the
+ * place and its details, and the route. Its section sits above the 3D canvas
+ * so the cards stay readable; the background stays clear.
  */
 export function Experience({ dict }: { dict: Dictionary }) {
   return (
-    <section id="experience" className={styles.experience} aria-labelledby="experience-title">
-      <div className={styles.inner}>
-        <div className={`container ${styles.head}`}>
+    <section
+      id="experience"
+      className="relative pt-[calc(var(--nav-h)_+_40px)] pb-20 tour:z-(--z-above-stage) tour:h-svh tour:p-0"
+      aria-labelledby="experience-title"
+    >
+      <div className="relative tour:h-full tour:overflow-hidden">
+        <div className={`page-wrap tour:pt-[calc(var(--nav-h)_+_22px)] ${styles.head}`}>
           <SectionTitle number={4} id="experience-title">
             {dict.experience.title}
           </SectionTitle>
         </div>
 
-        <ol className={styles.cards}>
+        <ol className="page-wrap mt-8 grid list-none grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-start gap-[18px] p-0 tour:pointer-events-none tour:absolute tour:inset-0 tour:m-0 tour:block tour:w-auto">
           {experience.map((stop, index) => {
             const copy = dict.experience.entries[stop.id];
             const stopOf = dict.experience.stopOf
               .replace("{n}", String(index + 1))
               .replace("{total}", String(experience.length));
             return (
-              <li key={stop.id} className={styles.card} data-tour-card>
-                <article>
+              <li
+                key={stop.id}
+                className="relative rounded-[20px] glass tour:invisible tour:absolute tour:top-0 tour:left-0 tour:w-[min(760px,100vw_-_32px)] tour:origin-bottom tour:rounded-[18px] tour:opacity-0 tour:will-change-[transform,opacity] tour:data-live:pointer-events-auto"
+                data-tour-card
+              >
+                <article className="tour:grid tour:grid-cols-[200px_minmax(0,1fr)] tour:gap-4 tour:p-3 max-sm:tour:grid-cols-[96px_minmax(0,1fr)] max-sm:tour:gap-3 max-sm:tour:p-2.5">
                   <ExperiencePhotos
                     images={stop.images}
                     name={copy.org}
                     photoLabel={dict.experience.photo}
                     badge={stop.current ? dict.experience.current : undefined}
                   />
-                  <div className={styles.body}>
-                    <p className={styles.arriving}>
+                  <div className="px-5 pt-4 pb-5 tour:pt-0.5 tour:pr-1 tour:pb-0 tour:pl-0">
+                    {/* The banner's heading, only on the map. */}
+                    <p className="hidden tour:mb-0.5 tour:flex tour:justify-between tour:gap-3 tour:text-[13px] tour:font-semibold tour:text-accent">
                       <span>{dict.experience.arriving}</span>
-                      <span>{stopOf}</span>
+                      <span className="font-code text-[12px] font-medium text-muted">{stopOf}</span>
                     </p>
-                    <p className={styles.label}>
+                    <p className="flex items-center gap-2.5 font-code text-[0.75rem] text-muted">
                       <span>{copy.period}</span>
-                      <span className={styles.rule} aria-hidden="true" />
+                      <span className="h-px w-[22px] bg-line-strong" aria-hidden="true" />
                       <span>{copy.kind}</span>
                     </p>
-                    <h3 className={styles.org}>{copy.org}</h3>
-                    <p className={styles.summary}>{copy.summary}</p>
-                    <ul className={styles.roles}>
+                    <h3 className="mt-2 text-[1.15rem] leading-(--leading-tight) font-bold tracking-(--tracking-tight) tour:mt-1">
+                      {copy.org}
+                    </h3>
+                    <p className="mt-2 text-[0.875rem] leading-[1.6] text-muted tour:mt-1 tour:line-clamp-2 tour:text-[0.82rem] tour:leading-[1.5] max-sm:tour:line-clamp-3 [html[data-locale=km]:not([data-tour=on])_&]:leading-[1.85]">
+                      {copy.summary}
+                    </p>
+                    {/* My roles there: gray rounded rectangles, shaped like the small buttons. */}
+                    <ul className="mt-3.5 flex list-none flex-wrap gap-2 p-0 tour:mt-2.5 tour:gap-1.5 max-sm:tour:hidden">
                       {copy.roles.map((role) => (
-                        <li key={role}>{role}</li>
+                        <li
+                          key={role}
+                          className="inline-flex h-8 items-center rounded-xl bg-fill px-3 text-[13px] leading-[1] font-medium whitespace-nowrap text-fg tour:h-[26px] tour:rounded-[9px] tour:px-2.5 tour:text-[12px]"
+                        >
+                          {role}
+                        </li>
                       ))}
                     </ul>
                     <ol className={styles.route} aria-hidden="true">

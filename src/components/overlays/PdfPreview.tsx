@@ -8,6 +8,11 @@ import { ArrowSquareOut, MagnifyingGlassMinus, MagnifyingGlassPlus } from "@/com
 import { profile } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
 import styles from "./Overlays.module.css";
+import { PDF_STATUS } from "./pdfStatus";
+
+/** Zoom out and in, joined on the accent glass at the bottom right. */
+const ZOOM_BUTTON =
+  "btn w-12 rounded-none bg-transparent p-0 text-button-ink hover:bg-white/8 hover:filter-none focus-visible:bg-white/8 focus-visible:filter-none focus-visible:-outline-offset-3 focus-visible:outline-button-ink [&+&]:border-s [&+&]:border-white/30";
 
 // Bypass immutable responses cached with the old content type.
 const workerUrl = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
@@ -111,12 +116,12 @@ export function PdfPreview({ copy }: { copy: Dictionary["cv"] }) {
 
   return (
     <>
-      <div ref={scroll} className={styles.pdfScroll} role="region" aria-label={copy.title} tabIndex={0} onKeyDown={zoomWithKey}>
+      <div ref={scroll} className="absolute inset-3 overflow-auto overscroll-contain [overflow-anchor:none] max-sm:inset-1.5" role="region" aria-label={copy.title} tabIndex={0} onKeyDown={zoomWithKey}>
         <div ref={pages} className={`pdfViewer ${styles.pdfPages}`} />
       </div>
-      {status === "loading" && <p className={styles.pdfStatus} role="status">{copy.loading}</p>}
+      {status === "loading" && <p className={PDF_STATUS} role="status">{copy.loading}</p>}
       {status === "failed" && (
-        <div className={styles.pdfStatus}>
+        <div className={PDF_STATUS}>
           <p role="status">{copy.previewFailed}</p>
           <a className="btn btn-primary" href={profile.cvPath} target="_blank" rel="noopener">
             <ArrowSquareOut className="btn-glyph" />
@@ -125,11 +130,11 @@ export function PdfPreview({ copy }: { copy: Dictionary["cv"] }) {
         </div>
       )}
       {status === "ready" && (
-        <div className={styles.pdfZoom}>
-          <button className="btn" type="button" aria-label={copy.zoomOut} data-tooltip="" onClick={() => zoom(1 / ZOOM_STEP)}>
+        <div className="absolute right-7 bottom-7 flex overflow-hidden rounded-xl bg-(--glass-accent-fill) shadow-(--glass-accent-shadow) frost max-sm:right-3.5 max-sm:bottom-3.5">
+          <button className={ZOOM_BUTTON} type="button" aria-label={copy.zoomOut} data-tooltip="" onClick={() => zoom(1 / ZOOM_STEP)}>
             <MagnifyingGlassMinus className="btn-glyph" />
           </button>
-          <button className="btn" type="button" aria-label={copy.zoomIn} data-tooltip="" onClick={() => zoom(ZOOM_STEP)}>
+          <button className={ZOOM_BUTTON} type="button" aria-label={copy.zoomIn} data-tooltip="" onClick={() => zoom(ZOOM_STEP)}>
             <MagnifyingGlassPlus className="btn-glyph" />
           </button>
         </div>
