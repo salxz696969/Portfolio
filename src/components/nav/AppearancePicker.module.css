@@ -7,6 +7,14 @@
   padding: 0;
 }
 
+:global(html[data-drive]) .trigger {
+  background-color: var(--cap-bg);
+  color: var(--cap-hover);
+  box-shadow: var(--cap-shadow);
+  -webkit-backdrop-filter: var(--cap-blur);
+  backdrop-filter: var(--cap-blur);
+}
+
 /* The pop-up under the button, aligned to its right edge. */
 .panel {
   --appearance-fill: var(--fill);

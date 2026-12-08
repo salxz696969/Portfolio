@@ -11,11 +11,51 @@
   height: var(--nav-h);
   padding-inline: var(--gutter);
   background: var(--bg);
+  transition: background-color 0.4s ease;
 }
 
 /* Keep the open appearance panel above the robot and the terminal dock. */
 .bar:has(button[aria-expanded="true"]) {
   z-index: calc(var(--z-robot) + 2);
+}
+
+/* The wordmark and Terminal share a glass capsule over the driving scene. */
+.bar .start {
+  position: relative;
+  isolation: isolate;
+}
+
+.bar .start::before {
+  content: "";
+  position: absolute;
+  inset: -6px -10px;
+  z-index: -1;
+  border-radius: 999px;
+  pointer-events: none;
+  transition:
+    background-color 0.4s ease,
+    box-shadow 0.4s ease,
+    backdrop-filter 0.4s ease;
+}
+
+:global(html[data-drive]) .bar {
+  background-color: transparent;
+  color: var(--cap-hover);
+}
+
+:global(html[data-drive]) .bar .start::before {
+  background-color: var(--cap-bg);
+  box-shadow: var(--cap-shadow);
+  -webkit-backdrop-filter: var(--cap-blur);
+  backdrop-filter: var(--cap-blur);
+}
+
+:global(html[data-drive]) .bar :is(.prompt, .cursor) {
+  color: var(--cap-current);
+}
+
+:global(html[data-drive]) .bar .part {
+  color: var(--cap-icon);
 }
 
 /* With the section rail showing, the bar spans the screen edge to edge: the
@@ -74,6 +114,9 @@
 @media (max-width: 520px) {
   .bar {
     gap: 10px;
+  }
+  .bar .start::before {
+    inset-inline: -4px;
   }
   .actions {
     gap: 6px;
@@ -136,6 +179,21 @@
   padding: 2px;
   border-radius: 9px;
   background: var(--fill);
+  transition:
+    background-color 0.4s ease,
+    box-shadow 0.4s ease,
+    backdrop-filter 0.4s ease;
+}
+
+:global(html[data-drive]) .segmented {
+  background-color: var(--cap-bg);
+  box-shadow: var(--cap-shadow);
+  -webkit-backdrop-filter: var(--cap-blur);
+  backdrop-filter: var(--cap-blur);
+}
+
+:global(html[data-drive]) .segmented button:not([aria-pressed="true"]) {
+  color: var(--cap-hover);
 }
 
 .segmented::before {
