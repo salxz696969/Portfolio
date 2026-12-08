@@ -203,9 +203,15 @@
   background: var(--fill);
 }
 
+:global(html[data-theme="light"]) .panel:has(.links) {
+  --overlay-control-bg: var(--fill-dark-strong);
+  --overlay-control-ink: var(--button-ink);
+}
+
 .links {
-  --contact-field-fill: var(--fill-strong);
-  --contact-placeholder: color-mix(in srgb, var(--text), var(--muted) 35%);
+  --contact-field-fill: var(--overlay-control-bg);
+  --contact-field-ink: var(--overlay-control-ink);
+  --contact-placeholder: color-mix(in srgb, var(--contact-field-ink), var(--muted) 35%);
   padding: 26px 24px 24px;
 }
 

@@ -115,6 +115,7 @@
   border: 0;
   border-radius: 10px;
   background: var(--contact-field-fill, var(--fill));
+  color: var(--contact-field-ink, var(--text));
   font-size: 1rem;
   transition: box-shadow 0.2s ease;
 }
