@@ -111,9 +111,8 @@ html[data-theme="light"] {
   --muted-2: color-mix(in srgb, var(--robot-accent) 12%, #505c64);
   --danger: #c8243f;
   --danger-rgb: 200 36 63;
-  /* Fills stand clearly off the page (buttons, the language switch, fields):
-     one neutral gray for every accent, never tinted. */
-  --fill: #dcdde0;
+  /* White fills for secondary buttons, the language switch and fields. */
+  --fill: #ffffffff;
   --fill-strong: #b3b5ba;
   --fill-hover: #cfd0d4;
   --surface: #ffffff;
