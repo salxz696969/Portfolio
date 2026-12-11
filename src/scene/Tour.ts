@@ -19,7 +19,6 @@ import {
   damp,
   easeInOutCubic,
   easeInOutSine,
-  easeOutBack,
   easeOutCubic,
   lerp,
   locate,
@@ -163,8 +162,8 @@ const HEAD_TURN_LIMIT = 2.5;
 const CARD_BEFORE = 12;
 const CARD_AFTER = 8;
 /** Seconds a card takes to pop up, and to go. */
-const CARD_POP_IN = 0.45;
-const CARD_POP_OUT = 0.22;
+const CARD_POP_IN = 0.3;
+const CARD_POP_OUT = 0.2;
 /** The robot on the projects line is this many times as tall as the line's slot is wide. */
 const RAIL_ROBOT_HEIGHT = 1.6;
 /** How far beside the line the robot stands, in slot widths, on the side of the screenshot. */
@@ -1606,10 +1605,12 @@ export class Tour {
             dt / (wanted ? CARD_POP_IN : CARD_POP_OUT),
           );
       this.cardPop[i] = pop;
-      // Popping up: fades in fast and grows with a little overshoot. Going: shrinks a touch and fades.
-      const opacity = wanted ? Math.min(1, pop * 2.5) : pop;
-      const grow = wanted ? 0.5 + 0.5 * easeOutBack(pop) : 0.9 + 0.1 * pop;
-      const rise = wanted ? (1 - easeOutCubic(pop)) * 22 : 0;
+      // Coming: fades in and rises a few pixels from just under full size, no
+      // overshoot. Going: fades out with the slightest shrink.
+      const eased = easeOutCubic(pop);
+      const opacity = wanted ? eased : pop;
+      const grow = wanted ? 0.97 + 0.03 * eased : 0.98 + 0.02 * pop;
+      const rise = wanted ? (1 - eased) * 8 : 0;
 
       card.style.opacity = opacity.toFixed(3);
       card.style.visibility = opacity > 0.01 ? "visible" : "hidden";

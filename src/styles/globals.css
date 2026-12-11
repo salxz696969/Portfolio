@@ -871,23 +871,15 @@ html[data-drive] {
 
 @media (prefers-reduced-motion: no-preference) {
   :root {
-    --popup-enter: popup-in 240ms ease-out;
+    --popup-enter: popup-in 160ms cubic-bezier(0.2, 0, 0, 1);
   }
 }
 
+/* Pop-ups: a short fade from just under full size, no overshoot. */
 @keyframes popup-in {
   from {
     opacity: 0;
-    transform: scale(0.94);
-  }
-
-  72% {
-    opacity: 1;
-    transform: scale(1.015);
-  }
-
-  to {
-    transform: scale(1);
+    transform: scale(0.98);
   }
 }
 

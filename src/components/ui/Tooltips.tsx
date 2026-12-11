@@ -12,7 +12,7 @@ const GAP = 8;
 const TOOLTIP_CLASS = [
   "pointer-events-none invisible fixed z-[calc(var(--z-robot)_+_1)] w-max max-w-[min(360px,calc(100vw_-_16px))]",
   "rounded-sm bg-tip-bg px-2 py-1 font-site text-[12px] leading-[1.6] font-normal text-tip-ink wrap-anywhere",
-  "scale-80 opacity-0 transition-[opacity,scale,visibility] duration-75 ease-[cubic-bezier(0.4,0,1,1)]",
+  "scale-95 opacity-0 transition-[opacity,scale,visibility] duration-75 ease-[cubic-bezier(0.4,0,1,1)]",
   "data-visible:pointer-events-auto data-visible:visible data-visible:scale-100 data-visible:opacity-100",
   "data-visible:transition-[opacity,scale] data-visible:duration-150 data-visible:ease-[cubic-bezier(0,0,0.2,1)]",
 ].join(" ");
