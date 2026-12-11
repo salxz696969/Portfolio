@@ -10,7 +10,7 @@ import { experience } from "@/content/experience";
 import { projects } from "@/content/projects";
 import { stack } from "@/content/stack";
 import { CHAPTER_EVENT, type ChapterDetail } from "@/scene/chapter";
-import { Code, EnvelopeSimple, FileText, House, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
+import { Code, EnvelopeSimple, FileText, House, Path, Stack, Terminal, User } from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
 import { AppearancePicker } from "./AppearancePicker";
 import { HeaderMenu } from "./HeaderMenu";
@@ -215,7 +215,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
             {/* The terminal version: an icon in the capsule, with its tooltip. */}
             <a
               ref={terminalLink}
-              className="relative inline-grid size-6 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--cap-icon)_12%,transparent)] text-(--cap-icon) transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--cap-icon)_20%,transparent)] hover:text-(--cap-current) aria-expanded:text-(--cap-current) coarse:after:absolute coarse:after:-inset-2.5"
+              className="relative inline-grid size-6 shrink-0 place-items-center rounded-full text-(--cap-icon) transition-colors duration-200 hover:text-(--cap-current) aria-expanded:text-(--cap-current) coarse:after:absolute coarse:after:-inset-2.5"
             href={profile.tuiUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -230,7 +230,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
               setTerminalOpen((open) => !open);
             }}
           >
-              <TerminalWindow size={15} />
+              <Terminal size={17} weight="bold" />
             </a>
           </span>
         </div>
