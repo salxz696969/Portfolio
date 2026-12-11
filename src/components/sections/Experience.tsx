@@ -43,27 +43,30 @@ export function Experience({ dict }: { dict: Dictionary }) {
                 className="relative rounded-[20px] glass tour:invisible tour:absolute tour:top-0 tour:left-0 tour:w-[min(760px,100vw_-_32px)] tour:origin-bottom tour:rounded-[18px] tour:opacity-0 tour:will-change-[transform,opacity] tour:data-live:pointer-events-auto"
                 data-tour-card
               >
-                <article className="tour:grid tour:grid-cols-[200px_minmax(0,1fr)] tour:gap-4 tour:p-3 max-sm:tour:grid-cols-[148px_minmax(0,1fr)] max-xs:tour:grid-cols-[118px_minmax(0,1fr)] max-sm:tour:gap-3 max-sm:tour:p-2.5">
+                {/* Phones: a 16:9 thumbnail beside the banner's heading and
+                    dates, then the place, summary and route across the full
+                    width (the text column dissolves into the card's grid). */}
+                <article className="tour:grid tour:grid-cols-[200px_minmax(0,1fr)] tour:gap-4 tour:p-3 max-sm:tour:grid-cols-[144px_minmax(0,1fr)] max-sm:tour:gap-x-3 max-sm:tour:gap-y-1 max-sm:tour:p-2.5">
                   <ExperiencePhotos
                     images={stop.images}
                     name={copy.org}
                     photoLabel={dict.experience.photo}
                   />
-                  <div className="px-5 pt-4 pb-5 tour:pt-0.5 tour:pr-1 tour:pb-0 tour:pl-0">
+                  <div className="px-5 pt-4 pb-5 tour:pt-0.5 tour:pr-1 tour:pb-0 tour:pl-0 max-sm:tour:contents">
                     {/* The banner's heading, only on the map. */}
-                    <p className="hidden tour:mb-0.5 tour:flex tour:justify-between tour:gap-3 tour:text-[13px] tour:font-semibold tour:text-accent">
+                    <p className="hidden tour:mb-0.5 tour:flex tour:justify-between tour:gap-3 tour:text-[13px] tour:font-semibold tour:text-accent max-sm:tour:col-start-2 max-sm:tour:row-start-1 max-sm:tour:mb-0 max-sm:tour:flex-wrap max-sm:tour:gap-y-0.5 max-sm:tour:self-end">
                       <span>{dict.experience.arriving}</span>
                       <span className="font-code text-[12px] font-medium text-muted">{stopOf}</span>
                     </p>
-                    <p className="flex items-center gap-2.5 font-code text-[0.75rem] text-muted">
+                    <p className="flex items-center gap-2.5 font-code text-[0.75rem] text-muted max-sm:tour:col-start-2 max-sm:tour:row-start-2 max-sm:tour:flex-col max-sm:tour:items-start max-sm:tour:gap-0 max-sm:tour:self-start">
                       <span>{copy.period}</span>
-                      <span className="h-px w-[22px] bg-line-strong" aria-hidden="true" />
+                      <span className="h-px w-[22px] bg-line-strong max-sm:tour:hidden" aria-hidden="true" />
                       <span>{copy.kind}</span>
                     </p>
-                    <h3 className="mt-2 text-[1.15rem] leading-(--leading-tight) font-bold tracking-(--tracking-tight) tour:mt-1">
+                    <h3 className="mt-2 text-[1.15rem] leading-(--leading-tight) font-bold tracking-(--tracking-tight) tour:mt-1 max-sm:tour:col-span-full max-sm:tour:mt-1.5">
                       {copy.org}
                     </h3>
-                    <p className="mt-2 text-[0.875rem] leading-[1.6] text-muted tour:mt-1 tour:line-clamp-2 tour:text-[0.82rem] tour:leading-[1.5] max-sm:tour:line-clamp-3 [html[data-locale=km]:not([data-tour=on])_&]:leading-[1.85]">
+                    <p className="mt-2 text-[0.875rem] leading-[1.6] text-muted tour:mt-1 tour:line-clamp-2 tour:text-[0.82rem] tour:leading-[1.5] max-sm:tour:col-span-full max-sm:tour:mt-0 max-sm:tour:line-clamp-3 [html[data-locale=km]:not([data-tour=on])_&]:leading-[1.85]">
                       {copy.summary}
                     </p>
                     {/* My roles there: gray rounded rectangles, shaped like the small buttons. */}
@@ -77,7 +80,7 @@ export function Experience({ dict }: { dict: Dictionary }) {
                         </li>
                       ))}
                     </ul>
-                    <ol className={styles.route} aria-hidden="true">
+                    <ol className={`max-sm:tour:col-span-full ${styles.route}`} aria-hidden="true">
                       {experience.map((other, i) => (
                         <li key={other.id} data-passed={i <= index || undefined} />
                       ))}

@@ -11,8 +11,8 @@ const STEP_MS = 3500;
  * project galleries, they send no `tour:gallery-step`: the robot is driving.
  *
  * They run edge to edge across the top of the card (a 4:3 tile beside the
- * text in the map's arrival banner, the banner's full height on phones), on
- * a strip that slides to --slot.
+ * text in the map's arrival banner, a 16:9 thumbnail beside its heading on
+ * phones), on a strip that slides to --slot.
  */
 export function ExperiencePhotos({
   images,
@@ -33,7 +33,7 @@ export function ExperiencePhotos({
   }, [many, images.length, slot]);
 
   return (
-    <div className="relative aspect-video overflow-hidden rounded-t-[20px] bg-surface-sunk tour:aspect-[4/3] tour:self-start tour:rounded-xl max-sm:tour:aspect-auto max-sm:tour:min-h-[104px] max-sm:tour:self-stretch">
+    <div className="relative aspect-video overflow-hidden rounded-t-[20px] bg-surface-sunk tour:aspect-[4/3] tour:self-start tour:rounded-xl max-sm:tour:row-span-2 max-sm:tour:aspect-video max-sm:tour:self-center max-sm:tour:rounded-[10px]">
       <div
         className="flex h-full [transform:translate3d(calc(var(--slot,0)*-100%),0,0)] transition-transform duration-600 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
         style={{ "--slot": slot } as CSSProperties}
@@ -55,14 +55,14 @@ export function ExperiencePhotos({
       </div>
       {many && (
         // The project galleries' dots: dark glass, so they show on light photos too.
-        <div className="absolute bottom-2.5 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full bg-[rgb(3_10_23/0.42)] px-[9px] py-[7px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] backdrop-blur-[20px] backdrop-saturate-180">
+        <div className="absolute bottom-2.5 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full bg-[rgb(3_10_23/0.42)] px-[9px] py-[7px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] backdrop-blur-[20px] backdrop-saturate-180 max-sm:tour:bottom-1.5 max-sm:tour:gap-1 max-sm:tour:px-1.5 max-sm:tour:py-1">
           {images.map((src, i) => (
             <button
               key={src}
               type="button"
               aria-label={photoLabel.replace("{n}", String(i + 1)).replace("{total}", String(images.length))}
               aria-current={i === slot || undefined}
-              className="relative size-[7px] cursor-pointer rounded-full border-0 bg-white/45 p-0 transition-[width,background-color] duration-300 after:absolute after:-inset-x-[3px] after:-inset-y-2 hover:bg-white/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&[aria-current]]:w-5 [&[aria-current]]:bg-accent"
+              className="relative size-[7px] cursor-pointer rounded-full border-0 bg-white/45 p-0 transition-[width,background-color] duration-300 after:absolute after:-inset-x-[3px] after:-inset-y-2 hover:bg-white/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&[aria-current]]:w-5 [&[aria-current]]:bg-accent max-sm:tour:size-[5px] max-sm:tour:[&[aria-current]]:w-3"
               data-tooltip=""
               onClick={() => setSlot(i)}
             />
