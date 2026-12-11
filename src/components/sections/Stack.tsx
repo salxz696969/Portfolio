@@ -11,7 +11,8 @@ import { SectionTitle } from "@/components/ui/SectionTitle";
  *
  * With the tour on, the section is a pinned full-screen stage. On narrow
  * screens the drum stands with the robot under it, raised a little so the
- * pair sits midway between the title and the bottom of the screen.
+ * pair sits midway between the title and the bottom of the screen. Tablets
+ * keep the drum clear of the compact rail down the left edge (16-64px).
  */
 export function Stack({ dict }: { dict: Dictionary }) {
   // Reserve the scroll range in the HTML so later section anchors have the
@@ -34,7 +35,7 @@ export function Stack({ dict }: { dict: Dictionary }) {
         </div>
 
         <div
-          className="hidden tour:absolute tour:top-[58%] tour:left-[55%] tour:block tour:h-[min(62vh,600px)] tour:w-[min(74vw,980px)] tour:-translate-1/2 max-lg:tour:top-[55%] max-lg:tour:left-1/2 max-lg:tour:h-[64vh] max-lg:tour:w-[94vw]"
+          className="hidden tour:absolute tour:top-[58%] tour:left-[55%] tour:block tour:h-[min(62vh,600px)] tour:w-[min(74vw,980px)] tour:-translate-1/2 max-lg:tour:top-[55%] max-lg:tour:left-[calc(50%_+_32px)] max-lg:tour:h-[64vh] max-lg:tour:w-[calc(94vw_-_64px)] max-phone:tour:left-1/2 max-phone:tour:w-[94vw]"
           data-tour-anchor="ring"
           aria-hidden="true"
         />

@@ -1668,7 +1668,9 @@ export class Tour {
     if (width < 760 || this.coarsePointer.matches) {
       const gap = 8;
       const navBottom = this.navHeight + gap;
-      const x = clamp(this.point.x - w / 2, margin, width - margin - w);
+      // Tablets keep the compact rail down the left edge (16-64px, Nav.module.css).
+      const start = width > 520 && width <= 900 ? 64 + margin : margin;
+      const x = clamp(this.point.x - w / 2, start, width - margin - w);
       let y = this.point.y - gap - this.bubbleHeight;
       if (y < navBottom) {
         // When the antenna is close to the header, stack the message below
