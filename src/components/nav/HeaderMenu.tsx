@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n";
-import { DotsThree, Moon, Sun, TerminalWindow } from "@/components/ui/icons";
+import { GearSix, Moon, Sun } from "@/components/ui/icons";
 import {
   ACCENTS,
   currentAccent,
@@ -29,8 +29,8 @@ const DOT =
   "relative size-7 overflow-hidden rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] group-aria-pressed:outline-2 group-aria-pressed:outline-offset-2 group-aria-pressed:outline-accent";
 
 /**
- * The phones' "⋯" header button (up to 520px, where the header keeps only the
- * name and the CV): one pop-up with the terminal version, the language, and
+ * The phones' settings button (a gear; up to 520px, where the header keeps
+ * only the name, the terminal and the CV): one pop-up with the language and
  * the appearance laid out in place (a dark/light switch and a row of accent
  * swatches, the custom colour editor opening below them), with no second
  * screen to step into.
@@ -38,13 +38,11 @@ const DOT =
 export function HeaderMenu({
   dict,
   language,
-  onTerminal,
   className,
 }: {
   dict: Dictionary;
   /** The full-width language switch (Nav.tsx). */
   language: ReactNode;
-  onTerminal: () => void;
   className?: string;
 }) {
   const copy = dict.nav.appearance;
@@ -77,28 +75,16 @@ export function HeaderMenu({
       <button
         type="button"
         className="btn btn-small btn-ghost w-8 p-0"
-        aria-label={dict.nav.more}
+        aria-label={dict.nav.settings}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
       >
-        <DotsThree className="btn-glyph" weight="bold" />
+        <GearSix className="btn-glyph" />
       </button>
       {open && (
-        <div id={panelId} className={PANEL} role="group" aria-label={dict.nav.more}>
-          <button
-            type="button"
-            className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-[10px] border-0 bg-transparent px-2 [font:inherit] text-[15px] font-medium text-fg hover:bg-(--glass-inset)"
-            onClick={() => {
-              setOpen(false);
-              onTerminal();
-            }}
-          >
-            <TerminalWindow className="ico" />
-            {dict.nav.tuiHint}
-          </button>
-
-          <p className={HEADING}>{dict.nav.language}</p>
+        <div id={panelId} className={PANEL} role="group" aria-label={dict.nav.settings}>
+<p className={HEADING.replace("mt-3.5", "mt-1")}>{dict.nav.language}</p>
           {language}
 
           <p className={HEADING}>{copy.mode}</p>

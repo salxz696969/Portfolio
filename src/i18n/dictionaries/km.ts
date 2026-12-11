@@ -22,7 +22,7 @@ export const km: Dictionary = {
     home: "ទំព័រដើម",
     cv: "មើល CV",
     language: "ភាសា",
-    more: "ច្រើនទៀត",
+    settings: "ការកំណត់",
     tui: "Terminal",
     tuiHint: "បើកកំណែ terminal",
     tuiResize: "ប្ដូរទំហំផ្ទាំង Terminal",

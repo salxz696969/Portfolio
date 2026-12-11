@@ -235,7 +235,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
-          {/* Phones keep the name, the CV and a "⋯" menu; the colours and the
+          {/* Phones keep the name, the CV and a settings menu; the colours and the
               language move into that menu. */}
           <AppearancePicker dict={dict} className="max-phone:hidden" />
           <div className="max-phone:hidden">{languageSwitch()}</div>
@@ -255,7 +255,6 @@ export function Nav({ dict }: { dict: Dictionary }) {
             dict={dict}
             className="phone:hidden"
             language={languageSwitch(true)}
-            onTerminal={() => setTerminalOpen(true)}
           />
         </div>
       </header>

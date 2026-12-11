@@ -8,7 +8,7 @@
    and 7px thumb corners, 13px text, bold when picked. The thumb (accent
    glass with white text) is one shared ::before that slides to the current
    segment. Every header widget keeps one size on all screens; phones move
-   this switch into the "⋯" menu instead of shrinking it. */
+   this switch into the settings menu instead of shrinking it. */
 .segmented {
   position: relative;
   display: grid;
@@ -102,7 +102,7 @@
   }
 }
 
-/* Full width, in the phones' "⋯" menu (HeaderMenu.tsx): --segs segments share
+/* Full width, in the phones' settings menu (HeaderMenu.tsx): --segs segments share
    the row, 36px tall. Also the dark/light switch there (data-current="light"). */
 .wide {
   --seg: calc((100% - 4px) / var(--segs, 3));
