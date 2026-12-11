@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ComponentType } from "react";
-import type { IconProps } from "@phosphor-icons/react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
@@ -14,6 +13,7 @@ import { CHAPTER_EVENT, type ChapterDetail } from "@/scene/chapter";
 import { Code, EnvelopeSimple, FileText, House, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
 import { AppearancePicker } from "./AppearancePicker";
+import { TabBar, type TabSection } from "./TabBar";
 import { TerminalDock } from "./TerminalDock";
 import styles from "./Nav.module.css";
 
@@ -24,10 +24,7 @@ const LANGUAGES: readonly { id: Locale; label: string }[] = [
   { id: "ja", label: "日本語" },
 ];
 
-const SECTIONS: readonly {
-  id: "home" | "about" | "stack" | "projects" | "experience" | "contact";
-  Icon: ComponentType<IconProps>;
-}[] = [
+const SECTIONS: readonly TabSection[] = [
   { id: "home", Icon: House },
   { id: "about", Icon: User },
   { id: "stack", Icon: Stack },
@@ -216,30 +213,8 @@ export function Nav({ dict }: { dict: Dictionary }) {
           ))}
         </ol>
       </nav>
-
-      {/* Up to 900px the rail gives way to an iOS tab bar at the bottom: an
-          icon over its name per section, the current one filled in the
-          accent. It floats on glass above Safari's toolbar and the home
-          indicator; --tabbar-space (globals.css) keeps other bottom-docked
-          things above it, and the scene keeps its banners and bubble clear of
-          it ([data-tour-tabbar]). */}
-      <nav
-        className="fixed inset-x-2.5 bottom-[calc(10px_+_env(safe-area-inset-bottom,0px))] z-(--z-nav) mx-auto grid h-[60px] max-w-[520px] grid-cols-6 rounded-[22px] px-1 glass lg:hidden"
-        aria-label={dict.nav.sections}
-        data-tour-tabbar
-      >
-        {SECTIONS.map(({ id, Icon }) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            aria-current={active === id ? "true" : undefined}
-            className="flex min-w-0 flex-col items-center justify-center gap-1 text-[10px] leading-none font-medium text-(--cap-icon) transition-colors duration-200 [-webkit-tap-highlight-color:transparent] active:opacity-60 aria-[current=true]:font-semibold aria-[current=true]:text-(--cap-current)"
-          >
-            <Icon size={24} weight={active === id ? "fill" : "regular"} />
-            <span className="max-w-full truncate px-0.5">{dict.nav[id]}</span>
-          </a>
-        ))}
-      </nav>
+      {/* Up to 900px the rail gives way to an iOS tab bar at the bottom. */}
+      <TabBar dict={dict} sections={SECTIONS} active={active} />
       {terminalOpen && (
         <TerminalDock
           id={terminalId}
