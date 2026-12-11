@@ -545,9 +545,9 @@ export class Tour {
         this.dom.driveTrack.style.setProperty("--drive-scroll", `${scrollDistance}px`);
         return `+=${scrollDistance}`;
       },
-      pin: true,
-      pinSpacing: false,
-      anticipatePin: 1,
+      // Not pinned here: the section is CSS-sticky in its track (Experience.tsx),
+      // like the stack. A JS pin swaps it to fixed a frame after the browser has
+      // scrolled, so on phones it jumped up and down at every touch scroll.
       invalidateOnRefresh: true,
     });
     ScrollTrigger.addEventListener("refresh", this.measure);

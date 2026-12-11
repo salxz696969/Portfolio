@@ -5,7 +5,7 @@ import { ExperiencePhotos } from "./ExperiencePhotos";
 import styles from "./Experience.module.css";
 
 /**
- * Experience. With the 3D tour on, the section is pinned, the robot drives
+ * Experience. With the 3D tour on, the section is sticky, the robot drives
  * down a road and each card pops up as a sat-nav arrival banner at the bottom
  * of the screen as the car reaches its landmark (the scene shows them), with
  * the stop's place along the route. Without it, the cards are a plain grid.
@@ -21,7 +21,9 @@ export function Experience({ dict }: { dict: Dictionary }) {
   return (
     <section
       id="experience"
-      className="relative pt-[calc(var(--nav-h)_+_40px)] pb-20 tour:z-(--z-above-stage) tour:h-svh tour:p-0"
+      // Sticky, not pinned by script, so it stays still under a touch scroll;
+      // its track in Portfolio.tsx reserves the drive's scroll distance.
+      className="relative pt-[calc(var(--nav-h)_+_40px)] pb-20 tour:sticky tour:top-0 tour:z-(--z-above-stage) tour:h-svh tour:p-0"
       aria-labelledby="experience-title"
     >
       <div className="relative tour:h-full tour:overflow-hidden">

@@ -55,8 +55,9 @@ export function Portfolio() {
         <About dict={dict} />
         <Stack dict={dict} />
         <Projects dict={dict} />
-        {/* With the tour on, it reserves the drive's scroll distance before the contact section. */}
-        <div className="tour:pb-[var(--drive-scroll,0px)]" data-tour-drive-track>
+        {/* With the tour on, it reserves the drive's scroll distance before the
+            contact section, as height (not padding, which a sticky child can't enter). */}
+        <div className="tour:h-[calc(100svh_+_var(--drive-scroll,0px))]" data-tour-drive-track>
           <Experience dict={dict} />
         </div>
         <Contact dict={dict} />
