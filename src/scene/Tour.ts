@@ -135,6 +135,10 @@ const MAP_YAW = 0.3;
 const VIEW_DISTANCE = 36;
 /** Where the car sits below the centre of the frame, as a share of half the frame height. */
 const CAR_LOW = 0.4;
+/** The highest the car may ride to clear the arrival banner (above the middle). */
+const CAR_HIGHEST = -0.3;
+/** Pixels between the car's spot on the road and the banner's top. */
+const CAR_BANNER_GAP = 44;
 /** Camera height while the road is on screen. */
 const CAMERA_LIFT = 2;
 /** How quickly the car (and the camera) catch up with the scroll; lower is lazier. */
@@ -315,6 +319,8 @@ export class Tour {
     contact: { x: 0, y: 0, height: 1 },
   };
   private navHeight = 76;
+  /** The tallest arrival banner's height, measured on each refresh. */
+  private cardHeight = 0;
   /** The page's scroll this frame (Lenis's, while it runs). */
   private frameScroll = 0;
 
@@ -795,6 +801,8 @@ export class Tour {
       contact: box(this.dom.anchors.contact),
     };
     this.navHeight = this.dom.nav.offsetHeight;
+    // The tallest arrival banner, at its size on this screen (hidden ones keep their layout).
+    this.cardHeight = Math.max(0, ...this.dom.cards.map((card) => card.offsetHeight));
     this.viewDistance = VIEW_DISTANCE * clamp(1.1 / this.stage.aspect, 1, 1.7);
   };
 
@@ -1224,7 +1232,7 @@ export class Tour {
   private followCar(distance: number) {
     const { x, z } = sampleDrive(this.path, distance, this.eyePoint);
     const far = this.viewDistance;
-    const low = CAR_LOW * far * TAN_HALF_FOV;
+    const low = this.carLowShare() * far * TAN_HALF_FOV;
     const sin = Math.sin(DRIVE_TILT);
     const cos = Math.cos(DRIVE_TILT);
     // The point `far` along the view axis, then `low` down the screen (camera up is (0, cos, -sin)).
@@ -1238,6 +1246,20 @@ export class Tour {
     this.view.zoom = 1;
     this.view.pitch = -DRIVE_TILT;
     this.world.position.set(tx - (x * yc + z * ys), ty, tz - (-x * ys + z * yc));
+  }
+
+  /**
+   * Where the car sits below the middle of the frame (a share of half the
+   * frame's height): CAR_LOW, unless the arrival banner would then cover it,
+   * as on phones, where the banner is tall and the tab bar takes the bottom.
+   * Then the car rides just high enough to clear the tallest banner.
+   */
+  private carLowShare(): number {
+    const { width, height } = this.stage;
+    const half = height / 2;
+    const bannerTop = this.screenFloor(height) - (width < 760 ? 14 : 24) - this.cardHeight;
+    const carY = Math.min(half * (1 + CAR_LOW), bannerTop - CAR_BANNER_GAP);
+    return clamp((carY - half) / half, CAR_HIGHEST, CAR_LOW);
   }
 
   private updateRobot(dt: number, time: number, index: number, t: number) {

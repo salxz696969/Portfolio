@@ -56,6 +56,8 @@ export interface Dictionary {
     cv: string;
     /** Names the EN | ខ្មែរ switch for screen readers. */
     language: string;
+    /** The phones' "⋯" header button: the terminal, language and appearance. */
+    more: string;
     /** The header link to the terminal version of the portfolio. */
     tui: string;
     /** Its tooltip, and its name where only the icon shows. */

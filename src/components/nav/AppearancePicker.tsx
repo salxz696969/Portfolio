@@ -38,14 +38,14 @@ const MODE_CHIP = { dark: "bg-(--bg-dark) text-[#f8fafc]", light: "bg-white text
  * Custom's dot: a colour wheel, and once a colour is picked that colour
  * inside a ring of the wheel (no accent ring: the fill shows it is picked).
  */
-const CUSTOM_DOT = [
+export const CUSTOM_DOT = [
   "bg-[conic-gradient(#f43f5e,#f97316,#facc15,#22c55e,#38bdf8,#6366f1,#d946ef,#f43f5e)]",
   "data-filled:after:absolute data-filled:after:inset-0.5 data-filled:after:rounded-[inherit] data-filled:after:border-2",
   "data-filled:after:border-[color:var(--choice-fill,var(--appearance-fill))] data-filled:after:bg-inherit data-filled:after:bg-clip-padding",
 ].join(" ");
 
 /** Each accent's swatch: a mid shade of it, between its dark- and light-mode colours (globals.css, html[data-accent]). */
-const ACCENT_SWATCH: Record<(typeof ACCENTS)[number], string> = {
+export const ACCENT_SWATCH: Record<(typeof ACCENTS)[number], string> = {
   emerald: "#047857",
   azure: "#0a74d1",
   indigo: "#4f46e5",

@@ -13,7 +13,7 @@
   position: relative;
   display: grid;
   /* Fixed, so the bolder picked label never changes the control's width. */
-  grid-template-columns: repeat(3, var(--seg, 56px));
+  grid-template-columns: repeat(var(--segs, 3), var(--seg, 56px));
   height: 32px;
   padding: 2px;
   border-radius: 9px;
@@ -52,7 +52,8 @@
     background-color 0.15s ease;
 }
 
-.segmented[data-current="km"]::before {
+.segmented[data-current="km"]::before,
+.segmented[data-current="light"]::before {
   transform: translateX(100%);
 }
 
@@ -111,6 +112,21 @@
     position: absolute;
     inset: -8px 0;
   }
+}
+
+/* Full width, in the phones' "⋯" menu (HeaderMenu.tsx): --segs segments share
+   the row, 36px tall. Also the dark/light switch there (data-current="light"). */
+.wide {
+  --seg: calc((100% - 4px) / var(--segs, 3));
+  width: 100%;
+  height: 36px;
+}
+
+.wide button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 /* ── Section rail on the left ─────────────────────────────── */

@@ -13,6 +13,7 @@ import { CHAPTER_EVENT, type ChapterDetail } from "@/scene/chapter";
 import { Code, EnvelopeSimple, FileText, House, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
 import { AppearancePicker } from "./AppearancePicker";
+import { HeaderMenu } from "./HeaderMenu";
 import { TabBar, type TabSection } from "./TabBar";
 import { TerminalDock } from "./TerminalDock";
 import styles from "./Nav.module.css";
@@ -112,6 +113,22 @@ export function Nav({ dict }: { dict: Dictionary }) {
     };
   }, []);
 
+  /** An iOS segmented control: the thumb slides under the current language. */
+  const languageSwitch = (wide = false) => (
+    <div
+      className={wide ? `${styles.segmented} ${styles.wide}` : styles.segmented}
+      role="group"
+      aria-label={dict.nav.language}
+      data-current={locale}
+    >
+      {LANGUAGES.map(({ id, label }) => (
+        <button key={id} type="button" lang={id} aria-pressed={locale === id} onClick={() => setLocale(id)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <>
       {/* The bar spans the screen edge to edge while the section rail shows:
@@ -143,10 +160,11 @@ export function Nav({ dict }: { dict: Dictionary }) {
             )}
             <span className="animate-blink text-(--cap-current)">_</span>
           </a>
-          {/* Small screens show the terminal icon with its tooltip. */}
+          {/* Small screens show the terminal icon with its tooltip; phones
+              move it into the "⋯" menu. */}
           <a
             ref={terminalLink}
-            className="btn btn-small shrink-0 max-sm:w-8 max-sm:p-0"
+            className="btn btn-small shrink-0 max-sm:w-8 max-sm:p-0 max-phone:hidden"
             href={profile.tuiUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -165,25 +183,14 @@ export function Nav({ dict }: { dict: Dictionary }) {
             <span className="font-[family-name:var(--site-font),sans-serif] max-sm:hidden">{dict.nav.tui}</span>
           </a>
         </div>
-        <div className="flex shrink-0 items-center gap-2.5 max-phone:gap-1.5">
-          <AppearancePicker dict={dict} />
-          {/* An iOS segmented control: the thumb slides under the current language. */}
-          <div className={styles.segmented} role="group" aria-label={dict.nav.language} data-current={locale}>
-            {LANGUAGES.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                lang={id}
-                aria-pressed={locale === id}
-                onClick={() => setLocale(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        <div className="flex shrink-0 items-center gap-2.5 max-phone:gap-2">
+          {/* Phones keep the name, the CV and a "⋯" menu; the colours and the
+              language move into that menu. */}
+          <AppearancePicker dict={dict} className="max-phone:hidden" />
+          <div className="max-phone:hidden">{languageSwitch()}</div>
           <button
             type="button"
-            className="btn btn-small btn-primary max-phone:w-8 max-phone:p-0 max-phone:[&_svg]:size-4"
+            className="btn btn-small btn-primary"
             aria-haspopup="dialog"
             aria-label={dict.nav.cv}
             data-tooltip=""
@@ -191,11 +198,14 @@ export function Nav({ dict }: { dict: Dictionary }) {
             onClick={() => openOverlay("cv")}
           >
             <FileText className="btn-glyph" />
-            {/* Phones keep only the icon. */}
-            <span className="max-phone:hidden">
-              <StableLabel dict={dict} pick={(d) => d.nav.cv} />
-            </span>
+            <StableLabel dict={dict} pick={(d) => d.nav.cv} />
           </button>
+          <HeaderMenu
+            dict={dict}
+            className="phone:hidden"
+            language={languageSwitch(true)}
+            onTerminal={() => setTerminalOpen(true)}
+          />
         </div>
       </header>
 

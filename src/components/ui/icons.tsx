@@ -43,6 +43,7 @@ export const Check = set(P.Check);
 // Stack tags without a published logo.
 export const Sparkle = set(P.Sparkle);
 export const TerminalWindow = set(P.TerminalWindow);
+export const DotsThree = set(P.DotsThree);
 export const ArrowsLeftRight = set(P.ArrowsLeftRight);
 export const TreeStructure = set(P.TreeStructure);
 export const CursorClick = set(P.CursorClick);

@@ -22,6 +22,7 @@ export const en: Dictionary = {
     home: "Home",
     cv: "View CV",
     language: "Language",
+    more: "More",
     tui: "Terminal",
     tuiHint: "Open the terminal version",
     tuiResize: "Resize terminal panel",
