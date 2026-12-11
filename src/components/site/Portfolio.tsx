@@ -9,7 +9,6 @@ import type { TourCopy } from "@/scene";
 import { Nav } from "@/components/nav/Nav";
 import { About } from "@/components/sections/About";
 import { GlassTuner } from "@/components/dev/GlassTuner";
-import { PopupAnimPicker } from "@/components/dev/PopupAnimPicker";
 import { Contact } from "@/components/sections/Contact";
 import { Experience } from "@/components/sections/Experience";
 import { Hero } from "@/components/sections/Hero";
@@ -66,7 +65,6 @@ export function Portfolio() {
       {process.env.NODE_ENV === "development" && (
         <Suspense>
           <GlassTuner />
-          <PopupAnimPicker />
         </Suspense>
       )}
     </OverlayProvider>
