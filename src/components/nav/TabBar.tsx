@@ -89,7 +89,7 @@ export function TabBar({ dict, sections, active }: { dict: Dictionary; sections:
   return (
     <nav
       ref={bar}
-      className={`fixed inset-x-3 bottom-[calc(8px_+_env(safe-area-inset-bottom,0px))] z-(--z-nav) mx-auto grid h-[54px] max-w-[440px] rounded-full glass lg:hidden ${styles.bar}`}
+      className={`fixed inset-x-3 bottom-[calc(8px_+_env(safe-area-inset-bottom,0px))] z-(--z-nav) mx-auto grid h-[54px] phone:max-w-[440px] rounded-full glass lg:hidden ${styles.bar}`}
       style={{ "--tabs": sections.length, "--tab": Math.max(index, 0) } as CSSProperties}
       aria-label={dict.nav.sections}
       data-tour-tabbar
