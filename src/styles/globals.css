@@ -869,6 +869,41 @@ html[data-drive] {
   }
 }
 
+/* ── Scroll reveal (ui/ScrollReveal.tsx) ─────────────────── */
+/* A project's screenshot (`shot`) grows into place and its text (`text`,
+   children staggered) rises once they scroll most of the way into view, and
+   go again when scrolled back down out of view. Hidden only while
+   `data-reveal-state="wait"`, so without JS everything shows. */
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-scroll-reveal="shot"],
+  [data-scroll-reveal="text"] > * {
+    transition:
+      opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  [data-scroll-reveal="text"] > * {
+    transition-delay: calc(0.12s + var(--i, 0) * 0.07s);
+  }
+  [data-scroll-reveal="text"] > :nth-child(2) { --i: 1; }
+  [data-scroll-reveal="text"] > :nth-child(3) { --i: 2; }
+  [data-scroll-reveal="text"] > :nth-child(4) { --i: 3; }
+  [data-scroll-reveal="text"] > :nth-child(5) { --i: 4; }
+  [data-scroll-reveal="text"] > :nth-child(6) { --i: 5; }
+
+  [data-reveal-state="wait"][data-scroll-reveal="shot"] {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+
+  [data-reveal-state="wait"][data-scroll-reveal="text"] > * {
+    opacity: 0;
+    transform: translateY(24px);
+    transition-delay: 0s;
+  }
+}
+
 /* Pop-ups' entrance (panels, menus, the custom colour editor): a short fade
    while growing from 95%, no overshoot. */
 @media (prefers-reduced-motion: no-preference) {
