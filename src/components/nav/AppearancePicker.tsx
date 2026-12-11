@@ -16,11 +16,12 @@ import {
 } from "@/lib/theme";
 import { CustomColorPicker } from "./CustomColorPicker";
 
-/** The panel's least distance from the window's left edge, in px. */
-const EDGE = 12;
+/** The panel's least distance from the window's edges, in px. */
+const EDGE = 16;
 /**
- * The pop-up under the button, aligned to its right edge (moved right when
- * that would run off the left edge); on phones across the screen under the bar.
+ * The pop-up under the button, aligned to its right edge (centred under the
+ * button up to 900px, or when it would run off the left edge); on phones
+ * across the screen under the bar.
  */
 const PANEL =
   "absolute top-[calc(100%_+_8px)] right-0 max-h-[calc(100svh_-_var(--nav-h)_-_16px)] w-[288px] origin-top-right animate-[var(--popup-enter,none)] overflow-y-auto rounded-xl px-3.5 pt-3.5 pb-2.5 glass [--appearance-fill:var(--bg-raise)] max-phone:fixed max-phone:top-[calc(var(--nav-h)_-_8px)] max-phone:right-3 max-phone:left-3 max-phone:w-auto max-phone:origin-top";
@@ -73,16 +74,27 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
   const accent = useSyncExternalStore(subscribeTheme, currentAccent, () => DEFAULT_ACCENT);
   const customColor = useSyncExternalStore(subscribeTheme, currentCustomAccent, () => undefined);
 
-  // On narrow windows the button sits too far left for a panel aligned to its
-  // right edge: slide the panel right until it clears the window's left edge.
+  // Up to 900px the button sits too far left for a panel aligned to its right
+  // edge (it crowds the window's edge and covers the name): centre the panel
+  // under the button instead, kept EDGE clear of both sides of the window,
+  // and let it grow from its middle. Phones place it in CSS (fixed).
   useLayoutEffect(() => {
     const el = panel.current;
-    if (!open || !el) return;
+    const box = root.current;
+    if (!open || !el || !box) return;
     const fit = () => {
       el.style.translate = "";
+      el.style.transformOrigin = "";
       if (getComputedStyle(el).position === "fixed") return;
-      const overflow = EDGE - el.getBoundingClientRect().left;
-      if (overflow > 0) el.style.translate = `${overflow}px 0`;
+      // Layout boxes, not the animated (scaled) one.
+      const anchor = box.getBoundingClientRect();
+      const width = el.offsetWidth;
+      const left = anchor.right - width;
+      if (left >= EDGE && !matchMedia("(max-width: 900px)").matches) return;
+      const centred = anchor.left + anchor.width / 2 - width / 2;
+      const target = Math.max(EDGE, Math.min(centred, window.innerWidth - EDGE - width));
+      el.style.translate = `${(target - left).toFixed(1)}px 0`;
+      el.style.transformOrigin = `${(anchor.left + anchor.width / 2 - target).toFixed(1)}px 0`;
     };
     fit();
     window.addEventListener("resize", fit);
