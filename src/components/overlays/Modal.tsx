@@ -9,8 +9,8 @@ interface ModalProps {
   closeLabel: string;
   /**
    * Both are solid panels in the theme's neutral pop-up gray (`popup`).
-   * "document" for the CV: wide and tall, the close button top left. "glass"
-   * for the rest: narrow, the close button top right.
+   * "document" for the CV: wide and tall. "glass" for the rest: narrow.
+   * Both have the close button top right.
    */
   look?: "glass" | "document";
   children: ReactNode;
@@ -28,7 +28,7 @@ const LOOK = {
   document: {
     dialog: "backdrop:bg-(--popup-backdrop)",
     panel: "h-[calc(100dvh_-_32px)] w-[min(900px,100%)] rounded-[14px] popup",
-    close: `top-[11px] left-4 ${CLOSE}`,
+    close: `top-[11px] right-4 ${CLOSE}`,
   },
 } as const;
 
