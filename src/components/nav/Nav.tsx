@@ -148,7 +148,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
                 an ellipsis instead. On touch screens it takes taps over 44px
                 through padding, because it clips its own overflow. */}
             <a
-              className="min-w-0 shrink overflow-hidden font-[family-name:var(--font-mono),monospace] text-[1.15rem] font-medium text-ellipsis whitespace-nowrap coarse:-my-[9px] coarse:py-[9px]"
+              className="min-w-0 shrink overflow-hidden font-[family-name:var(--font-mono),monospace] text-[15px] font-medium text-ellipsis whitespace-nowrap coarse:-my-[9px] coarse:py-[9px]"
               href="#home"
               aria-label={dict.person.name}
             >
