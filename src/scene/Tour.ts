@@ -315,6 +315,8 @@ export class Tour {
     contact: { x: 0, y: 0, height: 1 },
   };
   private navHeight = 76;
+  /** The page's scroll this frame (Lenis's, while it runs). */
+  private frameScroll = 0;
 
   // Smoothed state carried between frames.
   private first = true;
@@ -868,6 +870,7 @@ export class Tour {
     if (this.destroyed) return;
     const dt = Math.min(deltaMs / 1000, 1 / 20);
     const scroll = this.lenis ? this.lenis.scroll : window.scrollY;
+    this.frameScroll = scroll;
     const vh = this.stage.height;
     const s = this.stations;
 
@@ -1470,7 +1473,11 @@ export class Tour {
       case "about":
       case "contact": {
         const box = this.anchorBoxes[station];
-        const screenY = box.y - this.stations[station];
+        // Past the last station (phones, where the contact form runs on below
+        // the screen) the robot scrolls on with its placeholder instead of
+        // hanging over the form.
+        const at = station === "contact" ? Math.max(this.stations.contact, this.frameScroll) : this.stations[station];
+        const screenY = box.y - at;
         out.scale = clamp(
           (box.height * this.stage.unitsPerPixel(ROBOT_DISTANCE) * 0.8) / ROBOT_HEIGHT,
           0.42,
@@ -1596,7 +1603,9 @@ export class Tour {
     else if ((index === 3 && t > 0.98) || (index === 4 && projects < 0.08))
       message = lines.projects;
     else if ((index === 5 && t > 0.98) || (index === 6 && drive < 0.06)) message = lines.experience;
-    else if (index === 7 && t > 0.92) message = lines.contact;
+    // Not once the robot has scrolled up under the header with its placeholder.
+    else if (index === 7 && t > 0.92 && this.anchorBoxes.contact.y - this.frameScroll > this.navHeight)
+      message = lines.contact;
 
     const bubble = this.dom.bubble;
     if (message !== this.bubbleMessage) {
