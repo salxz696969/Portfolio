@@ -15,6 +15,7 @@ const set = (Glyph: ComponentType<IconProps>) =>
   };
 
 export const User = set(P.User);
+export const House = set(P.House);
 export const Stack = set(P.Stack);
 export const Code = set(P.Code);
 export const Path = set(P.Path);

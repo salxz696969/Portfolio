@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentType } from "react";
+import type { IconProps } from "@phosphor-icons/react";
 import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
@@ -10,7 +11,7 @@ import { experience } from "@/content/experience";
 import { projects } from "@/content/projects";
 import { stack } from "@/content/stack";
 import { CHAPTER_EVENT, type ChapterDetail } from "@/scene/chapter";
-import { Code, EnvelopeSimple, FileText, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
+import { Code, EnvelopeSimple, FileText, House, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
 import { AppearancePicker } from "./AppearancePicker";
 import { TerminalDock } from "./TerminalDock";
@@ -23,13 +24,16 @@ const LANGUAGES: readonly { id: Locale; label: string }[] = [
   { id: "ja", label: "日本語" },
 ];
 
-const SECTIONS: readonly { id: "home" | "about" | "stack" | "projects" | "experience" | "contact"; icon: ReactNode }[] = [
-  { id: "home", icon: <Code size={18} weight="regular" /> },
-  { id: "about", icon: <User size={18} weight="regular" /> },
-  { id: "stack", icon: <Stack size={18} weight="regular" /> },
-  { id: "projects", icon: <Code size={18} weight="regular" /> },
-  { id: "experience", icon: <Path size={18} weight="regular" /> },
-  { id: "contact", icon: <EnvelopeSimple size={18} weight="regular" /> },
+const SECTIONS: readonly {
+  id: "home" | "about" | "stack" | "projects" | "experience" | "contact";
+  Icon: ComponentType<IconProps>;
+}[] = [
+  { id: "home", Icon: House },
+  { id: "about", Icon: User },
+  { id: "stack", Icon: Stack },
+  { id: "projects", Icon: Code },
+  { id: "experience", Icon: Path },
+  { id: "contact", Icon: EnvelopeSimple },
 ];
 
 /**
@@ -200,17 +204,41 @@ export function Nav({ dict }: { dict: Dictionary }) {
 
       <nav className={styles.rail} aria-label={dict.nav.sections}>
         <ol>
-          {SECTIONS.map(({ id, icon }) => (
+          {SECTIONS.map(({ id, Icon }) => (
             <li key={id}>
               <a href={`#${id}`} aria-current={active === id ? "true" : undefined}>
                 <span className={styles.tick}>
                   <span className={styles.label}>{dict.nav[id]}</span>
                 </span>
-                {icon}
+                <Icon size={18} weight="regular" />
               </a>
             </li>
           ))}
         </ol>
+      </nav>
+
+      {/* Up to 900px the rail gives way to an iOS tab bar at the bottom: an
+          icon over its name per section, the current one filled in the
+          accent. It floats on glass above Safari's toolbar and the home
+          indicator; --tabbar-space (globals.css) keeps other bottom-docked
+          things above it, and the scene keeps its banners and bubble clear of
+          it ([data-tour-tabbar]). */}
+      <nav
+        className="fixed inset-x-2.5 bottom-[calc(10px_+_env(safe-area-inset-bottom,0px))] z-(--z-nav) mx-auto grid h-[60px] max-w-[520px] grid-cols-6 rounded-[22px] px-1 glass lg:hidden"
+        aria-label={dict.nav.sections}
+        data-tour-tabbar
+      >
+        {SECTIONS.map(({ id, Icon }) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            aria-current={active === id ? "true" : undefined}
+            className="flex min-w-0 flex-col items-center justify-center gap-1 text-[10px] leading-none font-medium text-(--cap-icon) transition-colors duration-200 [-webkit-tap-highlight-color:transparent] active:opacity-60 aria-[current=true]:font-semibold aria-[current=true]:text-(--cap-current)"
+          >
+            <Icon size={24} weight={active === id ? "fill" : "regular"} />
+            <span className="max-w-full truncate px-0.5">{dict.nav[id]}</span>
+          </a>
+        ))}
       </nav>
       {terminalOpen && (
         <TerminalDock

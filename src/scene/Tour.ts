@@ -269,6 +269,8 @@ export class Tour {
     projectTexts: HTMLElement[];
     ticks: HTMLElement[];
     cards: HTMLElement[];
+    /** The phones' bottom tab bar (optional); banners and the bubble stay above it. */
+    tabBar: HTMLElement | null;
     bubble: HTMLElement;
     bubbleText: HTMLElement;
     space: HTMLElement;
@@ -453,6 +455,7 @@ export class Tour {
       projectTexts: [...document.querySelectorAll<HTMLElement>("[data-tour-text]")],
       ticks: [...document.querySelectorAll<HTMLElement>("[data-tour-tick]")],
       cards: [...document.querySelectorAll<HTMLElement>("[data-tour-card]")],
+      tabBar: document.querySelector<HTMLElement>("[data-tour-tabbar]"),
       bubble: options.bubble,
       bubbleText: required("[data-tour-bubble-text]", options.bubble),
       space: options.space,
@@ -1514,6 +1517,17 @@ export class Tour {
    * its sign and goes once the car has passed it. The pop runs on time, not
    * scroll, so it plays out the same however fast you scroll.
    */
+  /**
+   * The lowest screen y the page's own pop-ups may reach: the top of the
+   * phones' tab bar while it shows, else the bottom of the screen.
+   */
+  private screenFloor(height: number): number {
+    const rect = this.dom.tabBar?.getBoundingClientRect();
+    // Hidden (display: none) on wide screens: an empty box.
+    if (!rect || rect.height === 0) return height;
+    return Math.min(height, rect.top - 8);
+  }
+
   private updateCards(presence: number, dt: number) {
     const { width, height } = this.stage;
     const mobile = width < 760;
@@ -1522,7 +1536,7 @@ export class Tour {
     // The banner docks at the bottom of the section, not of the window: the
     // section is 100svh and clips, and on phones the window grows taller than
     // that once the browser's toolbar slides away.
-    const floor = Math.min(height, section.bottom);
+    const floor = Math.min(this.screenFloor(height), section.bottom);
     if (this.driveTrigger.isActive) {
       let reached = -1;
       this.dom.cards.forEach((_, i) => {
@@ -1610,7 +1624,8 @@ export class Tour {
         // the robot so it stays clear of both the antenna and the controls.
         this.robot.root.localToWorld(this.v1.set(0, ROBOT_CENTER_Y - ROBOT_HEIGHT / 2, 0));
         this.stage.worldToScreen(this.v1, this.rootPoint);
-        y = clamp(this.rootPoint.y + gap, navBottom, Math.max(navBottom, height - margin - this.bubbleHeight));
+        const floor = this.screenFloor(height) - margin;
+        y = clamp(this.rootPoint.y + gap, navBottom, Math.max(navBottom, floor - this.bubbleHeight));
       }
       bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       return;
