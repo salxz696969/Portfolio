@@ -916,11 +916,11 @@ html[data-drive] {
   }
 }
 
-/* Tablets keep the rail, without its hover names' room: content starts past
-   the rail at rest (Nav.module.css). */
+/* Tablets keep the rail, compact (icons only, 16-64px; Nav.module.css):
+   content starts 16px past it. */
 @media (min-width: 521px) and (max-width: 900px) {
   :root {
-    --gutter-start: 112px;
+    --gutter-start: 80px;
   }
 }
 

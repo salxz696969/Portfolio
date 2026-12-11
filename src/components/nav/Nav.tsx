@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
@@ -24,6 +24,9 @@ const LANGUAGES: readonly { id: Locale; label: string }[] = [
   { id: "km", label: "ខ្មែរ" },
   { id: "ja", label: "日本語" },
 ];
+
+/** How long a tapped rail item keeps the selection while the page scrolls to it. */
+const RAIL_TAP_HOLD_MS = 2500;
 
 const SECTIONS: readonly TabSection[] = [
   { id: "home", Icon: House },
@@ -113,6 +116,52 @@ export function Nav({ dict }: { dict: Dictionary }) {
     };
   }, []);
 
+  // The rail's selection pill on tablets, which moves like the phones' tab
+  // bar's (TabBar.tsx): a tapped section holds it while the page scrolls
+  // there, so it goes straight to it, and it stretches along the way.
+  const rail = useRef<HTMLOListElement>(null);
+  const railThumb = useRef<HTMLLIElement>(null);
+  const [railTapped, setRailTapped] = useState<string | null>(null);
+  if (railTapped && active === railTapped) setRailTapped(null);
+  const railCurrent = railTapped ?? active;
+  const railIndex = SECTIONS.findIndex((s) => s.id === railCurrent);
+  const railPrevious = useRef(railIndex);
+
+  const placeRailPill = useCallback(() => {
+    const link = rail.current?.querySelectorAll<HTMLElement>("a")[railIndex];
+    const li = link?.parentElement;
+    if (li) railThumb.current?.style.setProperty("--pill-y", `${li.offsetTop}px`);
+  }, [railIndex]);
+
+  useLayoutEffect(placeRailPill, [placeRailPill]);
+
+  useEffect(() => {
+    const el = rail.current;
+    if (!el) return;
+    const observer = new ResizeObserver(placeRailPill);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [placeRailPill]);
+
+  useEffect(() => {
+    if (!railTapped) return;
+    const timer = window.setTimeout(() => setRailTapped(null), RAIL_TAP_HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [railTapped]);
+
+  useEffect(() => {
+    const from = railPrevious.current;
+    railPrevious.current = railIndex;
+    const el = railThumb.current;
+    if (!el || from < 0 || railIndex < 0 || from === railIndex) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const reach = Math.min(Math.abs(railIndex - from), 3);
+    el.animate(
+      { scale: ["1 1", `${1 - 0.05 * reach} ${1 + 0.14 * reach}`, "1 1"] },
+      { duration: 420 + 40 * reach, easing: "cubic-bezier(0.3, 0, 0.2, 1)" },
+    );
+  }, [railIndex]);
+
   /** An iOS segmented control: the thumb slides under the current language. */
   const languageSwitch = (wide = false) => (
     <div
@@ -136,14 +185,14 @@ export function Nav({ dict }: { dict: Dictionary }) {
           the right edge. It rises over the robot and the terminal dock while
           the appearance panel is open. */}
       <header
-        className="fixed inset-x-0 top-0 z-(--z-nav) flex h-(--nav-h) items-center justify-between gap-6 px-(--gutter) text-(--cap-hover) has-[button[aria-expanded=true]]:z-[calc(var(--z-robot)_+_2)] phone:px-8 max-phone:gap-2.5 max-[380px]:px-4"
+        className="fixed inset-x-0 top-0 z-(--z-nav) flex h-(--nav-h) items-center justify-between gap-6 px-(--gutter) text-(--cap-hover) has-[button[aria-expanded=true]]:z-[calc(var(--z-robot)_+_2)] phone:px-8 phone:max-lg:pl-[26px] max-phone:gap-2.5 max-[380px]:px-4"
         data-tour-nav
       >
         <div className="flex min-w-0 items-center gap-5 max-sm:gap-4">
-          {/* The wordmark on a glass capsule as tall as the bar's buttons
-              (32px) on every screen; it reaches past the text on both sides,
-              so the name itself starts on the rail's line. */}
-          <span className="relative isolate flex h-8 min-w-0 items-center before:pointer-events-none before:absolute before:inset-y-0 before:-inset-x-2.5 before:-z-1 before:rounded-full before:glass">
+          {/* The wordmark and the terminal button on a glass capsule as tall
+              as the bar's buttons (32px) on every screen; it reaches past the
+              text on the left, so the name itself starts on the rail's line. */}
+          <span className="relative isolate flex h-8 min-w-0 items-center gap-2 before:pointer-events-none before:absolute before:inset-y-0 before:-left-2.5 before:-right-1 before:-z-1 before:rounded-full before:glass">
             {/* The buttons never shrink: short of room, the wordmark clips with
                 an ellipsis instead. On touch screens it takes taps over 44px
                 through padding, because it clips its own overflow. */}
@@ -163,12 +212,10 @@ export function Nav({ dict }: { dict: Dictionary }) {
               )}
               <span className="animate-blink text-(--cap-current)">_</span>
             </a>
-          </span>
-          {/* Small screens show the terminal icon with its tooltip; phones
-              move it into the "⋯" menu. */}
-          <a
-            ref={terminalLink}
-            className="btn btn-small shrink-0 max-sm:w-8 max-sm:p-0 max-phone:hidden"
+            {/* The terminal version: an icon in the capsule, with its tooltip. */}
+            <a
+              ref={terminalLink}
+              className="relative inline-grid size-6 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--cap-icon)_12%,transparent)] text-(--cap-icon) transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--cap-icon)_20%,transparent)] hover:text-(--cap-current) aria-expanded:text-(--cap-current) coarse:after:absolute coarse:after:-inset-2.5"
             href={profile.tuiUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -183,9 +230,9 @@ export function Nav({ dict }: { dict: Dictionary }) {
               setTerminalOpen((open) => !open);
             }}
           >
-            <TerminalWindow className="btn-glyph" />
-            <span className="font-[family-name:var(--site-font),sans-serif] max-sm:hidden">{dict.nav.tui}</span>
-          </a>
+              <TerminalWindow size={15} />
+            </a>
+          </span>
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
           {/* Phones keep the name, the CV and a "⋯" menu; the colours and the
@@ -214,10 +261,16 @@ export function Nav({ dict }: { dict: Dictionary }) {
       </header>
 
       <nav className={styles.rail} aria-label={dict.nav.sections}>
-        <ol>
+        <ol ref={rail}>
+          {/* Tablets' selection pill (Nav.module.css). */}
+          <li ref={railThumb} className={styles.thumb} data-shown={railIndex >= 0 || undefined} aria-hidden="true" />
           {SECTIONS.map(({ id, Icon }) => (
             <li key={id}>
-              <a href={`#${id}`} aria-current={active === id ? "true" : undefined}>
+              <a
+                href={`#${id}`}
+                aria-current={railCurrent === id ? "true" : undefined}
+                onClick={() => setRailTapped(id)}
+              >
                 <span className={styles.tick}>
                   <span className={styles.label}>{dict.nav[id]}</span>
                 </span>
