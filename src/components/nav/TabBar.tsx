@@ -53,7 +53,7 @@ export function TabBar({ dict, sections, active }: { dict: Dictionary; sections:
 
   return (
     <nav
-      className={`fixed inset-x-4 bottom-[calc(10px_+_env(safe-area-inset-bottom,0px))] z-(--z-nav) mx-auto grid h-[62px] max-w-[480px] rounded-full glass lg:hidden ${styles.bar}`}
+      className={`fixed inset-x-3 bottom-[calc(8px_+_env(safe-area-inset-bottom,0px))] z-(--z-nav) mx-auto grid h-[54px] max-w-[440px] rounded-full glass lg:hidden ${styles.bar}`}
       style={{ "--tabs": sections.length, "--tab": Math.max(index, 0) } as CSSProperties}
       aria-label={dict.nav.sections}
       data-tour-tabbar
@@ -67,7 +67,7 @@ export function TabBar({ dict, sections, active }: { dict: Dictionary; sections:
           className={styles.tab}
           onClick={() => setTapped(id)}
         >
-          <Icon size={26} weight={current === id ? "fill" : "regular"} />
+          <Icon size={22} weight={current === id ? "fill" : "regular"} />
           <span className="max-w-full truncate px-0.5">{dict.nav[id]}</span>
         </a>
       ))}

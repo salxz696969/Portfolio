@@ -906,8 +906,8 @@ html[data-drive] {
 @media (max-width: 900px) {
   :root {
     --nav-h: 64px;
-    /* The tab bar (TabBar.tsx): 62px tall, 10px off the bottom, plus a 10px gap. */
-    --tabbar-space: calc(82px + env(safe-area-inset-bottom, 0px));
+    /* The tab bar (TabBar.tsx): 54px tall, 8px off the bottom, plus a 10px gap. */
+    --tabbar-space: calc(72px + env(safe-area-inset-bottom, 0px));
   }
   body {
     font-size: 16px;
