@@ -1522,6 +1522,8 @@ export class Tour {
    * phones' tab bar while it shows, else the bottom of the screen.
    */
   private screenFloor(height: number): number {
+    // Looked up again if React has replaced it since the tour started.
+    if (!this.dom.tabBar?.isConnected) this.dom.tabBar = document.querySelector<HTMLElement>("[data-tour-tabbar]");
     const rect = this.dom.tabBar?.getBoundingClientRect();
     // Hidden (display: none) on wide screens: an empty box.
     if (!rect || rect.height === 0) return height;

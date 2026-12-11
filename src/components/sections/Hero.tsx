@@ -82,7 +82,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
 
       {/* While the robot loads, the loading hint stands here instead. */}
       <a
-        className="absolute bottom-[30px] left-1/2 max-lg:bottom-[calc(var(--tabbar-space)_+_14px)] flex -translate-x-1/2 items-center gap-3 font-code text-[0.8rem] whitespace-nowrap text-muted-2 transition-colors duration-200 hover:text-accent tour-loading:invisible"
+        className="absolute bottom-[30px] left-1/2 flex -translate-x-1/2 items-center gap-3 font-code text-[0.8rem] whitespace-nowrap text-muted-2 transition-colors duration-200 hover:text-accent tour-loading:invisible max-lg:hidden"
         href="#about"
       >
         <span
