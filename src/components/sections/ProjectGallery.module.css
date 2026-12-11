@@ -207,14 +207,11 @@ button.navArrow:focus-visible {
   --dot-scale: 1;
 }
 
+/* The current slide's dot is always in the accent, full size. */
 .dots button[aria-current] {
-  --dot-color: rgb(255 255 255 / 0.65);
-  width: 16px;
-}
-
-.nav:is(:hover, :focus-within) .dots button[aria-current] {
   --dot-color: var(--robot-accent);
   --dot-scale: 1;
+  width: 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {
