@@ -543,13 +543,6 @@ html[data-drive] {
   --tip-ink: #ffffff;
 }
 
-/* Skip the backdrop blur on phones while the driving scene is moving. */
-@media (max-width: 759px), (pointer: coarse) {
-  html[data-drive] {
-    --cap-blur: none;
-  }
-}
-
 /* ── Base: the site's reset (Tailwind's Preflight is not loaded) ── */
 
 @layer base {
@@ -675,8 +668,7 @@ html[data-drive] {
   margin-right: auto;
 }
 
-/* Frosted glass: the theme's glass fill, rim and blur (no blur on phones
-   while the map drives, --cap-blur). */
+/* Frosted glass: the theme's glass fill, rim and blur (--cap-blur). */
 @utility glass {
   background-color: var(--glass-fill);
   box-shadow: var(--glass-shadow);
@@ -685,7 +677,7 @@ html[data-drive] {
 }
 
 /* Only the glass's blur, for surfaces with their own fill: `frost` always,
-   `cap-blur` not on phones while the map drives. */
+   `cap-blur` with --cap-blur. */
 @utility frost {
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
