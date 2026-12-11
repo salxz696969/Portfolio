@@ -232,7 +232,8 @@
     transform 0.45s var(--ease);
 }
 
-@media (max-width: 900px) {
+/* Phones get the tab bar instead (TabBar.tsx). */
+@media (max-width: 520px) {
   .rail {
     display: none;
   }

@@ -20,7 +20,7 @@ const PILL_PAD = 10;
 const PILL_REACH = 8;
 
 /**
- * The phones' section links (up to 900px, where the rail is hidden), shaped
+ * The phones' section links (up to 520px, where the rail is hidden), shaped
  * like iOS 26's tab bar: a floating frosted capsule, each section an icon over
  * its name, and a rounded selection pill behind the current one that glides to
  * the next with a spring, stretching as it goes. The scene keeps its pop-ups
@@ -89,7 +89,7 @@ export function TabBar({ dict, sections, active }: { dict: Dictionary; sections:
   return (
     <nav
       ref={bar}
-      className={`fixed inset-x-3 bottom-[calc(8px_+_env(safe-area-inset-bottom,0px))] z-(--z-nav) mx-auto grid h-[54px] phone:max-w-[440px] rounded-full glass lg:hidden ${styles.bar}`}
+      className={`fixed inset-x-3 bottom-[calc(8px_+_env(safe-area-inset-bottom,0px))] z-(--z-nav) mx-auto grid h-[54px] rounded-full glass phone:hidden ${styles.bar}`}
       style={{ "--tabs": sections.length, "--tab": Math.max(index, 0) } as CSSProperties}
       aria-label={dict.nav.sections}
       data-tour-tabbar

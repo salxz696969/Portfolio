@@ -136,7 +136,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
           the right edge. It rises over the robot and the terminal dock while
           the appearance panel is open. */}
       <header
-        className="fixed inset-x-0 top-0 z-(--z-nav) flex h-(--nav-h) items-center justify-between gap-6 px-(--gutter) text-(--cap-hover) has-[button[aria-expanded=true]]:z-[calc(var(--z-robot)_+_2)] lg:px-8 max-phone:gap-2.5 max-[380px]:px-4"
+        className="fixed inset-x-0 top-0 z-(--z-nav) flex h-(--nav-h) items-center justify-between gap-6 px-(--gutter) text-(--cap-hover) has-[button[aria-expanded=true]]:z-[calc(var(--z-robot)_+_2)] phone:px-8 max-phone:gap-2.5 max-[380px]:px-4"
         data-tour-nav
       >
         <div className="flex min-w-0 items-center gap-5 max-sm:gap-4">
@@ -227,7 +227,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
           ))}
         </ol>
       </nav>
-      {/* Up to 900px the rail gives way to an iOS tab bar at the bottom. */}
+      {/* Up to 520px the rail gives way to an iOS tab bar at the bottom. */}
       <TabBar dict={dict} sections={SECTIONS} active={active} />
       {terminalOpen && (
         <TerminalDock

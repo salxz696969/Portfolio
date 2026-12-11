@@ -229,9 +229,11 @@
     var(--font-mono), var(--font-khmer), var(--font-ja), ui-monospace, SFMono-Regular, Menlo,
     monospace;
   --nav-h: 76px;
-  /* Room the phones' bottom tab bar takes (set up to 900px below). */
+  /* Room the phones' bottom tab bar takes (set up to 520px below). */
   --tabbar-space: 0px;
   --gutter: clamp(20px, 5vw, 72px);
+  /* The content's left gutter: wider on tablets, to clear the section rail. */
+  --gutter-start: var(--gutter);
   --leading: 1.65;
   --leading-tight: 1.12;
   --tracking-tight: -0.02em;
@@ -667,8 +669,10 @@ html[data-drive] {
 /* The page's content column, inside the gutters. (Not Tailwind's `container`,
    which steps through breakpoints.) */
 @utility page-wrap {
-  width: min(1200px, 100% - 2 * var(--gutter));
-  margin-inline: auto;
+  width: min(1200px, 100% - var(--gutter-start) - var(--gutter));
+  /* Centred between the gutters; on tablets the left one clears the rail. */
+  margin-left: max(var(--gutter-start), (100% - 1200px + var(--gutter-start) - var(--gutter)) / 2);
+  margin-right: auto;
 }
 
 /* Frosted glass: the theme's glass fill, rim and blur (no blur on phones
@@ -895,8 +899,8 @@ html[data-drive] {
   }
 }
 
-/* Room on the left for the section rail (Nav.module.css), shown above 900px:
-   its hover names reach 145px, so content starts 20px past that. */
+/* Room on the left for the section rail (Nav.module.css) with its hover
+   names, above 900px: they reach 145px, so content starts 20px past that. */
 @media (min-width: 901px) {
   :root {
     --gutter: 165px;
@@ -906,11 +910,26 @@ html[data-drive] {
 @media (max-width: 900px) {
   :root {
     --nav-h: 64px;
+  }
+  body {
+    font-size: 16px;
+  }
+}
+
+/* Tablets keep the rail, without its hover names' room: content starts past
+   the rail at rest (Nav.module.css). */
+@media (min-width: 521px) and (max-width: 900px) {
+  :root {
+    --gutter-start: 112px;
+  }
+}
+
+@media (max-width: 520px) {
+  :root {
     /* The tab bar (TabBar.tsx): 54px tall, 8px off the bottom, plus a 10px gap. */
     --tabbar-space: calc(72px + env(safe-area-inset-bottom, 0px));
   }
   body {
-    font-size: 16px;
     /* The page ends above the tab bar, so the contact section's last lines show. */
     padding-bottom: var(--tabbar-space);
   }
