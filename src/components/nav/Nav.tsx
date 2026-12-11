@@ -139,27 +139,31 @@ export function Nav({ dict }: { dict: Dictionary }) {
         className="fixed inset-x-0 top-0 z-(--z-nav) flex h-(--nav-h) items-center justify-between gap-6 px-(--gutter) text-(--cap-hover) has-[button[aria-expanded=true]]:z-[calc(var(--z-robot)_+_2)] lg:px-8 max-phone:gap-2.5 max-[380px]:px-4"
         data-tour-nav
       >
-        {/* The wordmark and Terminal share a glass capsule. */}
-        <div className="relative isolate flex min-w-0 items-center gap-5 before:pointer-events-none before:absolute before:-inset-x-2.5 before:-inset-y-1.5 before:-z-1 before:rounded-full before:glass max-sm:gap-3 max-phone:before:-inset-x-1">
-          {/* The buttons never shrink: short of room, the wordmark clips with
-              an ellipsis instead. On touch screens it takes taps over 44px
-              through padding, because it clips its own overflow. */}
-          <a
-            className="min-w-0 shrink overflow-hidden font-[family-name:var(--font-mono),monospace] text-[1.15rem] font-medium text-ellipsis whitespace-nowrap max-phone:text-[1rem] max-[380px]:text-[0.95rem] coarse:-my-[9px] coarse:py-[9px]"
-            href="#home"
-            aria-label={dict.person.name}
-          >
-            <span className="text-(--cap-current)">~/</span>
-            {/* A path, so English in every language, like the section names after it. */}
-            sao-visal
-            {active && active !== "home" && (
-              <span className="max-xs:hidden">
-                /<b className="[font-weight:inherit]">{active}</b>
-                {parts[active] && <span className="text-(--cap-icon) max-[720px]:hidden">/{parts[active]}</span>}
-              </span>
-            )}
-            <span className="animate-blink text-(--cap-current)">_</span>
-          </a>
+        <div className="flex min-w-0 items-center gap-5 max-sm:gap-4">
+          {/* The wordmark on a glass capsule as tall as the bar's buttons
+              (32px) on every screen; it reaches past the text on both sides,
+              so the name itself starts on the rail's line. */}
+          <span className="relative isolate flex h-8 min-w-0 items-center before:pointer-events-none before:absolute before:inset-y-0 before:-inset-x-2.5 before:-z-1 before:rounded-full before:glass">
+            {/* The buttons never shrink: short of room, the wordmark clips with
+                an ellipsis instead. On touch screens it takes taps over 44px
+                through padding, because it clips its own overflow. */}
+            <a
+              className="min-w-0 shrink overflow-hidden font-[family-name:var(--font-mono),monospace] text-[1.15rem] font-medium text-ellipsis whitespace-nowrap coarse:-my-[9px] coarse:py-[9px]"
+              href="#home"
+              aria-label={dict.person.name}
+            >
+              <span className="text-(--cap-current)">~/</span>
+              {/* A path, so English in every language, like the section names after it. */}
+              sao-visal
+              {active && active !== "home" && (
+                <span className="max-xs:hidden">
+                  /<b className="[font-weight:inherit]">{active}</b>
+                  {parts[active] && <span className="text-(--cap-icon) max-[720px]:hidden">/{parts[active]}</span>}
+                </span>
+              )}
+              <span className="animate-blink text-(--cap-current)">_</span>
+            </a>
+          </span>
           {/* Small screens show the terminal icon with its tooltip; phones
               move it into the "⋯" menu. */}
           <a
@@ -183,7 +187,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
             <span className="font-[family-name:var(--site-font),sans-serif] max-sm:hidden">{dict.nav.tui}</span>
           </a>
         </div>
-        <div className="flex shrink-0 items-center gap-2.5 max-phone:gap-2">
+        <div className="flex shrink-0 items-center gap-2.5">
           {/* Phones keep the name, the CV and a "⋯" menu; the colours and the
               language move into that menu. */}
           <AppearancePicker dict={dict} className="max-phone:hidden" />

@@ -7,8 +7,8 @@
 /* An iOS segmented control (iOS 13–18): 32px tall, a 2px inset, 9px outer
    and 7px thumb corners, 13px text, bold when picked. The thumb (accent
    glass with white text) is one shared ::before that slides to the current
-   segment. Phones get narrower segments (--seg), so the bar fits a
-   360px-wide screen. */
+   segment. Every header widget keeps one size on all screens; phones move
+   this switch into the "⋯" menu instead of shrinking it. */
 .segmented {
   position: relative;
   display: grid;
@@ -25,18 +25,6 @@
     background-color 0.4s ease,
     box-shadow 0.4s ease,
     backdrop-filter 0.4s ease;
-}
-
-@media (max-width: 520px) {
-  .segmented {
-    --seg: 44px;
-  }
-}
-
-@media (max-width: 380px) {
-  .segmented {
-    --seg: 42px;
-  }
 }
 
 .segmented::before {
