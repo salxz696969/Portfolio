@@ -1665,11 +1665,11 @@ export class Tour {
     const { width, height } = this.stage;
     const margin = 12;
     const w = this.bubbleWidth;
+    // Tablets keep the compact rail down the left edge (16-64px, Nav.module.css).
+    const start = width > 520 && width <= 900 ? 64 + margin : margin;
     if (width < 760 || this.coarsePointer.matches) {
       const gap = 8;
       const navBottom = this.navHeight + gap;
-      // Tablets keep the compact rail down the left edge (16-64px, Nav.module.css).
-      const start = width > 520 && width <= 900 ? 64 + margin : margin;
       const x = clamp(this.point.x - w / 2, start, width - margin - w);
       let y = this.point.y - gap - this.bubbleHeight;
       if (y < navBottom) {
@@ -1696,8 +1696,8 @@ export class Tour {
     const unit = clamp(Math.hypot(this.rootPoint.x - this.point.x, this.rootPoint.y - this.point.y), 40, 400);
     const reach = 0.33 * unit;
     const fitsRight = this.point.x + reach + w <= width - margin;
-    const left = !fitsRight && this.point.x - reach - w >= margin;
-    const x = left ? this.point.x - reach - w : clamp(this.point.x + reach, margin, width - margin - w);
+    const left = !fitsRight && this.point.x - reach - w >= start;
+    const x = left ? this.point.x - reach - w : clamp(this.point.x + reach, start, width - margin - w);
     const seated = clamp(this.robot.seated, 0, 1);
     let y = this.point.y + (0.45 - 0.55 * seated) * unit;
     y = Math.max(this.navHeight + 8, y);
