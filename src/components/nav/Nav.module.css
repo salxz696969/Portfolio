@@ -245,9 +245,6 @@
 @media (min-width: 521px) and (max-width: 900px) {
   .rail {
     left: 16px;
-    /* Down in the bottom-left corner, in reach of the thumb. */
-    align-items: flex-end;
-    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     /* A gentle spring: about 6% overshoot, settled by 550ms. */
     --spring: linear(
       0,
