@@ -10,7 +10,7 @@ import { experience } from "@/content/experience";
 import { projects } from "@/content/projects";
 import { stack } from "@/content/stack";
 import { CHAPTER_EVENT, type ChapterDetail } from "@/scene/chapter";
-import { Code, EnvelopeSimple, FileText, House, Path, Stack, Terminal, User } from "@/components/ui/icons";
+import { Code, EnvelopeSimple, FileText, House, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
 import { AppearancePicker } from "./AppearancePicker";
 import { HeaderMenu } from "./HeaderMenu";
@@ -230,7 +230,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
               setTerminalOpen((open) => !open);
             }}
           >
-              <Terminal size={17} weight="bold" />
+              <TerminalWindow size={18} />
             </a>
           </span>
         </div>
