@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useOpenOverlay } from "@/components/overlays/Overlays";
@@ -10,9 +10,11 @@ import { experience } from "@/content/experience";
 import { projects } from "@/content/projects";
 import { stack } from "@/content/stack";
 import { CHAPTER_EVENT, type ChapterDetail } from "@/scene/chapter";
-import { Code, EnvelopeSimple, FileText, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
+import { Code, EnvelopeSimple, FileText, House, Path, Stack, TerminalWindow, User } from "@/components/ui/icons";
 import { StableLabel } from "@/components/ui/StableLabel";
 import { AppearancePicker } from "./AppearancePicker";
+import { HeaderMenu } from "./HeaderMenu";
+import { TabBar, type TabSection } from "./TabBar";
 import { TerminalDock } from "./TerminalDock";
 import styles from "./Nav.module.css";
 
@@ -23,13 +25,13 @@ const LANGUAGES: readonly { id: Locale; label: string }[] = [
   { id: "ja", label: "日本語" },
 ];
 
-const SECTIONS: readonly { id: "home" | "about" | "stack" | "projects" | "experience" | "contact"; icon: ReactNode }[] = [
-  { id: "home", icon: <Code size={18} weight="regular" /> },
-  { id: "about", icon: <User size={18} weight="regular" /> },
-  { id: "stack", icon: <Stack size={18} weight="regular" /> },
-  { id: "projects", icon: <Code size={18} weight="regular" /> },
-  { id: "experience", icon: <Path size={18} weight="regular" /> },
-  { id: "contact", icon: <EnvelopeSimple size={18} weight="regular" /> },
+const SECTIONS: readonly TabSection[] = [
+  { id: "home", Icon: House },
+  { id: "about", Icon: User },
+  { id: "stack", Icon: Stack },
+  { id: "projects", Icon: Code },
+  { id: "experience", Icon: Path },
+  { id: "contact", Icon: EnvelopeSimple },
 ];
 
 /**
@@ -111,6 +113,22 @@ export function Nav({ dict }: { dict: Dictionary }) {
     };
   }, []);
 
+  /** An iOS segmented control: the thumb slides under the current language. */
+  const languageSwitch = (wide = false) => (
+    <div
+      className={wide ? `${styles.segmented} ${styles.wide}` : styles.segmented}
+      role="group"
+      aria-label={dict.nav.language}
+      data-current={locale}
+    >
+      {LANGUAGES.map(({ id, label }) => (
+        <button key={id} type="button" lang={id} aria-pressed={locale === id} onClick={() => setLocale(id)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <>
       {/* The bar spans the screen edge to edge while the section rail shows:
@@ -121,31 +139,36 @@ export function Nav({ dict }: { dict: Dictionary }) {
         className="fixed inset-x-0 top-0 z-(--z-nav) flex h-(--nav-h) items-center justify-between gap-6 px-(--gutter) text-(--cap-hover) has-[button[aria-expanded=true]]:z-[calc(var(--z-robot)_+_2)] lg:px-8 max-phone:gap-2.5 max-[380px]:px-4"
         data-tour-nav
       >
-        {/* The wordmark and Terminal share a glass capsule. */}
-        <div className="relative isolate flex min-w-0 items-center gap-5 before:pointer-events-none before:absolute before:-inset-x-2.5 before:-inset-y-1.5 before:-z-1 before:rounded-full before:glass max-sm:gap-3 max-phone:before:-inset-x-1">
-          {/* The buttons never shrink: short of room, the wordmark clips with
-              an ellipsis instead. On touch screens it takes taps over 44px
-              through padding, because it clips its own overflow. */}
-          <a
-            className="min-w-0 shrink overflow-hidden font-[family-name:var(--font-mono),monospace] text-[1.15rem] font-medium text-ellipsis whitespace-nowrap max-phone:text-[1rem] max-[380px]:text-[0.95rem] coarse:-my-[9px] coarse:py-[9px]"
-            href="#home"
-            aria-label={dict.person.name}
-          >
-            <span className="text-(--cap-current)">~/</span>
-            {/* A path, so English in every language, like the section names after it. */}
-            sao-visal
-            {active && active !== "home" && (
-              <span className="max-xs:hidden">
-                /<b className="[font-weight:inherit]">{active}</b>
-                {parts[active] && <span className="text-(--cap-icon) max-[720px]:hidden">/{parts[active]}</span>}
-              </span>
-            )}
-            <span className="animate-blink text-(--cap-current)">_</span>
-          </a>
-          {/* Small screens show the terminal icon with its tooltip. */}
+        <div className="flex min-w-0 items-center gap-5 max-sm:gap-4">
+          {/* The wordmark on a glass capsule as tall as the bar's buttons
+              (32px) on every screen; it reaches past the text on both sides,
+              so the name itself starts on the rail's line. */}
+          <span className="relative isolate flex h-8 min-w-0 items-center before:pointer-events-none before:absolute before:inset-y-0 before:-inset-x-2.5 before:-z-1 before:rounded-full before:glass">
+            {/* The buttons never shrink: short of room, the wordmark clips with
+                an ellipsis instead. On touch screens it takes taps over 44px
+                through padding, because it clips its own overflow. */}
+            <a
+              className="min-w-0 shrink overflow-hidden font-[family-name:var(--font-mono),monospace] text-[15px] font-medium text-ellipsis whitespace-nowrap coarse:-my-[9px] coarse:py-[9px]"
+              href="#home"
+              aria-label={dict.person.name}
+            >
+              <span className="text-(--cap-current)">~/</span>
+              {/* A path, so English in every language, like the section names after it. */}
+              sao-visal
+              {active && active !== "home" && (
+                <span className="max-xs:hidden">
+                  /<b className="[font-weight:inherit]">{active}</b>
+                  {parts[active] && <span className="text-(--cap-icon) max-[720px]:hidden">/{parts[active]}</span>}
+                </span>
+              )}
+              <span className="animate-blink text-(--cap-current)">_</span>
+            </a>
+          </span>
+          {/* Small screens show the terminal icon with its tooltip; phones
+              move it into the "⋯" menu. */}
           <a
             ref={terminalLink}
-            className="btn btn-small shrink-0 max-sm:w-8 max-sm:p-0"
+            className="btn btn-small shrink-0 max-sm:w-8 max-sm:p-0 max-phone:hidden"
             href={profile.tuiUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -164,25 +187,14 @@ export function Nav({ dict }: { dict: Dictionary }) {
             <span className="font-[family-name:var(--site-font),sans-serif] max-sm:hidden">{dict.nav.tui}</span>
           </a>
         </div>
-        <div className="flex shrink-0 items-center gap-2.5 max-phone:gap-1.5">
-          <AppearancePicker dict={dict} />
-          {/* An iOS segmented control: the thumb slides under the current language. */}
-          <div className={styles.segmented} role="group" aria-label={dict.nav.language} data-current={locale}>
-            {LANGUAGES.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                lang={id}
-                aria-pressed={locale === id}
-                onClick={() => setLocale(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        <div className="flex shrink-0 items-center gap-2.5">
+          {/* Phones keep the name, the CV and a "⋯" menu; the colours and the
+              language move into that menu. */}
+          <AppearancePicker dict={dict} className="max-phone:hidden" />
+          <div className="max-phone:hidden">{languageSwitch()}</div>
           <button
             type="button"
-            className="btn btn-small btn-primary max-phone:w-8 max-phone:p-0 max-phone:[&_svg]:size-4"
+            className="btn btn-small btn-primary"
             aria-haspopup="dialog"
             aria-label={dict.nav.cv}
             data-tooltip=""
@@ -190,28 +202,33 @@ export function Nav({ dict }: { dict: Dictionary }) {
             onClick={() => openOverlay("cv")}
           >
             <FileText className="btn-glyph" />
-            {/* Phones keep only the icon. */}
-            <span className="max-phone:hidden">
-              <StableLabel dict={dict} pick={(d) => d.nav.cv} />
-            </span>
+            <StableLabel dict={dict} pick={(d) => d.nav.cv} />
           </button>
+          <HeaderMenu
+            dict={dict}
+            className="phone:hidden"
+            language={languageSwitch(true)}
+            onTerminal={() => setTerminalOpen(true)}
+          />
         </div>
       </header>
 
       <nav className={styles.rail} aria-label={dict.nav.sections}>
         <ol>
-          {SECTIONS.map(({ id, icon }) => (
+          {SECTIONS.map(({ id, Icon }) => (
             <li key={id}>
               <a href={`#${id}`} aria-current={active === id ? "true" : undefined}>
                 <span className={styles.tick}>
                   <span className={styles.label}>{dict.nav[id]}</span>
                 </span>
-                {icon}
+                <Icon size={18} weight="regular" />
               </a>
             </li>
           ))}
         </ol>
       </nav>
+      {/* Up to 900px the rail gives way to an iOS tab bar at the bottom. */}
+      <TabBar dict={dict} sections={SECTIONS} active={active} />
       {terminalOpen && (
         <TerminalDock
           id={terminalId}

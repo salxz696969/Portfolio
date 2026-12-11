@@ -7,13 +7,13 @@
 /* An iOS segmented control (iOS 13–18): 32px tall, a 2px inset, 9px outer
    and 7px thumb corners, 13px text, bold when picked. The thumb (accent
    glass with white text) is one shared ::before that slides to the current
-   segment. Phones get narrower segments (--seg), so the bar fits a
-   360px-wide screen. */
+   segment. Every header widget keeps one size on all screens; phones move
+   this switch into the "⋯" menu instead of shrinking it. */
 .segmented {
   position: relative;
   display: grid;
   /* Fixed, so the bolder picked label never changes the control's width. */
-  grid-template-columns: repeat(3, var(--seg, 56px));
+  grid-template-columns: repeat(var(--segs, 3), var(--seg, 56px));
   height: 32px;
   padding: 2px;
   border-radius: 9px;
@@ -25,18 +25,6 @@
     background-color 0.4s ease,
     box-shadow 0.4s ease,
     backdrop-filter 0.4s ease;
-}
-
-@media (max-width: 520px) {
-  .segmented {
-    --seg: 44px;
-  }
-}
-
-@media (max-width: 380px) {
-  .segmented {
-    --seg: 42px;
-  }
 }
 
 .segmented::before {
@@ -52,7 +40,8 @@
     background-color 0.15s ease;
 }
 
-.segmented[data-current="km"]::before {
+.segmented[data-current="km"]::before,
+.segmented[data-current="light"]::before {
   transform: translateX(100%);
 }
 
@@ -111,6 +100,21 @@
     position: absolute;
     inset: -8px 0;
   }
+}
+
+/* Full width, in the phones' "⋯" menu (HeaderMenu.tsx): --segs segments share
+   the row, 36px tall. Also the dark/light switch there (data-current="light"). */
+.wide {
+  --seg: calc((100% - 4px) / var(--segs, 3));
+  width: 100%;
+  height: 36px;
+}
+
+.wide button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 /* ── Section rail on the left ─────────────────────────────── */

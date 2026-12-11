@@ -83,7 +83,7 @@ function Step({ label, done, status }: { label: string; done: boolean; status: s
  */
 export function LoadingHint({ dict }: { dict: Dictionary }) {
   return (
-    <div className="absolute bottom-[30px] left-1/2 hidden -translate-x-1/2 items-center gap-2.5 font-code text-[0.8rem] whitespace-nowrap text-muted-2 [html[data-tour=on][data-tour-loading]_&]:flex">
+    <div className="absolute bottom-[30px] left-1/2 hidden -translate-x-1/2 items-center gap-2.5 font-code text-[0.8rem] whitespace-nowrap text-muted-2 lg:[html[data-tour=on][data-tour-loading]_&]:flex">
       <LoaderCircle className="size-[1.4em] animate-spin text-accent motion-reduce:animate-none" aria-hidden="true" />
       {dict.hero.loading.hint}
     </div>

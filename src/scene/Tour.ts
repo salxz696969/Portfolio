@@ -136,6 +136,10 @@ const MAP_YAW = 0.3;
 const VIEW_DISTANCE = 36;
 /** Where the car sits below the centre of the frame, as a share of half the frame height. */
 const CAR_LOW = 0.4;
+/** The highest the car may ride to clear the arrival banner (above the middle). */
+const CAR_HIGHEST = -0.3;
+/** Pixels between the car's spot on the road and the banner's top. */
+const CAR_BANNER_GAP = 44;
 /** Camera height while the road is on screen. */
 const CAMERA_LIFT = 2;
 /** How quickly the car (and the camera) catch up with the scroll; lower is lazier. */
@@ -270,6 +274,8 @@ export class Tour {
     projectTexts: HTMLElement[];
     ticks: HTMLElement[];
     cards: HTMLElement[];
+    /** The phones' bottom tab bar (optional); banners and the bubble stay above it. */
+    tabBar: HTMLElement | null;
     bubble: HTMLElement;
     bubbleText: HTMLElement;
     space: HTMLElement;
@@ -314,6 +320,10 @@ export class Tour {
     contact: { x: 0, y: 0, height: 1 },
   };
   private navHeight = 76;
+  /** The tallest arrival banner's height, measured on each refresh. */
+  private cardHeight = 0;
+  /** The page's scroll this frame (Lenis's, while it runs). */
+  private frameScroll = 0;
 
   // Smoothed state carried between frames.
   private first = true;
@@ -454,6 +464,7 @@ export class Tour {
       projectTexts: [...document.querySelectorAll<HTMLElement>("[data-tour-text]")],
       ticks: [...document.querySelectorAll<HTMLElement>("[data-tour-tick]")],
       cards: [...document.querySelectorAll<HTMLElement>("[data-tour-card]")],
+      tabBar: document.querySelector<HTMLElement>("[data-tour-tabbar]"),
       bubble: options.bubble,
       bubbleText: required("[data-tour-bubble-text]", options.bubble),
       space: options.space,
@@ -808,6 +819,8 @@ export class Tour {
       contact: box(this.dom.anchors.contact),
     };
     this.navHeight = this.dom.nav.offsetHeight;
+    // The tallest arrival banner, at its size on this screen (hidden ones keep their layout).
+    this.cardHeight = Math.max(0, ...this.dom.cards.map((card) => card.offsetHeight));
     this.viewDistance = VIEW_DISTANCE * clamp(1.1 / this.stage.aspect, 1, 1.7);
   };
 
@@ -883,6 +896,7 @@ export class Tour {
     if (this.destroyed) return;
     const dt = Math.min(deltaMs / 1000, 1 / 20);
     const scroll = this.lenis ? this.lenis.scroll : window.scrollY;
+    this.frameScroll = scroll;
     const vh = this.stage.height;
     const s = this.stations;
 
@@ -1236,7 +1250,7 @@ export class Tour {
   private followCar(distance: number) {
     const { x, z } = sampleDrive(this.path, distance, this.eyePoint);
     const far = this.viewDistance;
-    const low = CAR_LOW * far * TAN_HALF_FOV;
+    const low = this.carLowShare() * far * TAN_HALF_FOV;
     const sin = Math.sin(DRIVE_TILT);
     const cos = Math.cos(DRIVE_TILT);
     // The point `far` along the view axis, then `low` down the screen (camera up is (0, cos, -sin)).
@@ -1250,6 +1264,20 @@ export class Tour {
     this.view.zoom = 1;
     this.view.pitch = -DRIVE_TILT;
     this.world.position.set(tx - (x * yc + z * ys), ty, tz - (-x * ys + z * yc));
+  }
+
+  /**
+   * Where the car sits below the middle of the frame (a share of half the
+   * frame's height): CAR_LOW, unless the arrival banner would then cover it,
+   * as on phones, where the banner is tall and the tab bar takes the bottom.
+   * Then the car rides just high enough to clear the tallest banner.
+   */
+  private carLowShare(): number {
+    const { width, height } = this.stage;
+    const half = height / 2;
+    const bannerTop = this.screenFloor(height) - (width < 760 ? 14 : 24) - this.cardHeight;
+    const carY = Math.min(half * (1 + CAR_LOW), bannerTop - CAR_BANNER_GAP);
+    return clamp((carY - half) / half, CAR_HIGHEST, CAR_LOW);
   }
 
   private updateRobot(dt: number, time: number, index: number, t: number) {
@@ -1485,7 +1513,11 @@ export class Tour {
       case "about":
       case "contact": {
         const box = this.anchorBoxes[station];
-        const screenY = box.y - this.stations[station];
+        // Past the last station (phones, where the contact form runs on below
+        // the screen) the robot scrolls on with its placeholder instead of
+        // hanging over the form.
+        const at = station === "contact" ? Math.max(this.stations.contact, this.frameScroll) : this.stations[station];
+        const screenY = box.y - at;
         out.scale = clamp(
           (box.height * this.stage.unitsPerPixel(ROBOT_DISTANCE) * 0.8) / ROBOT_HEIGHT,
           0.42,
@@ -1532,6 +1564,19 @@ export class Tour {
    * its sign and goes once the car has passed it. The pop runs on time, not
    * scroll, so it plays out the same however fast you scroll.
    */
+  /**
+   * The lowest screen y the page's own pop-ups may reach: the top of the
+   * phones' tab bar while it shows, else the bottom of the screen.
+   */
+  private screenFloor(height: number): number {
+    // Looked up again if React has replaced it since the tour started.
+    if (!this.dom.tabBar?.isConnected) this.dom.tabBar = document.querySelector<HTMLElement>("[data-tour-tabbar]");
+    const rect = this.dom.tabBar?.getBoundingClientRect();
+    // Hidden (display: none) on wide screens: an empty box.
+    if (!rect || rect.height === 0) return height;
+    return Math.min(height, rect.top - 8);
+  }
+
   private updateCards(presence: number, dt: number) {
     const { width, height } = this.stage;
     const mobile = width < 760;
@@ -1540,7 +1585,7 @@ export class Tour {
     // The banner docks at the bottom of the section, not of the window: the
     // section is 100svh and clips, and on phones the window grows taller than
     // that once the browser's toolbar slides away.
-    const floor = Math.min(height, section.bottom);
+    const floor = Math.min(this.screenFloor(height), section.bottom);
     if (this.driveTrigger.isActive) {
       let reached = -1;
       this.dom.cards.forEach((_, i) => {
@@ -1598,7 +1643,9 @@ export class Tour {
     else if ((index === 3 && t > 0.98) || (index === 4 && projects < 0.08))
       message = lines.projects;
     else if ((index === 5 && t > 0.98) || (index === 6 && drive < 0.06)) message = lines.experience;
-    else if (index === 7 && t > 0.92) message = lines.contact;
+    // Not once the robot has scrolled up under the header with its placeholder.
+    else if (index === 7 && t > 0.92 && this.anchorBoxes.contact.y - this.frameScroll > this.navHeight)
+      message = lines.contact;
 
     const bubble = this.dom.bubble;
     if (message !== this.bubbleMessage) {
@@ -1628,7 +1675,8 @@ export class Tour {
         // the robot so it stays clear of both the antenna and the controls.
         this.robot.root.localToWorld(this.v1.set(0, ROBOT_CENTER_Y - ROBOT_HEIGHT / 2, 0));
         this.stage.worldToScreen(this.v1, this.rootPoint);
-        y = clamp(this.rootPoint.y + gap, navBottom, Math.max(navBottom, height - margin - this.bubbleHeight));
+        const floor = this.screenFloor(height) - margin;
+        y = clamp(this.rootPoint.y + gap, navBottom, Math.max(navBottom, floor - this.bubbleHeight));
       }
       bubble.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       return;

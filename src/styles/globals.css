@@ -229,6 +229,8 @@
     var(--font-mono), var(--font-khmer), var(--font-ja), ui-monospace, SFMono-Regular, Menlo,
     monospace;
   --nav-h: 76px;
+  /* Room the phones' bottom tab bar takes (set up to 900px below). */
+  --tabbar-space: 0px;
   --gutter: clamp(20px, 5vw, 72px);
   --leading: 1.65;
   --leading-tight: 1.12;
@@ -904,9 +906,13 @@ html[data-drive] {
 @media (max-width: 900px) {
   :root {
     --nav-h: 64px;
+    /* The tab bar (TabBar.tsx): 54px tall, 8px off the bottom, plus a 10px gap. */
+    --tabbar-space: calc(72px + env(safe-area-inset-bottom, 0px));
   }
   body {
     font-size: 16px;
+    /* The page ends above the tab bar, so the contact section's last lines show. */
+    padding-bottom: var(--tabbar-space);
   }
 }
 

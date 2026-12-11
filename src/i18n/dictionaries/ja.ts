@@ -23,6 +23,7 @@ export const ja: Dictionary = {
     home: "ホーム",
     cv: "履歴書",
     language: "言語",
+    more: "その他",
     tui: "Terminal",
     tuiHint: "ターミナル版を開く",
     tuiResize: "ターミナルパネルのサイズを調整",
