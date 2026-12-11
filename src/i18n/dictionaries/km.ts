@@ -241,7 +241,6 @@ export const km: Dictionary = {
   },
   experience: {
     title: "បទពិសោធន៍",
-    current: "បច្ចុប្បន្ន",
     photo: "រូបថតទី {n} ក្នុងចំណោម {total}",
     arriving: "កំពុងមកដល់",
     stopOf: "ចំណុចទី {n} នៃ {total}",

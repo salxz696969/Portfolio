@@ -146,7 +146,6 @@ export interface Dictionary {
   };
   experience: {
     title: string;
-    current: string;
     photo: string;
     /** The sat-nav banner's heading over each stop on the map. */
     arriving: string;

@@ -43,12 +43,11 @@ export function Experience({ dict }: { dict: Dictionary }) {
                 className="relative rounded-[20px] glass tour:invisible tour:absolute tour:top-0 tour:left-0 tour:w-[min(760px,100vw_-_32px)] tour:origin-bottom tour:rounded-[18px] tour:opacity-0 tour:will-change-[transform,opacity] tour:data-live:pointer-events-auto"
                 data-tour-card
               >
-                <article className="tour:grid tour:grid-cols-[200px_minmax(0,1fr)] tour:gap-4 tour:p-3 max-sm:tour:grid-cols-[96px_minmax(0,1fr)] max-sm:tour:gap-3 max-sm:tour:p-2.5">
+                <article className="tour:grid tour:grid-cols-[200px_minmax(0,1fr)] tour:gap-4 tour:p-3 max-sm:tour:grid-cols-[148px_minmax(0,1fr)] max-xs:tour:grid-cols-[118px_minmax(0,1fr)] max-sm:tour:gap-3 max-sm:tour:p-2.5">
                   <ExperiencePhotos
                     images={stop.images}
                     name={copy.org}
                     photoLabel={dict.experience.photo}
-                    badge={stop.current ? dict.experience.current : undefined}
                   />
                   <div className="px-5 pt-4 pb-5 tour:pt-0.5 tour:pr-1 tour:pb-0 tour:pl-0">
                     {/* The banner's heading, only on the map. */}
