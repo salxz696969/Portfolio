@@ -20,6 +20,7 @@ import {
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { Daylight } from "./daylight";
 import { scenePalette } from "./palette";
+import { viewportHeight } from "./viewport";
 
 export interface ScreenPoint {
   x: number;
@@ -161,7 +162,9 @@ export class Stage {
 
   resize() {
     this.width = Math.max(1, window.innerWidth);
-    this.height = Math.max(1, window.innerHeight);
+    // The canvases are 100lvh tall (see viewport.ts), so the mobile toolbars
+    // slide over them instead of resizing them.
+    this.height = Math.max(1, viewportHeight());
     const pixelRatio = Math.min(window.devicePixelRatio || 1, this.width > 1920 ? 1.25 : 1.75);
     const phone = this.width < 760 || window.matchMedia("(pointer: coarse)").matches;
     // The road canvas covers the whole screen. Use fewer pixels there on
@@ -363,6 +366,8 @@ function createTop() {
     pointerEvents: "none",
     zIndex: "var(--z-robot)",
   });
+  // Browsers without lvh ignore this and keep 100%.
+  canvas.style.height = "100lvh";
   document.body.appendChild(canvas);
   try {
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });

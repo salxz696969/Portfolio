@@ -22,7 +22,9 @@ export function Stack({ dict }: { dict: Dictionary }) {
       id="stack"
       className="relative pt-[calc(var(--nav-h)_+_40px)] pb-20 tour:h-[calc(100svh_+_var(--stack-travel))] tour:p-0"
       aria-labelledby="stack-title"
-      style={{ "--stack-travel": `${travel}dvh` } as CSSProperties}
+      // svh, not dvh: dvh changes as the mobile toolbars slide, which would
+      // move every section below mid-scroll.
+      style={{ "--stack-travel": `${travel}svh` } as CSSProperties}
     >
       <div className="relative tour:sticky tour:top-0 tour:h-svh tour:overflow-hidden" data-tour-stack-view>
         <div className="page-wrap tour:pt-[calc(var(--nav-h)_+_22px)]">

@@ -177,7 +177,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
   return (
     <>
       <div ref={spaceRef} className={styles.space} aria-hidden="true" />
-      <div ref={stageRef} className="pointer-events-none fixed inset-0 z-(--z-stage) [&_canvas]:block [&_canvas]:size-full" aria-hidden="true" />
+      <div ref={stageRef} className="pointer-events-none fixed inset-0 h-lvh z-(--z-stage) [&_canvas]:block [&_canvas]:size-full" aria-hidden="true" />
       <div className="pointer-events-none fixed inset-0 z-(--z-overlay)" aria-hidden="true">
         {/* The tour places the speech bubble beside the robot's head. */}
         <div ref={bubbleRef} className={BUBBLE}>

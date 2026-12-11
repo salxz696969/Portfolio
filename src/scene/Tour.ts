@@ -37,6 +37,7 @@ import { Robot } from "./Robot";
 import { Stage, TAN_HALF_FOV, TOP_LAYER, type ScreenPoint } from "./Stage";
 import { sceneBackdrop, scenePalette, setSceneAccent, type Palette } from "./palette";
 import { ROBOT_CENTER_Y, ROBOT_HEIGHT, type TourRobot } from "./TourRobot";
+import { disposeViewport, viewportHeight } from "./viewport";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -505,7 +506,12 @@ export class Tour {
     this.map.setPresence(0);
     this.car.group.visible = false;
 
-    const vh = () => window.innerHeight;
+    // ScrollTrigger re-measures on every resize, and phones resize the window
+    // each time a toolbar slides in or out: the page would shift under the
+    // finger. `onResize` refreshes instead, only when the width or the large
+    // viewport height (viewport.ts) changes.
+    ScrollTrigger.config({ autoRefreshEvents: "visibilitychange,DOMContentLoaded,load" });
+    const vh = viewportHeight;
     this.stackTrigger = ScrollTrigger.create({
       trigger: this.dom.stack,
       start: "top top",
@@ -514,11 +520,11 @@ export class Tour {
     });
     // Not pinned: the projects scroll past the robot, which waits mid-screen
     // while the line goes by under it.
-    const railAt = `${RAIL_SCREEN_Y * 100}%`;
+    const railAt = () => `${Math.round(vh() * RAIL_SCREEN_Y)}px`;
     this.projectsTrigger = ScrollTrigger.create({
       trigger: this.dom.anchors.rail,
-      start: `top ${railAt}`,
-      end: `bottom ${railAt}`,
+      start: () => `top ${railAt()}`,
+      end: () => `bottom ${railAt()}`,
       invalidateOnRefresh: true,
     });
     this.driveTrigger = ScrollTrigger.create({
@@ -608,6 +614,9 @@ export class Tour {
     gsap.ticker.remove(this.lenisFrame);
     gsap.ticker.lagSmoothing(500, 33);
     window.removeEventListener("resize", this.onResize);
+    window.clearTimeout(this.resizeTimer);
+    ScrollTrigger.config({ autoRefreshEvents: "visibilitychange,DOMContentLoaded,load,resize" });
+    disposeViewport();
     document.removeEventListener(GALLERY_STEP, this.onGalleryStep);
     this.viewerWatch.disconnect();
     this.stage.mountTop(null);
@@ -653,9 +662,18 @@ export class Tour {
     this.lenis?.raf(time * 1000);
   };
 
+  private resizeTimer = 0;
+
   private readonly onResize = () => {
+    const { width, height } = this.stage;
+    // A toolbar sliding changes neither: nothing to do.
+    if (window.innerWidth === width && Math.abs(viewportHeight() - height) < 1) return;
     this.stage.resize();
     this.measureBubble();
+    window.clearTimeout(this.resizeTimer);
+    this.resizeTimer = window.setTimeout(() => {
+      if (!this.destroyed) ScrollTrigger.refresh();
+    }, 200);
   };
 
   /** The invisible handle over the robot that lets you pick it up and move it. */
