@@ -2,9 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { siteUrl } from "@/content/profile";
 import { defaultLocale, getDictionary } from "@/i18n";
 
+// No themeColor here: the boot script adds it in the page's own background
+// (light or dark mode, any accent) and lib/pageEdge.ts keeps it in step.
 export const viewport: Viewport = {
-  themeColor: "#030a17",
-  colorScheme: "dark",
+  colorScheme: "dark light",
 };
 
 /** Page metadata, in the static HTML's language (English). */

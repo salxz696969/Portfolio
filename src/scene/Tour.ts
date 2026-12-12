@@ -76,6 +76,11 @@ export interface TourOptions {
   faceStyle?: FaceStyle;
   /** How the tech-stack hologram panels slide. */
   deckDesign?: DeckDesign;
+  /**
+   * Called every frame with the map's sky (its fog colour, 0xrrggbb) and how
+   * much of the map shows, 0 to 1, so the page can tint its edges to match.
+   */
+  onSky?: (fog: number, presence: number) => void;
 }
 
 /** The model robot when a usable model was loaded, otherwise the built-in one. */
@@ -252,6 +257,7 @@ export class Tour {
   /** Time of day along the drive: morning at home, night at the last stop. */
   private readonly daylightKeys: DaylightKey[];
   private readonly light: Daylight = { ...MORNING };
+  private readonly onSky: TourOptions["onSky"];
   private readonly fonts: SceneFonts;
   private readonly reducedMotion: boolean;
   private readonly coarsePointer = window.matchMedia("(pointer: coarse)");
@@ -439,6 +445,7 @@ export class Tour {
 
   constructor(options: TourOptions) {
     this.copy = options.copy;
+    this.onSky = options.onSky;
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // DOM first: fail before touching WebGL or scrolling if the page is incomplete.
@@ -1235,6 +1242,7 @@ export class Tour {
     // The day goes by along the drive; the page's own light comes back as it leaves.
     daylightAt(this.daylightKeys, this.carS, this.light);
     this.stage.setDaylight(this.light, presence);
+    this.onSky?.(this.light.fog, presence);
     this.map.setNight(this.light.night);
     this.car.setNight(this.light.night, presence);
   }

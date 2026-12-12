@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { japanese, khmer, mono, quicksand, sans } from "@/app/fonts";
 import { profile } from "@/content/profile";
 import { defaultLocale, LOCALE_STORAGE_KEY, localeTag } from "@/i18n";
+import { themeColorBoot } from "@/lib/pageEdge";
 import { appearanceBoot } from "./appearanceBoot";
 import "@/styles/globals.css";
 
@@ -24,8 +25,9 @@ const MODELS = [profile.robotModelPath, profile.carModelPath, profile.townModelP
 //   un-hides it; the timeout is only a safety net if the app never hydrates;
 // - sets the light or dark theme (same rule as preferredTheme() in lib/theme.ts:
 //   the saved choice, else the device's setting), so the page paints in it,
-//   with the saved accent colour (data-accent).
-const bootScript = `(function(){var d=document.documentElement;d.dataset.tourLoading="";${appearanceBoot}try{var c=document.createElement("canvas");if(c.getContext("webgl2")||c.getContext("webgl")){d.dataset.tour="on";${JSON.stringify(MODELS)}.forEach(function(u){var k=document.createElement("link");k.rel="preload";k.as="fetch";k.crossOrigin="anonymous";k.href=u;document.head.appendChild(k)})}}catch(e){}try{var l=localStorage.getItem(${JSON.stringify(LOCALE_STORAGE_KEY)});var n=navigator.language||"";if(l!=="en"&&l!=="km"&&l!=="ja")l=/^km\\b/i.test(n)?"km":/^ja\\b/i.test(n)?"ja":"en";if(l!=="en"){d.dataset.localePending=l;setTimeout(function(){delete d.dataset.localePending},6000)}}catch(e){}})();`;
+//   with the saved accent colour (data-accent), and adds the theme-color tag
+//   in that page's background, which Safari tints its bars with (lib/pageEdge.ts).
+const bootScript = `(function(){var d=document.documentElement;d.dataset.tourLoading="";${appearanceBoot}${themeColorBoot}try{var c=document.createElement("canvas");if(c.getContext("webgl2")||c.getContext("webgl")){d.dataset.tour="on";${JSON.stringify(MODELS)}.forEach(function(u){var k=document.createElement("link");k.rel="preload";k.as="fetch";k.crossOrigin="anonymous";k.href=u;document.head.appendChild(k)})}}catch(e){}try{var l=localStorage.getItem(${JSON.stringify(LOCALE_STORAGE_KEY)});var n=navigator.language||"";if(l!=="en"&&l!=="km"&&l!=="ja")l=/^km\\b/i.test(n)?"km":/^ja\\b/i.test(n)?"ja":"en";if(l!=="en"){d.dataset.localePending=l;setTimeout(function(){delete d.dataset.localePending},6000)}}catch(e){}})();`;
 
 /** The <html> shell. */
 export function Document({ children }: { children: ReactNode }) {

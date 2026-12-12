@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
 import { DEFAULT_PALETTE, mixHex, paletteById, type Palette } from "@/scene/palette";
 import { currentAccent, currentCustomAccent, currentTheme, subscribeTheme } from "@/lib/theme";
+import { refreshPageEdge, setSceneEdge } from "@/lib/pageEdge";
 import type { DeckDesign } from "@/scene/deckLayouts";
 import { setTourLoading, unlockScroll } from "./loading";
 import styles from "./Tour.module.css";
@@ -71,6 +72,8 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
   useEffect(() => {
     let accent = "";
     return subscribeTheme((theme) => {
+      // Safari's bars and the page's edges take the new background, tour or not.
+      refreshPageEdge();
       const handle = handleRef.current;
       if (!handle) return;
       const selected = currentAccent();
@@ -146,6 +149,8 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
           faceStyle,
           deckDesign: DECK_DESIGN,
           palette: scenePaletteFromPage(),
+          // Safari's bars fade into the map's sky with the drive.
+          onSky: (fog, presence) => setSceneEdge(`#${fog.toString(16).padStart(6, "0")}`, presence),
         });
         // Unmounted while the model loaded: tear the new tour straight down.
         if (cancelled) {
@@ -171,6 +176,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
       document.removeEventListener("click", holdLinks, true);
       handleRef.current?.destroy();
       handleRef.current = null;
+      setSceneEdge("#000000", 0);
     };
   }, [faceUrl, modelUrl, carModelUrl, faceStyle]);
 
