@@ -384,7 +384,10 @@ export class HoloDeck {
    */
   update(position: number, speed: number, time: number, touch = 0) {
     // The touch screen's mini slider follows the panels (round the drum, it wraps).
-    if (!(Math.abs(position - this.padAt) < 0.002)) {
+    // Hidden (the drums and the circle, where the robot holds a tablet instead),
+    // it isn't drawn at all, and is drawn afresh once it shows again.
+    if (!this.pad.visible) this.padAt = Number.NaN;
+    else if (!(Math.abs(position - this.padAt) < 0.002)) {
       this.padAt = position;
       drawTablet(this.padCanvas, this.canvases, position, isDrumDesign(this.design));
       this.padTexture.needsUpdate = true;
@@ -580,13 +583,56 @@ function drawPad(canvas: HTMLCanvasElement) {
   const c = canvas.getContext("2d")!;
   const w = canvas.width;
   const h = canvas.height;
+  // The glass only changes with the accent: painted once, then copied.
+  const key = `${w}x${h}:${accent}`;
+  let glass = padGlass.get(key);
+  if (!glass) {
+    glass = document.createElement("canvas");
+    glass.width = w;
+    glass.height = h;
+    const g = glass.getContext("2d")!;
+    g.beginPath();
+    g.roundRect(6, 6, w - 12, h - 12, 26);
+    g.clip();
+    fillHologram(g, w, h, accent);
+    padGlass.set(key, glass);
+  }
   c.clearRect(0, 0, w, h);
-  c.save();
-  c.beginPath();
-  c.roundRect(6, 6, w - 12, h - 12, 26);
-  c.clip();
-  fillHologram(c, w, h, accent);
-  c.restore();
+  c.drawImage(glass, 0, 0);
+}
+
+const padGlass = new Map<string, HTMLCanvasElement>();
+
+/** How wide a tablet's cards are drawn at most (`drawTablet`), so the width its thumbnails need. */
+const THUMB_W = 320;
+/**
+ * Small copies of a tablet's slides, per list of slides (a new list is drawn
+ * afresh). Shrinking a full-size screenshot or a 1024px panel on every frame
+ * the tablet slides is what made the drum and the projects slow on phones.
+ */
+const thumbnails = new WeakMap<readonly Slide[], (HTMLCanvasElement | undefined)[]>();
+
+function thumbnail(shots: readonly Slide[], i: number): CanvasImageSource {
+  const shot = shots[i]!;
+  const width = slideWidth(shot);
+  const height = slideHeight(shot);
+  if (width <= THUMB_W) return shot;
+  let list = thumbnails.get(shots);
+  if (!list) {
+    list = [];
+    thumbnails.set(shots, list);
+  }
+  let thumb = list[i];
+  if (!thumb) {
+    thumb = document.createElement("canvas");
+    thumb.width = THUMB_W;
+    thumb.height = Math.max(1, Math.round((THUMB_W * height) / width));
+    const t = thumb.getContext("2d")!;
+    t.imageSmoothingQuality = "high";
+    t.drawImage(shot, 0, 0, thumb.width, thumb.height);
+    list[i] = thumb;
+  }
+  return thumb;
 }
 
 /** The screen's rim: the drum's rainbow, left to right. */
@@ -652,7 +698,7 @@ function drawTablet(
     c.clip();
     const shot = shots[i]!;
     if (isLoaded(shot)) {
-      c.drawImage(shot, box.left, box.top, box.cw, box.ch);
+      c.drawImage(thumbnail(shots, i), box.left, box.top, box.cw, box.ch);
     } else {
       c.fillStyle = rgba(accent, 0.18);
       c.fillRect(box.left, box.top, box.cw, box.ch);

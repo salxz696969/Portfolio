@@ -133,13 +133,30 @@ export class FaceScreen {
     if (this.glitch > 0.02) this.drawGlitch();
 
     // Glass reflection over everything.
-    const g = c.createLinearGradient(0, 0, W * 0.6, H);
-    g.addColorStop(0, "rgba(255,255,255,0.10)");
-    g.addColorStop(0.35, "rgba(255,255,255,0.02)");
-    g.addColorStop(0.36, "rgba(255,255,255,0)");
-    c.fillStyle = g;
-    c.fillRect(0, 0, W, H);
+    c.drawImage(this.layer("glass", drawGlass), 0, 0);
     c.restore();
+  }
+
+  /**
+   * The display's parts that only change with the accent (backgrounds, grid,
+   * vignette, glass), drawn once on their own canvases and copied in: redrawn
+   * 30 times a second they cost phones more than everything else on it.
+   */
+  private readonly layers = new Map<string, HTMLCanvasElement>();
+
+  private layer(name: string, paint: (c: CanvasRenderingContext2D, accent: string) => void) {
+    const accent = lit();
+    const key = `${name}:${accent}`;
+    let canvas = this.layers.get(key);
+    if (!canvas) {
+      for (const old of this.layers.keys()) if (old.startsWith(`${name}:`)) this.layers.delete(old);
+      canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      paint(canvas.getContext("2d")!, accent);
+      this.layers.set(key, canvas);
+    }
+    return canvas;
   }
 
   private drawOff() {
@@ -151,13 +168,7 @@ export class FaceScreen {
   /** Two glowing eyes and a mouth on a dark display. */
   private drawSimple(time: number) {
     const c = this.ctx;
-    const bg = c.createRadialGradient(W / 2, H * 0.47, 20, W / 2, H / 2, W * 0.65);
-    bg.addColorStop(0, "#0d2d5c");
-    bg.addColorStop(1, "#020b1e");
-    c.fillStyle = bg;
-    c.fillRect(0, 0, W, H);
-    c.fillStyle = rgba(lit(), 0.09);
-    for (let y = 8; y < H; y += 16) for (let x = 8; x < W; x += 16) c.fillRect(x - 1, y - 1, 2, 2);
+    c.drawImage(this.layer("simple", drawSimpleBackdrop), 0, 0);
 
     // Reveal: a scan line wipes the face in from the top.
     const reveal = Math.min(1, this.modeTime / 0.35);
@@ -218,26 +229,7 @@ export class FaceScreen {
     const c = this.ctx;
     const t = this.modeTime;
 
-    const bg = c.createRadialGradient(W / 2, H * 0.42, 20, W / 2, H / 2, W * 0.62);
-    bg.addColorStop(0, "#0d4a7a");
-    bg.addColorStop(1, "#021230");
-    c.fillStyle = bg;
-    c.fillRect(0, 0, W, H);
-
-    c.strokeStyle = rgba(lit(), 0.07);
-    c.lineWidth = 1;
-    for (let x = 16; x < W; x += 32) {
-      c.beginPath();
-      c.moveTo(x, 0);
-      c.lineTo(x, H);
-      c.stroke();
-    }
-    for (let y = 16; y < H; y += 32) {
-      c.beginPath();
-      c.moveTo(0, y);
-      c.lineTo(W, y);
-      c.stroke();
-    }
+    c.drawImage(this.layer("face", drawFaceBackdrop), 0, 0);
 
     // Reveal: a scan line wipes the face in from the top.
     const reveal = this.aboutPortrait ? 1 : Math.min(1, t / 0.4);
@@ -280,12 +272,7 @@ export class FaceScreen {
   }
 
   private drawVignette() {
-    const c = this.ctx;
-    const vig = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.66);
-    vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, "rgba(0,0,0,0.5)");
-    c.fillStyle = vig;
-    c.fillRect(0, 0, W, H);
+    this.ctx.drawImage(this.layer("vignette", drawVignette), 0, 0);
   }
 
   private drawGlitch() {
@@ -300,4 +287,53 @@ export class FaceScreen {
     c.fillStyle = rgba(lit(), 0.08 * this.glitch);
     c.fillRect(0, 0, W, H);
   }
+}
+
+/** The simple face's display: a dark radial glow and a dot grid in the accent. */
+function drawSimpleBackdrop(c: CanvasRenderingContext2D, accent: string) {
+  const bg = c.createRadialGradient(W / 2, H * 0.47, 20, W / 2, H / 2, W * 0.65);
+  bg.addColorStop(0, "#0d2d5c");
+  bg.addColorStop(1, "#020b1e");
+  c.fillStyle = bg;
+  c.fillRect(0, 0, W, H);
+  c.fillStyle = rgba(accent, 0.09);
+  for (let y = 8; y < H; y += 16) for (let x = 8; x < W; x += 16) c.fillRect(x - 1, y - 1, 2, 2);
+}
+
+/** The photo's display: a cyan radial glow and a line grid in the accent. */
+function drawFaceBackdrop(c: CanvasRenderingContext2D, accent: string) {
+  const bg = c.createRadialGradient(W / 2, H * 0.42, 20, W / 2, H / 2, W * 0.62);
+  bg.addColorStop(0, "#0d4a7a");
+  bg.addColorStop(1, "#021230");
+  c.fillStyle = bg;
+  c.fillRect(0, 0, W, H);
+  c.strokeStyle = rgba(accent, 0.07);
+  c.lineWidth = 1;
+  c.beginPath();
+  for (let x = 16; x < W; x += 32) {
+    c.moveTo(x, 0);
+    c.lineTo(x, H);
+  }
+  for (let y = 16; y < H; y += 32) {
+    c.moveTo(0, y);
+    c.lineTo(W, y);
+  }
+  c.stroke();
+}
+
+function drawVignette(c: CanvasRenderingContext2D) {
+  const vig = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.66);
+  vig.addColorStop(0, "rgba(0,0,0,0)");
+  vig.addColorStop(1, "rgba(0,0,0,0.5)");
+  c.fillStyle = vig;
+  c.fillRect(0, 0, W, H);
+}
+
+function drawGlass(c: CanvasRenderingContext2D) {
+  const g = c.createLinearGradient(0, 0, W * 0.6, H);
+  g.addColorStop(0, "rgba(255,255,255,0.10)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.02)");
+  g.addColorStop(0.36, "rgba(255,255,255,0)");
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
 }

@@ -684,8 +684,27 @@ export class TownMap {
     if (fading !== this.fading) {
       this.fading = fading;
       for (const copy of this.depthPass) copy.visible = fading;
+      this.setSolid(!fading);
     }
     this.applyPools();
+  }
+
+  /**
+   * Fully faded in, the map draws solid: see-through, every mesh was drawn
+   * back to front and blended, so a phone shaded each pixel under the nearest
+   * house too. Its far end still fades: the camera looks down on the road,
+   * the horizon haze fills everything past the map, and the fog has turned
+   * the map the haze's colour well before the far plane. Only the materials
+   * that are see-through for good (shadows, glows) stay so.
+   */
+  setSolid(solid: boolean) {
+    for (const material of this.kit.materials) {
+      const transparent = !solid || material.userData.seeThrough === true;
+      if (material.transparent === transparent) continue;
+      material.transparent = transparent;
+      // three.js builds solid materials with their own shader variant.
+      material.needsUpdate = true;
+    }
   }
 
   /**

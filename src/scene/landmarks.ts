@@ -10,6 +10,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  NormalBlending,
   Object3D,
   PlaneGeometry,
   SkinnedMesh,
@@ -125,6 +126,12 @@ export class Kit {
   }
 
   track<T extends Material>(material: T): T {
+    // See-through for good (shadows, glows) or only while the map fades (`setSolid`).
+    material.userData.seeThrough =
+      material.transparent ||
+      material.opacity < 1 ||
+      !material.depthWrite ||
+      material.blending !== NormalBlending;
     material.transparent = true;
     material.userData.baseOpacity = material.opacity;
     material.onBeforeCompile = fadeWithDistance;

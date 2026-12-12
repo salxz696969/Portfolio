@@ -73,10 +73,13 @@
   );
 }
 
-/* The line lights up down to the robot, then ends partway into the transition. */
+/* The line lights up down to the robot, then ends partway into the transition.
+   Clipped rather than resized: --rail-lit changes on every frame of a scroll,
+   and a clip only repaints where a height would lay the page out again. */
 .fill {
-  height: var(--rail-lit, 0px);
+  height: var(--rail-end, 0px);
   background: linear-gradient(transparent, rgb(var(--line)) 80px);
+  clip-path: inset(0 0 calc(100% - var(--rail-lit, 0px)) 0 round 0 0 2px 2px);
 }
 
 :global(html[data-tour="on"]) .list {

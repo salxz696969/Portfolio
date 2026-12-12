@@ -167,10 +167,12 @@ export class Stage {
     this.height = Math.max(1, viewportHeight());
     const pixelRatio = Math.min(window.devicePixelRatio || 1, this.width > 1920 ? 1.25 : 1.75);
     const phone = this.width < 760 || window.matchMedia("(pointer: coarse)").matches;
-    // The road canvas covers the whole screen. Use fewer pixels there on
-    // phones and keep the foreground robot and car at their usual resolution.
+    // Both canvases cover the whole screen and redraw every frame. Use fewer
+    // pixels on phones: fewest for the road, a little more for the robot and
+    // car in front (1.5 still looks sharp on a small screen, and is about a
+    // quarter fewer pixels than 1.75).
     this.renderer.setDrawingBufferSize(this.width, this.height, phone ? Math.min(pixelRatio, 1.25) : pixelRatio);
-    this.top?.renderer.setDrawingBufferSize(this.width, this.height, pixelRatio);
+    this.top?.renderer.setDrawingBufferSize(this.width, this.height, phone ? Math.min(pixelRatio, 1.5) : pixelRatio);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
   }
@@ -278,6 +280,11 @@ export class Stage {
     const canvas = this.top?.canvas;
     const into = parent ?? document.body;
     if (canvas && canvas.parentElement !== into) into.appendChild(canvas);
+  }
+
+  /** Compiles `root`'s shaders for the main canvas as its materials are now (e.g. another variant of them). */
+  async compileMain(root: Object3D) {
+    await this.renderer.compileAsync(root, this.camera, this.scene);
   }
 
   /** Compile and upload the hidden scenes' materials on their own renderers. */

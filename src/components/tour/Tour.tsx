@@ -22,9 +22,14 @@ interface TourProps {
 
 const DECK_DESIGN: DeckDesign = "drum";
 
-/** The robot's speech bubble: a pill on the accent glass, blurred once shown. */
+/**
+ * The robot's speech bubble: a pill on the accent glass, blurred once shown
+ * with a mouse. Touch screens skip the blur: the bubble moves every frame and
+ * re-blurring the scene behind it costs phones far more than the faint frost
+ * shows through the nearly solid fill.
+ */
 const BUBBLE =
-  "absolute top-0 left-0 max-w-[min(300px,100vw_-_24px)] rounded-[1.4em] bg-(--glass-accent-fill) px-[17px] py-[9px] text-[0.92rem] leading-[1.4] font-medium text-button-ink opacity-0 shadow-(--glass-accent-shadow) transition-opacity duration-250 will-change-[transform,opacity] wrap-anywhere data-visible:opacity-100 data-visible:cap-blur km:leading-[1.8]";
+  "absolute top-0 left-0 max-w-[min(300px,100vw_-_24px)] rounded-[1.4em] bg-(--glass-accent-fill) px-[17px] py-[9px] text-[0.92rem] leading-[1.4] font-medium text-button-ink opacity-0 shadow-(--glass-accent-shadow) transition-opacity duration-250 will-change-[transform,opacity] wrap-anywhere data-visible:opacity-100 pointer-fine:data-visible:cap-blur km:leading-[1.8]";
 
 /**
  * The default palette in the visitor's accent colour: the robot's colours from

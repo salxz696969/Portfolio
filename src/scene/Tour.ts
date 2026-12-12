@@ -122,6 +122,10 @@ const STATIONS = [
 type Station = (typeof STATIONS)[number];
 
 const ROBOT_DISTANCE = 10;
+/** The scene's frame pacing (`Tour.frame`): up to 60 fps while anything moves, 30 fps this long after it all stops. */
+const BUSY_SECONDS = 1.5;
+const BUSY_INTERVAL = 1 / 75;
+const IDLE_INTERVAL = 1 / 40;
 const ABOUT_TURN_SECONDS = 0.6;
 const RING_DISTANCE = 13;
 const CAR_SCALE = 1.25;
@@ -349,6 +353,32 @@ export class Tour {
   private readonly railSpot: Point = { x: 0, y: 0 };
   private railYaw = -RAIL_YAW;
   /**
+   * The projects' layout in page coordinates (x on the screen), measured on
+   * each refresh and whenever the list changes size: the projects don't pin,
+   * so each frame works out where they are from the scroll alone instead of
+   * asking the browser for a fresh layout several times a frame.
+   */
+  private readonly projectLayout = {
+    items: [] as number[],
+    ticks: [] as number[],
+    texts: [] as { left: number; right: number }[],
+    rail: { left: 0, width: 0, top: 0, bottom: 0 },
+  };
+  private readonly projectWatch: ResizeObserver;
+  /** What was last written to each station's --reach and the line's --rail-end / --rail-lit. */
+  private tickReach: number[] = [];
+  private railVars = "";
+  /** The page's scroll as the browser has it this frame (the layout's, which Lenis sets). */
+  private pageScroll = 0;
+  /** Whether the arrival banners are all hidden and their styles already say so. */
+  private cardsIdle = false;
+  private readonly cardStyle: string[] = [];
+  private spaceStyle = "";
+  /** When the scene last ran a frame, and until when it should run every frame (see `frame`). */
+  private lastFrame = -1;
+  private busyUntil = 0;
+  private lastScroll = Number.NaN;
+  /**
    * The tablet the robot carries by the projects, and its swipe on it each
    * time the gallery in front of it moves on: how far through the stroke
    * (1 = resting), which way, and the finger.
@@ -559,12 +589,21 @@ export class Tour {
     });
     ScrollTrigger.addEventListener("refresh", this.measure);
     window.addEventListener("resize", this.onResize);
+    // Anything above that reflows (a web font arriving) changes the page's height too.
+    this.projectWatch = new ResizeObserver(() => this.measureProjects());
+    for (const element of [document.body, this.dom.anchors.rail, ...this.dom.projectItems])
+      this.projectWatch.observe(element);
     this.setUpDrag();
   }
 
   /** Prepare the hidden scenes before the visitor can reach them. */
   async prepare() {
     this.redrawWhenFontsLoad();
+    // The map draws solid once it is fully in (`TownMap.setSolid`): compile
+    // that variant too, so it doesn't stall the first drive.
+    this.map.setSolid(true);
+    await this.stage.compileMain(this.map.group);
+    this.map.setSolid(false);
     await this.stage.prepare(
       [this.map.group, this.deck.group],
       [this.robot.root, this.deck.touchScreen, this.car.group],
@@ -581,7 +620,7 @@ export class Tour {
     this.onViewer();
     ScrollTrigger.refresh();
     this.intro = this.buildIntro();
-    this.frame(gsap.ticker.time, 0);
+    this.frame(gsap.ticker.time);
     gsap.ticker.add(this.frame);
   }
 
@@ -636,6 +675,7 @@ export class Tour {
     disposeViewport();
     document.removeEventListener(GALLERY_STEP, this.onGalleryStep);
     this.viewerWatch.disconnect();
+    this.projectWatch.disconnect();
     this.stage.mountTop(null);
     this.drag.handle.remove();
     document.documentElement.removeAttribute("data-robot-drag");
@@ -776,11 +816,12 @@ export class Tour {
       style.display = "none";
       return;
     }
-    const height = (root.scale.x * ROBOT_HEIGHT * 0.8) / this.stage.unitsPerPixel(-centre.z);
-    const width = height * 0.55;
+    // Whole pixels: its size changes the layout, so not on every frame of a scale tween.
+    const height = Math.round((root.scale.x * ROBOT_HEIGHT * 0.8) / this.stage.unitsPerPixel(-centre.z));
+    const width = Math.round(height * 0.55);
     style.display = "block";
-    style.width = `${width.toFixed(1)}px`;
-    style.height = `${height.toFixed(1)}px`;
+    style.width = `${width}px`;
+    style.height = `${height}px`;
     style.transform = `translate3d(${(this.point.x - width / 2).toFixed(1)}px, ${(this.point.y - height / 2).toFixed(1)}px, 0)`;
   }
 
@@ -828,7 +869,29 @@ export class Tour {
     // The tallest arrival banner, at its size on this screen (hidden ones keep their layout).
     this.cardHeight = Math.max(0, ...this.dom.cards.map((card) => card.offsetHeight));
     this.viewDistance = VIEW_DISTANCE * clamp(1.1 / this.stage.aspect, 1, 1.7);
+    this.measureProjects();
   };
+
+  /** Reads the projects' layout (`projectLayout`) in page coordinates. */
+  private measureProjects() {
+    const scroll = window.scrollY;
+    const middle = (element: Element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.top + scroll + rect.height / 2;
+    };
+    const layout = this.projectLayout;
+    layout.items = this.dom.projectItems.map(middle);
+    layout.ticks = this.dom.ticks.map(middle);
+    layout.texts = this.dom.projectTexts.map((text) => {
+      const rect = text.getBoundingClientRect();
+      return { left: rect.left, right: rect.right };
+    });
+    const rail = this.dom.anchors.rail.getBoundingClientRect();
+    layout.rail = { left: rail.left, width: rail.width, top: rail.top + scroll, bottom: rail.bottom + scroll };
+    // Written afresh on the next frame.
+    this.tickReach = [];
+    this.railVars = "";
+  }
 
   /** Fly in, land, shut down, power back on (the face appears), then wave hello. */
   private buildIntro() {
@@ -898,11 +961,27 @@ export class Tour {
 
   // ── Per frame ────────────────────────────────────────────
 
-  private readonly frame = (time: number, deltaMs: number) => {
+  private readonly frame = (time: number) => {
     if (this.destroyed) return;
-    const dt = Math.min(deltaMs / 1000, 1 / 20);
     const scroll = this.lenis ? this.lenis.scroll : window.scrollY;
+    // At most 60 frames a second (phones with 120 Hz screens would draw twice
+    // as many), and 30 once the page has been still for a moment: the robot
+    // only idles then, and a phone that draws flat out heats up and slows down.
+    const moving =
+      scroll !== this.lastScroll ||
+      this.drag.active ||
+      this.drag.returning ||
+      this.introState.active ||
+      this.viewer !== null ||
+      Math.abs(this.carRoad.v) > 0.05;
+    this.lastScroll = scroll;
+    if (moving) this.busyUntil = time + BUSY_SECONDS;
+    const since = this.lastFrame < 0 ? 0 : time - this.lastFrame;
+    if (this.lastFrame >= 0 && since < (time < this.busyUntil ? BUSY_INTERVAL : IDLE_INTERVAL)) return;
+    this.lastFrame = time;
+    const dt = Math.min(since, 1 / 20);
     this.frameScroll = scroll;
+    this.pageScroll = window.scrollY;
     const vh = this.stage.height;
     const s = this.stations;
 
@@ -955,9 +1034,10 @@ export class Tour {
     this.updateRobot(dt, time, segment.index, segment.t);
 
     this.stage.scene.updateMatrixWorld();
-    this.placeDragHandle();
+    // The cards and the bubble may read layout: before the handle's size changes it.
     this.updateCards(presence, dt);
     this.updateBubble(segment.index, segment.t);
+    this.placeDragHandle();
     this.stage.render();
   };
 
@@ -976,9 +1056,14 @@ export class Tour {
       document.documentElement.toggleAttribute("data-drive", driving);
     }
 
-    const space = this.dom.space.style;
-    space.opacity = presence.toFixed(3);
-    space.visibility = presence > 0.001 ? "visible" : "hidden";
+    const opacity = presence.toFixed(3);
+    const visibility = presence > 0.001 ? "visible" : "hidden";
+    if (`${opacity} ${visibility}` !== this.spaceStyle) {
+      this.spaceStyle = `${opacity} ${visibility}`;
+      const space = this.dom.space.style;
+      space.opacity = opacity;
+      space.visibility = visibility;
+    }
   }
 
   /** The tech-stack hologram panels glide right to left with the scroll, without stopping. */
@@ -1040,11 +1125,11 @@ export class Tour {
    */
   private updateProjects(dt: number) {
     const items = this.dom.projectItems;
+    const layout = this.projectLayout;
+    const scroll = this.pageScroll;
     const robotY = this.stage.height * RAIL_SCREEN_Y;
-    const centres = items.map((item) => {
-      const rect = item.getBoundingClientRect();
-      return rect.top + rect.height / 2;
-    });
+    const centres = layout.items.map((y) => y - scroll);
+    if (centres.length !== items.length) return;
     const target = listPosition(centres, robotY);
     this.projectPos = this.first ? target : damp(this.projectPos, target, RAIL_RESPONSE, dt);
     const pos = this.projectPos;
@@ -1055,20 +1140,30 @@ export class Tour {
     // A station lights once the line's lit part (down to robotY) reaches it;
     // --reach (how far past it the lit part runs) lets the CSS light the
     // line's green stretch round it down to the same point.
+    // Styles are only written when they change, after all the reading.
     const railElement = this.dom.anchors.rail;
-    const rail = railElement.getBoundingClientRect();
-    const lastTick = this.dom.ticks.at(-1)?.getBoundingClientRect();
+    const railTop = layout.rail.top - scroll;
+    const railBottom = layout.rail.bottom - scroll;
+    const rail = { left: layout.rail.left, width: layout.rail.width };
+    const lastTick = layout.ticks.at(-1);
     const tail = this.stage.height * RAIL_TAIL;
-    const endY = lastTick ? Math.min(lastTick.top + lastTick.height / 2 + tail, rail.bottom) : rail.bottom;
+    const endY = lastTick !== undefined ? Math.min(lastTick - scroll + tail, railBottom) : railBottom;
     const litY = Math.min(robotY, endY);
-    this.dom.ticks.forEach((tick) => {
-      const rect = tick.getBoundingClientRect();
-      const reach = Math.round(litY - (rect.top + rect.height / 2));
+    this.dom.ticks.forEach((tick, i) => {
+      const reach = clamp(Math.round(litY - ((layout.ticks[i] ?? 0) - scroll)), -400, 400);
+      if (this.tickReach[i] === reach) return;
+      this.tickReach[i] = reach;
       tick.toggleAttribute("data-done", reach > 0);
-      tick.style.setProperty("--reach", `${clamp(reach, -400, 400)}px`);
+      tick.style.setProperty("--reach", `${reach}px`);
     });
-    railElement.style.setProperty("--rail-end", `${Math.max(0, endY - rail.top)}px`);
-    railElement.style.setProperty("--rail-lit", `${Math.max(0, litY - rail.top)}px`);
+    const railEnd = Math.round(Math.max(0, endY - railTop));
+    const railLit = Math.round(Math.max(0, litY - railTop));
+    const railVars = `${railEnd} ${railLit}`;
+    if (railVars !== this.railVars) {
+      this.railVars = railVars;
+      railElement.style.setProperty("--rail-end", `${railEnd}px`);
+      railElement.style.setProperty("--rail-lit", `${railLit}px`);
+    }
 
     // On narrow screens the line runs down the left edge with everything to
     // its right: the robot stays on the line, turned to the right.
@@ -1081,8 +1176,7 @@ export class Tour {
     this.railBeside = !atEdge && this.dom.projectTexts.length === items.length;
     if (this.railBeside) {
       const line = rail.left + rail.width / 2;
-      const spots = this.dom.projectTexts.map((text) => {
-        const rect = text.getBoundingClientRect();
+      const spots = layout.texts.map((rect) => {
         const inner = rect.left > line ? rect.left : rect.right;
         return { x: lerp(inner, line, RAIL_GAP), y: 0 };
       });
@@ -1144,6 +1238,8 @@ export class Tour {
     const { step = 1, index } =
       (event as CustomEvent<{ step?: number; index?: number }>).detail ?? {};
     if (typeof index === "number") this.tabletTarget = index;
+    // The tablet slides and the robot swipes: full frame rate meanwhile.
+    this.busyUntil = gsap.ticker.time + BUSY_SECONDS;
     if (this.reducedMotion) return;
     // Direction 1 drags right to left, bringing the next screenshot in from the right.
     this.railVertical = false;
@@ -1190,7 +1286,13 @@ export class Tour {
    * screens beside the text in front (railSpot.x), on narrow ones on the line.
    */
   private railPose(out: Pose) {
-    const rect = this.dom.anchors.rail.getBoundingClientRect();
+    const box = this.projectLayout.rail;
+    const rect = {
+      left: box.left,
+      width: box.width,
+      top: box.top - this.pageScroll,
+      bottom: box.bottom - this.pageScroll,
+    };
     out.scale = clamp(
       (rect.width * RAIL_ROBOT_HEIGHT * this.stage.unitsPerPixel(ROBOT_DISTANCE)) / ROBOT_HEIGHT,
       0.25,
@@ -1585,6 +1687,10 @@ export class Tour {
   }
 
   private updateCards(presence: number, dt: number) {
+    // Away from the map, with every banner gone and hidden: nothing to measure or write.
+    const idle = presence <= 0.6 && this.cardPop.every((pop) => pop === 0);
+    if (idle && this.cardsIdle) return;
+    this.cardsIdle = idle;
     const { width, height } = this.stage;
     const mobile = width < 760;
     const section = this.dom.experience.getBoundingClientRect();
@@ -1620,8 +1726,12 @@ export class Tour {
       const grow = wanted ? 0.97 + 0.03 * eased : 0.98 + 0.02 * pop;
       const rise = wanted ? (1 - eased) * 8 : 0;
 
-      card.style.opacity = opacity.toFixed(3);
-      card.style.visibility = opacity > 0.01 ? "visible" : "hidden";
+      const fade = `${opacity.toFixed(3)} ${opacity > 0.01 ? "visible" : "hidden"}`;
+      if (fade !== this.cardStyle[i]) {
+        this.cardStyle[i] = fade;
+        card.style.opacity = opacity.toFixed(3);
+        card.style.visibility = opacity > 0.01 ? "visible" : "hidden";
+      }
       card.toggleAttribute("data-live", wanted && pop > 0.6);
       if (opacity <= 0.01) return;
 

@@ -43,6 +43,8 @@ interface Labels {
 const STRIP = "flex size-full [transform:translate3d(calc(var(--slot,0)*-100%),0,0)]";
 const SLIDE = "transition-transform duration-600 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:duration-[0.01s]";
 const SHOT = "block size-full flex-[0_0_100%] object-cover select-none";
+/** The screenshot's 800px copy (`pnpm make:thumbs`). */
+const small = (src: string) => src.replace(/\.webp$/, "-800w.webp");
 
 const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
@@ -228,6 +230,7 @@ export function ProjectGallery({
         <img
           key={`${i}-${src}`}
           src={src}
+          srcSet={`${small(src)} 800w, ${src} 1600w`}
           alt={current ? shotLabel(index) : ""}
           aria-hidden={!current}
           width={1600}
@@ -261,7 +264,10 @@ export function ProjectGallery({
           }}
         >
           <div className={stripClass} style={stripStyle} onTransitionEnd={settle} data-tour-gallery>
-            {slides("(max-width: 900px) 92vw, 45vw", true)}
+            {/* The inline gallery is 92vw wide on phones; sizes says two thirds of
+                that, so a 3x phone takes the 800w file (about 2x, still sharp)
+                instead of decoding a 1600px screenshot per slide. */}
+            {slides("(max-width: 900px) 61vw, 45vw", true)}
           </div>
         </div>
 
@@ -364,7 +370,7 @@ export function ProjectGallery({
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimisation */}
                     <img
-                      src={src}
+                      src={small(src)}
                       alt=""
                       width={160}
                       height={100}
