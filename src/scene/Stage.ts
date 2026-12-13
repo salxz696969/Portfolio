@@ -191,9 +191,17 @@ export class Stage {
     this.tanHalfFov = TAN_HALF_FOV / zoom;
     this.camera.fov = (2 * Math.atan(this.tanHalfFov) * 180) / Math.PI;
     this.camera.updateProjectionMatrix();
-    const reach = zoom ** 0.7;
-    this.fog.near = FOG_NEAR * reach;
-    this.fog.far = FOG_FAR * reach;
+    this.applyFog();
+  }
+
+  /** The fog's range before the lens's zoom (`setDaylight` moves it back for the map). */
+  private fogRange = { near: FOG_NEAR, far: FOG_FAR };
+
+  /** The fog recedes with the zoom, so a zoomed-in subject far away stays clear. */
+  private applyFog() {
+    const reach = this.zoom ** 0.7;
+    this.fog.near = this.fogRange.near * reach;
+    this.fog.far = this.fogRange.far * reach;
   }
 
   /**
@@ -211,8 +219,9 @@ export class Stage {
     this.key.position.set(...light.sun).lerp(base.keyAt, 1 - k);
     this.fog.color.copy(base.fog).lerp(color.setHex(light.fog), k);
     // The map is seen from further off than the page's scenes: only its far end hazes over.
-    this.fog.near = FOG_NEAR + (DRIVE_FOG_NEAR - FOG_NEAR) * k;
-    this.fog.far = FOG_FAR + (DRIVE_FOG_FAR - FOG_FAR) * k;
+    this.fogRange.near = FOG_NEAR + (DRIVE_FOG_NEAR - FOG_NEAR) * k;
+    this.fogRange.far = FOG_FAR + (DRIVE_FOG_FAR - FOG_FAR) * k;
+    this.applyFog();
     this.scene.environmentIntensity = 1 + (light.environment - 1) * k;
     const haze = this.haze.material as ShaderMaterial;
     haze.uniforms.color!.value.copy(this.fog.color);

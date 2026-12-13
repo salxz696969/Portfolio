@@ -30,7 +30,16 @@ import {
   BRIDGE_WEST,
   CITY_FRAME,
   CITY_START,
+  FERRY_BEAM,
+  FERRY_CROSSING,
+  FERRY_DOCKED,
+  FERRY_LANES,
+  FERRY_LENGTH,
+  FERRY_RAMP,
+  LANDING_SPAN,
   MAP_STOPS,
+  ferryAt,
+  type FerryState,
   NR3_START,
   PAVEMENT,
   RIVER_DEPTH,
@@ -47,6 +56,7 @@ import {
 } from "./townLayout";
 import { distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad, type RoadPath } from "./roadPath";
 import { radialGlow, routeTexture } from "./textures";
+import { lerp } from "./math";
 
 /** Width of the route's dashed centre line. */
 const LINE_WIDTH = 0.32;
@@ -62,10 +72,9 @@ const BATCH_LENGTH = 64;
  */
 const ONCOMING_LANE = 1.2;
 const PARKED = STREET / 2 - 0.9;
-/** Car ferries on the river, and how fast they sail (units a second). */
-const FERRIES = 2;
-const FERRY_SPEED = 2.2;
-
+/** A ferry's ramps: raised while it sails, and resting on the landing (radians up from level). */
+const RAMP_RAISED = 1.15;
+const RAMP_DOWN = 0.05;
 /** Things that move: a model's instanced meshes, and where each copy is at a time. */
 interface Movers {
   meshes: InstancedMesh[];
@@ -153,6 +162,18 @@ function sweptBox(x0: number, x1: number, z0: number, z1: number, bottom: (x: nu
   geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
   geometry.setIndex(index);
   return geometry;
+}
+
+/** Where between `from` (level ground) and `to` (the bridge's top) the road reaches `height`. */
+function solveRise(from: number, to: number, height: number): number {
+  let low = from;
+  let high = to;
+  for (let i = 0; i < 40; i++) {
+    const middle = (low + high) / 2;
+    if (roadHeight(middle) < height) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
 }
 
 const tiltAxis = new Vector3();
@@ -250,9 +271,9 @@ export class TownMap {
   private trafficSample: number | undefined;
   private readonly updateWalkers: (time: number, distance: number) => void;
   private readonly scratch = new Matrix4();
-  /** Car ferries sailing down the river, moved by `update`. */
-  private readonly ferries: { group: Group; offset: number }[] = [];
-  private ferryRange = { from: 0, length: 1 };
+  /** Car ferries crossing the river, moved by `update`: each one's hull and its two ramps (west, east). */
+  private readonly ferries: { group: Group; ramps: [Group, Group]; phase: number }[] = [];
+  private readonly ferry: FerryState = { x: 0, west: 0, east: 0 };
   /** The river's frame (`RIVER_FRAME`): the water, the bridge and the ferries. */
   private riverGroup = new Group();
   private citySign: PlaceSign | null = null;
@@ -412,10 +433,12 @@ export class TownMap {
   /**
    * The Tonle Sap, which the road crosses leaving the city: deep teal water
    * below stone embankments, running the map's whole depth (`north` to
-   * `south`), a couple of wooden boats, and a concrete girder bridge on two
-   * piers with cream railings, like the Chroy Changvar bridge. The road and
-   * its pavements run over the deck. Built in the river's frame (`group`):
-   * x is road distance along the bridge, the road runs along z = 0.
+   * `south`), a ferry landing on each bank for each ferry lane, and a high
+   * concrete girder bridge with cream railings, like the Chroy Changvar
+   * bridge: earth ramps that become viaducts on columns, then the main spans
+   * on hammerhead piers standing in the water. The road and its pavements run
+   * over the deck. Built in the river's frame (`group`): x is road distance
+   * along the bridge, the road runs along z = 0.
    */
   private buildRiver(group: Group, north: number, south: number) {
     const boxes = new Batch();
@@ -443,10 +466,11 @@ export class TownMap {
       boxes.add(x + side * -0.1, -0.12, (north + south) / 2, 1, 0.09, south - north, 0xc9c3b6);
     }
 
-    // The road climbs on earth ramps between retaining walls, then crosses on
-    // a level concrete deck with a darker fascia along each side, on two
-    // girders and two piers standing in the water. Each piece follows the
-    // road's height (`roadHeight`), swept along the bridge.
+    // The road climbs on earth ramps between retaining walls until it is
+    // high enough to stand on columns, crosses on a level concrete deck over
+    // the water, and comes down the same way. The deck has a darker fascia
+    // along each side and girders under it. Each piece follows the road's
+    // height (`roadHeight`), swept along the bridge.
     const sweeps = new Map<number, BufferGeometry[]>();
     const sweep = (color: number, x0: number, x1: number, z: number, depth: number, bottom: (x: number) => number, top: (x: number) => number) => {
       const list = sweeps.get(color) ?? [];
@@ -456,18 +480,55 @@ export class TownMap {
     const h = roadHeight;
     const deckWidth = STREET + 2 * PAVEMENT + 0.8;
     const ground = () => -0.1;
-    sweep(concrete, BRIDGE_WEST, RIVER_WEST, roadZ, deckWidth, ground, (x) => h(x) - 0.02);
-    sweep(concrete, RIVER_EAST, BRIDGE_EAST, roadZ, deckWidth, ground, (x) => h(x) - 0.02);
-    sweep(concrete, RIVER_WEST - 0.5, RIVER_EAST + 0.5, roadZ, deckWidth, (x) => h(x) - 0.75, (x) => h(x) - 0.02);
+    const slab = 1;
+    // Where the ramps are high enough to leave open underneath.
+    const fillHeight = 2.2;
+    const fillWest = solveRise(BRIDGE_WEST, RIVER_WEST, fillHeight);
+    const fillEast = solveRise(BRIDGE_EAST, RIVER_EAST, fillHeight);
+    sweep(concrete, BRIDGE_WEST, fillWest, roadZ, deckWidth, ground, (x) => h(x) - 0.02);
+    sweep(concrete, fillEast, BRIDGE_EAST, roadZ, deckWidth, ground, (x) => h(x) - 0.02);
+    sweep(concrete, fillWest, fillEast, roadZ, deckWidth, (x) => h(x) - slab, (x) => h(x) - 0.02);
     for (const side of [-1, 1]) {
-      sweep(shade, RIVER_WEST - 0.5, RIVER_EAST + 0.5, roadZ + side * (deckWidth / 2 + 0.03), 0.06, (x) => h(x) - 0.6, (x) => h(x) - 0.28);
-      sweep(shade, RIVER_WEST, RIVER_EAST, roadZ + side * 3.4, 1.2, (x) => h(x) - 1.15, (x) => h(x) - 0.74);
+      sweep(shade, fillWest, fillEast, roadZ + side * (deckWidth / 2 + 0.03), 0.06, (x) => h(x) - 0.75, (x) => h(x) - 0.28);
+      sweep(shade, fillWest, fillEast, roadZ + side * 3.2, 1.3, (x) => h(x) - slab - 0.7, (x) => h(x) - slab + 0.02);
     }
-    for (const at of [1 / 3, 2 / 3]) {
-      const x = RIVER_WEST + width * at;
-      const cap = h(x) - 1.4;
-      boxes.add(x, water - 0.1, roadZ, 1.3, cap - water + 0.1, 8.5, concrete);
-      boxes.add(x, cap, roadZ, 1.9, 0.26, 9.5, shade);
+    // Twin columns under the viaducts, a cap beam across their tops.
+    for (const [from, to] of [[fillWest, RIVER_WEST], [RIVER_EAST, fillEast]] as const) {
+      const spans = Math.max(1, Math.round(Math.abs(to - from) / 8));
+      for (let i = 1; i <= spans; i++) {
+        const x = from + ((to - from) * (i - 0.35)) / spans;
+        const cap = h(x) - slab - 0.7;
+        for (const side of [-1, 1]) boxes.add(x, -0.1, roadZ + side * 3.2, 0.9, cap + 0.1, 0.9, concrete);
+        boxes.add(x, cap - 0.5, roadZ, 1.2, 0.5, deckWidth - 1, shade);
+      }
+    }
+    // Hammerhead piers in the water, and the bank seats at either end.
+    const piers = 3;
+    for (let i = 0; i <= piers + 1; i++) {
+      const x = RIVER_WEST + (width * i) / (piers + 1);
+      const cap = h(x) - slab - 0.7;
+      const inWater = i > 0 && i <= piers;
+      const foot = inWater ? water - 0.1 : -0.1;
+      boxes.add(x, foot, roadZ, inWater ? 1.8 : 2.4, cap - 1 - foot, inWater ? 4.2 : deckWidth, concrete);
+      boxes.add(x, cap - 1, roadZ, inWater ? 2.2 : 2.6, 1, deckWidth + 0.4, shade);
+      if (inWater) boxes.add(x, water - 0.1, roadZ, 3, 0.5, 5.4, 0x8f8a7f);
+    }
+
+    // Ferry landings: a link span from each bank down to the water, where the ferries' ramps come down.
+    for (const lane of FERRY_LANES) {
+      for (const side of [-1, 1]) {
+        const bank = side < 0 ? RIVER_WEST : RIVER_EAST;
+        const tip = bank - side * LANDING_SPAN;
+        const [x0, x1] = side < 0 ? [bank, tip] : [tip, bank];
+        const top = (x: number) => lerp(-0.08, water + 0.62, Math.abs(x - bank) / LANDING_SPAN);
+        sweep(shade, x0, x1, roadZ + lane, 6.2, (x) => top(x) - 0.3, top);
+        for (const edge of [-1, 1]) {
+          sweep(cream, x0, x1, roadZ + lane + edge * 3.05, 0.12, top, (x) => top(x) + 0.7);
+          boxes.add(bank + side * 0.6, -0.1, roadZ + lane + edge * 3.9, 0.5, 1.1, 0.5, 0xd8d1c2);
+        }
+        // A pontoon under the span's end.
+        boxes.add(tip - side * 0.4, water - 0.35, roadZ + lane, 1.8, 0.75, 7, 0x4a4f57);
+      }
     }
 
     // Railings on both sides (low enough on the camera's side to keep the car in view), pillars at the ends.
@@ -487,15 +548,6 @@ export class TownMap {
     for (const [color, list] of sweeps) {
       group.add(new Mesh(mergeGeometries(list), this.kit.solid(color)));
       for (const geometry of list) geometry.dispose();
-    }
-
-    // Wooden boats, a blue tarp over each one's middle.
-    for (const [x, z] of [[RIVER_WEST + 8, roadZ - 24], [RIVER_EAST - 7, roadZ + 15]] as const) {
-      boxes.add(x, water - 0.15, z, 1.3, 0.5, 6.2, 0x7b5235);
-      boxes.add(x, water - 0.15, z - 3.6, 0.8, 0.6, 1.2, 0x7b5235);
-      boxes.add(x, water + 0.32, z, 1.05, 0.06, 5.6, 0xa47a50);
-      for (const dz of [-1.1, 1.1]) for (const dx of [-0.45, 0.45]) boxes.add(x + dx, water + 0.35, z + dz, 0.07, 0.75, 0.07, 0x4a3a2a);
-      boxes.add(x, water + 1.1, z, 1.2, 0.07, 2.6, 0x3c6e8c);
     }
 
     boxes.addTo(group, SHAPES.BOX, this.kit.track(new MeshLambertMaterial()));
@@ -928,55 +980,93 @@ export class TownMap {
   }
 
   /**
-   * Car ferries sailing down the river towards the camera, between the
-   * bridge's piers: a blue steel barge with its ramps up, a small white
-   * wheelhouse at the stern and cars parked on the deck. Each ferry's boxes
-   * are one instanced mesh; they wrap round out of sight, behind the camera
-   * and past the map's faded far edge.
+   * Car ferries crossing the river beside the bridge, one each side of it
+   * (`FERRY_LANES`), from landing to landing and back (`ferryAt`): wide steel
+   * barges, double-ended, with a ramp at each end that comes down onto the
+   * landing, white bulwarks, a wheelhouse up on a tower over the far side,
+   * and three lanes of cars on the deck. Each ferry's boxes are one
+   * instanced mesh and each car model one more.
    */
   private buildFerries() {
     const kit = this.kit;
     const models = kit.models;
-    // In the river's frame, where the bridge runs along z = 0.
-    this.ferryRange = { from: -150, length: 240 };
-    const lane = (RIVER_WEST + RIVER_EAST) / 2;
-    const water = -RIVER_DEPTH;
-    const deck = water + 0.4;
-    const length = 12;
-    const cars = models?.keys("kk-car-").filter((key) => models.parts(key).length) ?? [];
+    const L = FERRY_LENGTH;
+    const B = FERRY_BEAM;
+    const deck = 0.54;
+    const hull = 0x2f5d8a;
+    const white = 0xf1efe8;
+    // Everyday cars and taxis; no police on the ferry.
+    const cars = models?.keys("kk-car-").filter((key) => !key.includes("police") && models.parts(key).length) ?? [];
     const random = seeded(23);
+    const rampMaterial = kit.solid(0x5a5f66);
+    const rampLength = FERRY_RAMP + 0.7;
 
-    for (let i = 0; i < FERRIES; i++) {
+    for (const [i, lane] of FERRY_LANES.entries()) {
       const ferry = new Group();
-      ferry.position.x = lane;
+      ferry.position.set((RIVER_WEST + RIVER_EAST) / 2, -RIVER_DEPTH, lane);
       const boxes = new Batch(Infinity);
-      boxes.add(0, water - 0.5, 0, 4.2, 0.9, length, 0x2f5d8a);
-      boxes.add(0, water + 0.12, 0, 4.26, 0.14, length + 0.06, 0xf1efe8);
-      boxes.add(0, deck, 0, 3.9, 0.05, length - 0.3, 0x7d8288);
+      // The hull: blue, a red band at the waterline, a white sheer strake, a grey deck with lane lines.
+      boxes.add(0, -0.7, 0, L, 1.24, B, hull);
+      boxes.add(0, -0.14, 0, L + 0.04, 0.16, B + 0.04, 0xa8402f);
+      boxes.add(0, 0.38, 0, L + 0.06, 0.14, B + 0.06, white);
+      boxes.add(0, 0.5, 0, L - 0.1, 0.04, B - 0.2, 0x7d8288);
+      for (const z of [-1.1, 1.1]) boxes.add(0, deck, z, L - 1.6, 0.012, 0.08, 0xe9e4d8);
+      // Bulwarks along both sides, open at the ends for the ramps, with life rings.
       for (const side of [-1, 1]) {
-        boxes.add(side * 2.02, deck, 0.4, 0.12, 0.5, length - 1.4, 0xf1efe8);
-        // Its ramps, raised while it sails.
-        boxes.add(0, deck, side * (length / 2 + 0.05), 3.4, 0.7, 0.12, 0x5a5f66);
+        boxes.add(0, deck, side * (B / 2 - 0.08), L - 0.5, 0.72, 0.16, white);
+        boxes.add(0, deck + 0.72, side * (B / 2 - 0.08), L - 0.5, 0.06, 0.22, 0x2b3a4a);
+        for (const x of [-L / 4, L / 4]) boxes.add(x, deck + 0.14, side * (B / 2 + 0.02), 0.46, 0.46, 0.06, 0xf26b2a);
       }
-      // The wheelhouse at the stern (the ferry sails towards +z).
-      boxes.add(1.1, deck, -length / 2 + 1.3, 1.7, 1.5, 1.8, 0xf1efe8);
-      boxes.add(1.1, deck + 0.9, -length / 2 + 1.3, 1.75, 0.35, 1.85, 0x2b3a4a);
-      boxes.add(1.1, deck + 1.5, -length / 2 + 1.3, 2, 0.12, 2.1, 0x2f5d8a);
+      // The wheelhouse, on a tower over the upstream side, with the flag above it.
+      const tz = -(B / 2 + 0.55);
+      boxes.add(0, -0.5, tz, 2.8, 1, 1.2, hull);
+      boxes.add(0, 0.5, tz, 1.3, 2.6, 1.1, white);
+      boxes.add(0, 3.1, tz + 0.35, 3.4, 1.4, 2.3, white);
+      boxes.add(0, 3.55, tz + 0.35, 3.46, 0.5, 2.36, 0x2b3a4a);
+      boxes.add(0, 4.5, tz + 0.35, 3.9, 0.14, 2.7, hull);
+      boxes.add(1.2, 4.64, tz, 0.08, 1.3, 0.08, 0x2b3a4a);
+      boxes.add(1.55, 5.62, tz, 0.62, 0.1, 0.03, 0x2f4ea3);
+      boxes.add(1.55, 5.42, tz, 0.62, 0.2, 0.03, 0xc9302c);
+      boxes.add(1.55, 5.32, tz, 0.62, 0.1, 0.03, 0x2f4ea3);
 
-      // Cars in a row ahead of the wheelhouse.
-      const slots = [-0.9, 2.9];
-      for (const [k, z] of slots.entries()) {
-        const x = k === 0 ? -0.75 : -0.1;
-        const turn = random() < 0.5 ? 0 : Math.PI;
-        const key = cars.length ? kit.pick(cars) : "";
-        if (!key || !kit.model(ferry, key, x, z, KAYKIT_SCALE, turn, undefined, deck + 0.05)) {
-          boxes.add(x, deck, z, 1.7, 0.8, 3.4, kit.pick([0xc94f3d, 0xe8e4da, 0x3d6f9c]));
-          boxes.add(x, deck + 0.8, z - 0.2, 1.5, 0.6, 1.8, 0x2b3a4a);
+      // Three lanes of cars, three to a lane, facing across the river.
+      const rows = [-(L - 1.4) / 3, 0, (L - 1.4) / 3];
+      const lanes = [-2.2, 0, 2.2];
+      const picks = cars;
+      const placed = new Map<string, Batch>();
+      for (const z of lanes) {
+        for (const x of rows) {
+          const turn = random() < 0.5 ? Math.PI / 2 : -Math.PI / 2;
+          const key = picks.length ? picks[Math.floor(random() * picks.length)]! : "";
+          if (key) {
+            const batch = placed.get(key) ?? new Batch(Infinity);
+            batch.add(x, deck + 0.02, z, KAYKIT_SCALE, KAYKIT_SCALE, KAYKIT_SCALE, 0xffffff, turn, false);
+            placed.set(key, batch);
+          } else {
+            boxes.add(x, deck, z, 3.4, 0.8, 1.7, kit.pick([0xc94f3d, 0xe8e4da, 0x3d6f9c, 0x2b2f36]));
+            boxes.add(x - 0.2, deck + 0.8, z, 1.8, 0.6, 1.5, 0x2b3a4a);
+          }
         }
       }
       boxes.addTo(ferry, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
+      for (const [key, batch] of placed) {
+        for (const part of models!.parts(key)) batch.addTo(ferry, part.geometry, kit.convert(part.material));
+      }
+
+      // A ramp at each end, hinged at the deck's edge.
+      const ramps = [-1, 1].map((side) => {
+        const hinge = new Group();
+        hinge.position.set((side * L) / 2, deck, 0);
+        const plate = new Mesh(SHAPES.BOX, rampMaterial);
+        plate.scale.set(rampLength, 0.12, B - 1.6);
+        plate.position.set((side * rampLength) / 2, 0, 0);
+        hinge.add(plate);
+        ferry.add(hinge);
+        return hinge;
+      }) as [Group, Group];
+
       this.riverGroup.add(ferry);
-      this.ferries.push({ group: ferry, offset: (i * this.ferryRange.length) / FERRIES + 40 });
+      this.ferries.push({ group: ferry, ramps, phase: i * (FERRY_DOCKED + FERRY_CROSSING) + 3 });
     }
   }
 
@@ -1075,12 +1165,16 @@ export class TownMap {
       }
     }
     const peopleTime = animatePeople ? time : 0;
-    const { from, length } = this.ferryRange;
-    for (const [i, { group, offset }] of this.ferries.entries()) {
-      group.position.z = from + ((offset + peopleTime * FERRY_SPEED) % length);
+    const ferry = this.ferry;
+    for (const [i, { group, ramps, phase }] of this.ferries.entries()) {
+      ferryAt(peopleTime, phase, ferry);
+      group.position.x = ferry.x;
       // A slow bob and roll on the current.
-      group.position.y = Math.sin(peopleTime * 1.1 + i * 2) * 0.04;
-      group.rotation.z = Math.sin(peopleTime * 0.8 + i) * 0.012;
+      group.position.y = -RIVER_DEPTH + Math.sin(peopleTime * 1.1 + i * 2) * 0.04;
+      group.rotation.x = Math.sin(peopleTime * 0.8 + i) * 0.01;
+      // Raised for sailing, down onto the landing once tied up.
+      ramps[0].rotation.z = -lerp(RAMP_RAISED, RAMP_DOWN, ferry.west);
+      ramps[1].rotation.z = lerp(RAMP_RAISED, RAMP_DOWN, ferry.east);
     }
     this.updateWalkers(peopleTime, distance);
     this.landmarks.forEach(({ animate }, index) => {
