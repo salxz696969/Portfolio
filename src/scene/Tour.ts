@@ -7,7 +7,9 @@ import { Car } from "./Car";
 import type { FaceStyle } from "./FaceScreen";
 import { AFTERNOON, EVENING, MORNING, NIGHT, daylightAt, type Daylight, type DaylightKey } from "./daylight";
 import { CHAPTER_EVENT, type ChapterDetail } from "./chapter";
-import { DRIVE_START, advanceTraffic, distanceAt, planDrive, sampleDrive, type DrivePlan } from "./drivePath";
+import { DRIVE_START, advanceTraffic, distanceAt, planDrive, progressAtStop, sampleDrive, type DrivePlan } from "./drivePath";
+import { leadForSpeed, type PaceZone } from "./pacing";
+import { ScrollPacer } from "./ScrollPacer";
 import { ROAD, ROAD_PLACES, roadHeight } from "./townLayout";
 import { roadTurn, shotAt, STANDARD } from "./driveCamera";
 import { TownMap, onRoadSurface } from "./TownMap";
@@ -198,6 +200,25 @@ const TABLET_SLIDE = 7;
  * of the screenshot), and its turn towards the picture.
  */
 const VIEWER_ROBOT = { height: 0.34, right: 0.06, top: 0.18, yaw: -0.45 };
+/** How much of the gap to its target Lenis closes each frame. */
+const LENIS_LERP = 0.1;
+/**
+ * The scroll's speed limit per section (`pacing.ts`), so a fast scroll can't
+ * fly past what each shows: in screen heights a second, and how far before
+ * the first stop (screens; as the section comes into view) and after the
+ * last it starts and ends. The drive's stops are
+ * far apart, so it gets a slow limit of its own or the car speeds. Within
+ * `slowWidth` screens of each stop the limit eases down to `stopSpeed`, so
+ * the scroll lingers at every stop.
+ */
+const PACE = {
+  stack: { speed: 3, stopSpeed: 1.9, before: 0.5, after: 0.3, slowWidth: 0.25 },
+  // One even speed all the way down the list, no slowing at each project.
+  // No limit between the last project and the drive: neither stretch reaches into it.
+  projects: { speed: 1.2, stopSpeed: 1.2, before: 0.9, after: 0, slowWidth: 0 },
+  // 140 road units a screen (DRIVE_UNITS_PER_SCREEN): 0.8 screens a second is about 110 units.
+  drive: { speed: 0.8, stopSpeed: 0.32, before: 0, after: 0, slowWidth: 0.5 },
+} as const;
 /** Yaw per station: the robot turns slightly towards the text beside it. */
 const STATION_YAW: Partial<Record<Station, number>> = { hero: -0.32, about: 0.32, contact: 0.3 };
 
@@ -290,6 +311,7 @@ export class Tour {
   };
 
   private lenis: Lenis | null = null;
+  private readonly pacer = new ScrollPacer();
   private readonly stackTrigger: ScrollTrigger;
   private readonly projectsTrigger: ScrollTrigger;
   private readonly driveTrigger: ScrollTrigger;
@@ -612,7 +634,15 @@ export class Tour {
     // only attach that handler once startup is done. Keep native scrolling
     // for visitors who prefer reduced motion.
     if (!this.reducedMotion) {
-      this.lenis = new Lenis({ anchors: true, lerp: 0.1 });
+      this.lenis = new Lenis({
+        anchors: true,
+        lerp: LENIS_LERP,
+        // The pacer holds wheel and touch input to the speed limit (`pacing.ts`);
+        // Lenis handles touch too, so a phone's swipes can be limited.
+        syncTouch: true,
+        virtualScroll: this.pacer.onInput,
+      });
+      this.pacer.attach(this.lenis);
       this.lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.add(this.lenisFrame);
       gsap.ticker.lagSmoothing(0);
@@ -717,6 +747,7 @@ export class Tour {
 
   private readonly lenisFrame = (time: number) => {
     this.lenis?.raf(time * 1000);
+    this.pacer.update();
   };
 
   private resizeTimer = 0;
@@ -891,6 +922,46 @@ export class Tour {
     // Written afresh on the next frame.
     this.tickReach = [];
     this.railVars = "";
+    this.pacer.setZones(this.paceZones());
+  }
+
+  /**
+   * The scroll's stops for the pacer, where visitors should not rush past:
+   * each tech-stack group at the front, each project's station mid-screen,
+   * and the drive's start, each experience stop and the contact section.
+   */
+  private paceZones(): PaceZone[] {
+    const s = this.stations;
+    const vh = this.stage.height;
+    const span = (start: number, end: number, shares: number[]) => shares.map((t) => start + (end - start) * t);
+    const count = this.deck.count;
+    const stack = span(s.ringIn, s.ringOut, Array.from({ length: count }, (_, i) => (count > 1 ? i / (count - 1) : 0)));
+    const projects = this.projectLayout.ticks.map((tick) => tick - vh * RAIL_SCREEN_Y);
+    const drive = [
+      ...span(s.carIn, s.carOut, [0, ...this.plan.stops.map((_, i) => progressAtStop(this.plan, i))]),
+      s.contact,
+    ];
+    const zones: PaceZone[] = [];
+    for (const [stops, pace] of [
+      [stack, PACE.stack],
+      [projects, PACE.projects],
+      [drive, PACE.drive],
+    ] as const) {
+      const clean = stops.map(Math.round).filter((stop, i, all) => i === 0 || stop > all[i - 1]! + 1);
+      if (clean.length < 2) continue;
+      // The limit starts as the section comes into view, never inside the zone before.
+      const from = Math.max(clean[0]! - pace.before * vh, zones.at(-1)?.to ?? 0);
+      const to = clean.at(-1)! + pace.after * vh;
+      zones.push({
+        stops: clean,
+        from,
+        to,
+        lead: leadForSpeed(pace.speed, vh, LENIS_LERP),
+        slowWidth: pace.slowWidth * vh,
+        stopLead: leadForSpeed(pace.stopSpeed, vh, LENIS_LERP),
+      });
+    }
+    return zones;
   }
 
   /** Fly in, land, shut down, power back on (the face appears), then wave hello. */
