@@ -373,6 +373,7 @@ export class Tour {
   /** Whether the arrival banners are all hidden and their styles already say so. */
   private cardsIdle = false;
   private readonly cardStyle: string[] = [];
+  private readonly cardMove: string[] = [];
   private spaceStyle = "";
   /** When the scene last ran a frame, and until when it should run every frame (see `frame`). */
   private lastFrame = -1;
@@ -420,6 +421,10 @@ export class Tour {
   /** How parked the car is, 0 (driving) … 1, eased in time: the head turns and the wheel drops with it. */
   private readonly parkedSpring: Spring = { x: 0, v: 0 };
   private carHeading = 0;
+  /** How far (px) the experience section is below (+) or above (-) its stuck place: the map moves with it. */
+  private driveShift = 0;
+  /** The experience section's height (100svh), measured on each refresh. */
+  private sectionHeight = 0;
   /** Camera distance from the front straights; further back on narrow screens. */
   private viewDistance = VIEW_DISTANCE;
   private readonly view = { pitch: 0, zoom: 1 };
@@ -575,7 +580,9 @@ export class Tour {
       invalidateOnRefresh: true,
     });
     this.driveTrigger = ScrollTrigger.create({
-      trigger: this.dom.experience,
+      // The track, not the sticky section: a sticky element's box moves with
+      // the scroll, so a refresh while it is stuck would start the drive late.
+      trigger: this.dom.driveTrack,
       start: "top top",
       end: () => {
         const scrollDistance = vh() * (distanceAt(this.plan, 1) - DRIVE_START) / DRIVE_UNITS_PER_SCREEN;
@@ -868,6 +875,7 @@ export class Tour {
     this.navHeight = this.dom.nav.offsetHeight;
     // The tallest arrival banner, at its size on this screen (hidden ones keep their layout).
     this.cardHeight = Math.max(0, ...this.dom.cards.map((card) => card.offsetHeight));
+    this.sectionHeight = this.dom.experience.offsetHeight;
     this.viewDistance = VIEW_DISTANCE * clamp(1.1 / this.stage.aspect, 1, 1.7);
     this.measureProjects();
   };
@@ -991,12 +999,23 @@ export class Tour {
     const leave = 1 - progressBetween(s.carOut, s.carOut + vh, scroll);
     const presence = Math.min(enter, leave);
     const leaving = scroll > s.carOut;
+    // How far the experience section sits below (+) or above (-) its stuck
+    // place, in px. The map and the car scroll with it, so the section's
+    // title, banner and road move as one at either end of the drive.
+    const page = this.pageScroll;
+    this.driveShift = clamp(page < s.carIn ? s.carIn - page : page > s.carOut ? s.carOut - page : 0, -2 * vh, 2 * vh);
+    // The camera tilts down to the map while the section is still below the
+    // screen and back up once it has gone above, never while it is in view.
+    const tilt = Math.min(
+      progressBetween(s.carIn - 1.6 * vh, s.carIn - vh, scroll),
+      1 - progressBetween(s.carOut + vh, s.carOut + 1.6 * vh, scroll),
+    );
 
     // Flying over the page, except near the road, where it rides in the car.
     this.setRobotOnTop(this.stage.hasTop && (presence < 0.02 || this.viewer !== null));
     this.updateDrag(dt);
     this.updateDrive(dt, time, presence, leaving);
-    this.updateCamera(presence);
+    this.updateCamera(presence, tilt);
     if (scroll > s.carIn && scroll < s.carOut && !this.viewer) {
       // The hologram and project rail are off-screen during the drive.
       // Skip their per-frame DOM measurements, including on a direct jump here.
@@ -1041,8 +1060,8 @@ export class Tour {
     this.stage.render();
   };
 
-  private updateCamera(presence: number) {
-    const k = smoothstep(0, 1, presence);
+  private updateCamera(presence: number, tilt: number) {
+    const k = smoothstep(0, 1, tilt);
     const camera = this.stage.camera;
     camera.position.y = CAMERA_LIFT * k;
     camera.rotation.x = this.view.pitch * k;
@@ -1359,7 +1378,9 @@ export class Tour {
   private followCar(distance: number) {
     const { x, z } = sampleDrive(this.path, distance, this.eyePoint);
     const far = this.viewDistance;
-    const low = this.carLowShare() * far * TAN_HALF_FOV;
+    // The car's spot on screen, moved with the section while it scrolls in or out.
+    const share = this.carLowShare() + this.driveShift / (this.stage.height / 2);
+    const low = share * far * TAN_HALF_FOV;
     const sin = Math.sin(DRIVE_TILT);
     const cos = Math.cos(DRIVE_TILT);
     // The point `far` along the view axis, then `low` down the screen (camera up is (0, cos, -sin)).
@@ -1693,12 +1714,11 @@ export class Tour {
     this.cardsIdle = idle;
     const { width, height } = this.stage;
     const mobile = width < 760;
-    const section = this.dom.experience.getBoundingClientRect();
-    const sectionTop = section.top;
     // The banner docks at the bottom of the section, not of the window: the
     // section is 100svh and clips, and on phones the window grows taller than
-    // that once the browser's toolbar slides away.
-    const floor = Math.min(this.screenFloor(height), section.bottom);
+    // that once the browser's toolbar slides away. In the section's own
+    // coordinates, so it scrolls with the section and the road at either end.
+    const floor = Math.min(this.screenFloor(height), this.sectionHeight || height);
     if (this.driveTrigger.isActive) {
       let reached = -1;
       this.dom.cards.forEach((_, i) => {
@@ -1740,7 +1760,11 @@ export class Tour {
       const x = width / 2;
       const y = floor - (mobile ? 14 : 24);
       const scale = 1;
-      card.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + rise - sectionTop).toFixed(1)}px, 0) translate(-50%, -100%) scale(${(scale * grow).toFixed(3)})`;
+      const move = `translate3d(${x.toFixed(1)}px, ${(y + rise).toFixed(1)}px, 0) translate(-50%, -100%) scale(${(scale * grow).toFixed(3)})`;
+      if (move !== this.cardMove[i]) {
+        this.cardMove[i] = move;
+        card.style.transform = move;
+      }
     });
   }
 
