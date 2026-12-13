@@ -10,9 +10,9 @@ const STEP_MS = 3500;
  * on by themselves (not with reduced motion) and the dots pick one. Unlike the
  * project galleries, they send no `tour:gallery-step`: the robot is driving.
  *
- * They run edge to edge across the top of the card (a 4:3 tile beside the
- * text in the map's arrival banner, a 16:9 thumbnail beside its heading on
- * phones), on a strip that slides to --slot.
+ * They run edge to edge across the top of the card (a 16:9 tile beside the
+ * text in the map's arrival banner, a smaller one beside its dates on
+ * phones), always the photos' own 16:9, on a strip that slides to --slot.
  */
 export function ExperiencePhotos({
   images,
@@ -33,7 +33,7 @@ export function ExperiencePhotos({
   }, [many, images.length, slot]);
 
   return (
-    <div className="relative aspect-video overflow-hidden rounded-t-[20px] bg-surface-sunk tour:aspect-[4/3] tour:self-start tour:rounded-xl max-sm:tour:row-span-2 max-sm:tour:aspect-video max-sm:tour:self-center max-sm:tour:rounded-[10px]">
+    <div className="relative aspect-video overflow-hidden rounded-t-[20px] bg-surface-sunk tour:self-center tour:rounded-xl max-sm:tour:rounded-[10px]">
       <div
         className="flex h-full [transform:translate3d(calc(var(--slot,0)*-100%),0,0)] transition-transform duration-600 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
         style={{ "--slot": slot } as CSSProperties}

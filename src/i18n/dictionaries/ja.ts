@@ -242,8 +242,6 @@ export const ja: Dictionary = {
   experience: {
     title: "経歴",
     photo: "写真 {n} / {total}",
-    arriving: "まもなく到着",
-    stopOf: "{total} か所中 {n} か所目",
     places: { home: "アンタソム", city: "プノンペン" },
     entries: {
       cadt: {

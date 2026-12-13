@@ -149,10 +149,6 @@ export interface Dictionary {
   experience: {
     title: string;
     photo: string;
-    /** The sat-nav banner's heading over each stop on the map. */
-    arriving: string;
-    /** "Stop {n} of {total}", counting the experience stops. */
-    stopOf: string;
     /** The road signs on the map: home's province and the city. */
     places: { home: string; city: string };
     entries: Record<ExperienceId, ExperienceCopy>;

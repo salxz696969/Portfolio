@@ -243,8 +243,6 @@ export const km: Dictionary = {
   experience: {
     title: "បទពិសោធន៍",
     photo: "រូបថតទី {n} ក្នុងចំណោម {total}",
-    arriving: "កំពុងមកដល់",
-    stopOf: "ចំណុចទី {n} នៃ {total}",
     places: { home: "អង្គតាសោម", city: "ភ្នំពេញ" },
     entries: {
       cadt: {

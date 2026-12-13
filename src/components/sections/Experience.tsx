@@ -13,8 +13,8 @@ import styles from "./Experience.module.css";
  * my roles.
  *
  * On the map a card is the banner, docked at the bottom centre (the scene
- * places it and fades it in): the photo on the left, then "Arriving", the
- * place and its details, and the route. Its section sits above the 3D canvas
+ * places it and fades it in): the 16:9 photo on the left, then the place
+ * and its details, and the route. Its section sits above the 3D canvas
  * so the cards stay readable; the background stays clear.
  */
 export function Experience({ dict }: { dict: Dictionary }) {
@@ -36,31 +36,23 @@ export function Experience({ dict }: { dict: Dictionary }) {
         <ol className="page-wrap mt-8 grid list-none grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-start gap-[18px] p-0 tour:pointer-events-none tour:absolute tour:inset-0 tour:m-0 tour:block tour:w-auto">
           {experience.map((stop, index) => {
             const copy = dict.experience.entries[stop.id];
-            const stopOf = dict.experience.stopOf
-              .replace("{n}", String(index + 1))
-              .replace("{total}", String(experience.length));
             return (
               <li
                 key={stop.id}
                 className="relative rounded-[20px] glass tour:invisible tour:absolute tour:top-0 tour:left-0 tour:w-[min(760px,100vw_-_32px)] tour:origin-bottom tour:rounded-[18px] tour:opacity-0 tour:will-change-[transform,opacity] tour:data-live:pointer-events-auto"
                 data-tour-card
               >
-                {/* Phones: a 16:9 thumbnail beside the banner's heading and
-                    dates, then the place, summary and route across the full
-                    width (the text column dissolves into the card's grid). */}
-                <article className="tour:grid tour:grid-cols-[200px_minmax(0,1fr)] tour:gap-4 tour:p-3 max-sm:tour:grid-cols-[144px_minmax(0,1fr)] max-sm:tour:gap-x-3 max-sm:tour:gap-y-1 max-sm:tour:p-2.5">
+                {/* Phones: a 16:9 thumbnail beside the dates, then the place,
+                    summary and route across the full width (the text column
+                    dissolves into the card's grid). */}
+                <article className="tour:grid tour:grid-cols-[240px_minmax(0,1fr)] tour:gap-4 tour:p-3 max-sm:tour:grid-cols-[144px_minmax(0,1fr)] max-sm:tour:gap-x-3 max-sm:tour:gap-y-1 max-sm:tour:p-2.5">
                   <ExperiencePhotos
                     images={stop.images}
                     name={copy.org}
                     photoLabel={dict.experience.photo}
                   />
                   <div className="px-5 pt-4 pb-5 tour:pt-0.5 tour:pr-1 tour:pb-0 tour:pl-0 max-sm:tour:contents">
-                    {/* The banner's heading, only on the map. */}
-                    <p className="hidden tour:mb-0.5 tour:flex tour:justify-between tour:gap-3 tour:text-[13px] tour:font-semibold tour:text-accent max-sm:tour:col-start-2 max-sm:tour:row-start-1 max-sm:tour:mb-0 max-sm:tour:flex-wrap max-sm:tour:gap-y-0.5 max-sm:tour:self-end">
-                      <span>{dict.experience.arriving}</span>
-                      <span className="font-code text-[12px] font-medium text-muted">{stopOf}</span>
-                    </p>
-                    <p className="flex items-center gap-2.5 font-code text-[0.75rem] text-muted max-sm:tour:col-start-2 max-sm:tour:row-start-2 max-sm:tour:flex-col max-sm:tour:items-start max-sm:tour:gap-0 max-sm:tour:self-start">
+                    <p className="flex items-center gap-2.5 font-code text-[0.75rem] text-muted max-sm:tour:col-start-2 max-sm:tour:row-start-1 max-sm:tour:flex-col max-sm:tour:items-start max-sm:tour:gap-0 max-sm:tour:self-center">
                       <span>{copy.period}</span>
                       <span className="h-px w-[22px] bg-line-strong max-sm:tour:hidden" aria-hidden="true" />
                       <span>{copy.kind}</span>

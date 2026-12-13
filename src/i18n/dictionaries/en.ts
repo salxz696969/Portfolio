@@ -251,8 +251,6 @@ export const en: Dictionary = {
   experience: {
     title: "Experience",
     photo: "Photo {n} of {total}",
-    arriving: "Arriving",
-    stopOf: "Stop {n} of {total}",
     places: { home: "Angk Ta Saom", city: "Phnom Penh" },
     entries: {
       cadt: {
