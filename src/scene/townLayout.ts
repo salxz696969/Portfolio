@@ -1,7 +1,8 @@
 /**
  * The experience map: one road, mostly straight from west to east with a few
- * rounded jogs, from home in the Takeo countryside through the city to the
- * school outside it, then past each later stop in town. Pure data, no three.js.
+ * rounded jogs, from home in the Takeo countryside through the city and over
+ * the river to the school outside it, then past each later stop in town. Pure
+ * data, no three.js.
  *
  * Ground-plane coordinates as in `roadPath.ts`: -z is north (heading 0), +x is
  * east (heading π/2). The camera looks at the map from the south, so the
@@ -30,20 +31,67 @@ export const DRIVE_LANE = 2;
 /** Radius the road's corners are rounded with. */
 export const CORNER_RADIUS = 9;
 
-/** The road passes the house in Takeo at x = 0, with 135 units of countryside before Phnom Penh. */
-export const CITY_START = 135;
-export const CITY_END = CITY_START + 77.5;
+/** The road passes the house in Takeo at x = 0, with 70 units of countryside before Phnom Penh. */
+export const CITY_START = 70;
+export const CITY_END = CITY_START + 50;
+
+/**
+ * Leaving the city, the road crosses a river on a bridge, as the roads out
+ * of Phnom Penh cross the Tonle Sap, the Mekong or the Bassac. The river runs
+ * north to south across the whole map, its water `RIVER_DEPTH` below the bank.
+ */
+export const RIVER_WEST = CITY_END + 16;
+export const RIVER_EAST = RIVER_WEST + 22;
+export const RIVER_DEPTH = 2.4;
+
+/** Whether something `margin` wide at east-west position `x` would stand in the river or on its walls. */
+export function overRiver(x: number, margin = 0) {
+  return x > RIVER_WEST - margin - 0.8 && x < RIVER_EAST + margin + 0.8;
+}
+
+/**
+ * The bridge climbs ramps `BRIDGE_RAMP` long to `BRIDGE_RISE` above the bank
+ * at the river's edges, and arches `BRIDGE_ARCH` higher over the middle.
+ */
+export const BRIDGE_RISE = 1.6;
+export const BRIDGE_ARCH = 0.5;
+export const BRIDGE_RAMP = 14;
+export const BRIDGE_WEST = RIVER_WEST - BRIDGE_RAMP;
+export const BRIDGE_EAST = RIVER_EAST + BRIDGE_RAMP;
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/**
+ * Height of the road's surface at east-west position `x`: 0 everywhere but
+ * on the bridge. The route only ever passes that x on the bridge's straight
+ * (it runs east and never doubles back), so x alone says where it is.
+ */
+export function roadHeight(x: number): number {
+  if (x <= BRIDGE_WEST || x >= BRIDGE_EAST) return 0;
+  if (x < RIVER_WEST) return BRIDGE_RISE * smooth((x - BRIDGE_WEST) / BRIDGE_RAMP);
+  if (x > RIVER_EAST) return BRIDGE_RISE * smooth((BRIDGE_EAST - x) / BRIDGE_RAMP);
+  const arch = Math.sin((Math.PI * (x - RIVER_WEST)) / (RIVER_EAST - RIVER_WEST));
+  return BRIDGE_RISE + BRIDGE_ARCH * arch * arch;
+}
+
+/** The road's rise per unit east at `x` (its slope going east). */
+export function roadGrade(x: number): number {
+  return (roadHeight(x + 0.05) - roadHeight(x - 0.05)) / 0.1;
+}
+
+/** Where the road turns north after the bridge, towards the school. */
+const JOG = RIVER_EAST + 26;
 
 /** The road, corner by corner: east, with a jog to the north and back between stops. */
 export const ROUTE: readonly { x: number; z: number }[] = [
   { x: -150, z: 0 },
-  { x: CITY_END + 15, z: 0 },
-  { x: CITY_END + 15, z: -30 },
-  { x: CITY_END + 220, z: -30 },
-  { x: CITY_END + 220, z: 0 },
-  { x: CITY_END + 310, z: 0 },
-  { x: CITY_END + 310, z: -30 },
-  { x: CITY_END + 700, z: -30 },
+  { x: JOG, z: 0 },
+  { x: JOG, z: -30 },
+  { x: JOG + 205, z: -30 },
+  { x: JOG + 205, z: 0 },
+  { x: JOG + 295, z: 0 },
+  { x: JOG + 295, z: -30 },
+  { x: JOG + 685, z: -30 },
 ];
 
 /** Road distance of the first route point: home, at (0, 0), is distance 0. */
@@ -52,11 +100,11 @@ export const ROUTE_START = -150;
 /** Home first (no card), then one stop per experience, oldest first; all on the north side. */
 export const MAP_STOPS: readonly MapStop[] = [
   { kind: "home", x: 0, z: 0, side: -1 },
-  { kind: "school", x: CITY_END + 65, z: -30, side: -1 },
-  { kind: "tutor", x: CITY_END + 135, z: -30, side: -1 },
-  { kind: "office", x: CITY_END + 190, z: -30, side: -1 },
-  { kind: "mentor", x: CITY_END + 265, z: 0, side: -1 },
-  { kind: "party", x: CITY_END + 360, z: -30, side: -1 },
+  { kind: "school", x: JOG + 50, z: -30, side: -1 },
+  { kind: "tutor", x: JOG + 120, z: -30, side: -1 },
+  { kind: "office", x: JOG + 175, z: -30, side: -1 },
+  { kind: "mentor", x: JOG + 250, z: 0, side: -1 },
+  { kind: "party", x: JOG + 345, z: -30, side: -1 },
 ];
 
 /** The garage opening and the car's spot on the path, relative to the front pavement. */
@@ -75,7 +123,7 @@ export const ZONES: readonly { from: number; zone: Zone }[] = [
   { from: -Infinity, zone: "country" },
   { from: CITY_START, zone: "city" },
   { from: CITY_END, zone: "outskirts" },
-  { from: CITY_END + 105, zone: "town" },
+  { from: JOG + 90, zone: "town" },
 ];
 
 /** The zone at east-west position `x`. */

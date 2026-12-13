@@ -8,8 +8,8 @@ import type { FaceStyle } from "./FaceScreen";
 import { AFTERNOON, EVENING, MORNING, NIGHT, daylightAt, type Daylight, type DaylightKey } from "./daylight";
 import { CHAPTER_EVENT, type ChapterDetail } from "./chapter";
 import { DRIVE_START, advanceTraffic, distanceAt, planDrive, sampleDrive, type DrivePlan } from "./drivePath";
-import { CORNER_RADIUS, ROAD_PLACES, ROUTE, ROUTE_START } from "./townLayout";
-import { TownMap } from "./TownMap";
+import { CORNER_RADIUS, ROAD_PLACES, ROUTE, ROUTE_START, roadHeight } from "./townLayout";
+import { TownMap, onRoadSurface } from "./TownMap";
 import { TownModels } from "./townModels";
 import { cornerRoad, newRoadPoint, type RoadPath } from "./roadPath";
 import {
@@ -150,6 +150,8 @@ const CAR_HIGHEST = -0.3;
 const CAR_BANNER_GAP = 44;
 /** Camera height while the road is on screen. */
 const CAMERA_LIFT = 2;
+/** How much of the bridge's rise the camera follows. */
+const BRIDGE_FOLLOW = 0.6;
 /** How quickly the car (and the camera) catch up with the scroll; lower is lazier. */
 const DRIVE_RESPONSE = 3;
 /** How high the robot jumps out of the seat before it stands up and leaves (world units). */
@@ -1329,8 +1331,9 @@ export class Tour {
     this.carLead = damp(this.carLead, clamp(this.eyeRoad.v * 0.12, 0, 3), 3, dt);
     this.carS = this.carRoad.x + this.carLead;
     const car = sampleDrive(this.path, this.carS, this.carPoint);
-    this.car.group.position.set(car.x, 0, car.z);
-    this.car.group.rotation.y = -car.heading;
+    // Up and over the bridge: lifted to the road and tilted with it.
+    this.car.group.position.set(car.x, roadHeight(car.x), car.z);
+    onRoadSurface(car.heading, car.x, this.car.group.quaternion);
     const turn = dt > 0 ? (car.heading - this.carHeading) / dt : 0;
     this.carHeading = car.heading;
     this.car.group.visible = presence > 0.001;
@@ -1372,7 +1375,8 @@ export class Tour {
     const ys = Math.sin(MAP_YAW);
     this.view.zoom = 1;
     this.view.pitch = -DRIVE_TILT;
-    this.world.position.set(tx - (x * yc + z * ys), ty, tz - (-x * ys + z * yc));
+    // The camera rises with the car over the bridge, but only partly, so the climb shows.
+    this.world.position.set(tx - (x * yc + z * ys), ty - roadHeight(x) * BRIDGE_FOLLOW, tz - (-x * ys + z * yc));
   }
 
   /**

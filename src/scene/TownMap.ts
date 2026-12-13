@@ -24,7 +24,23 @@ import { waitingTrafficDistance } from "./drivePath";
 import { FADE_START, KAYKIT_SCALE, Kit, MODEL_SCALE, PERSON_SCALE, SHAPES, buildLandmark, placeSign, type Landmark, type PlaceSign } from "./landmarks";
 import type { TownModels } from "./townModels";
 import { townActor } from "./townPeople";
-import { CITY_START, MAP_STOPS, PAVEMENT, STREET, seeded, zoneAt } from "./townLayout";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import {
+  BRIDGE_EAST,
+  BRIDGE_WEST,
+  CITY_START,
+  MAP_STOPS,
+  PAVEMENT,
+  RIVER_DEPTH,
+  roadGrade,
+  roadHeight,
+  RIVER_EAST,
+  RIVER_WEST,
+  STREET,
+  overRiver,
+  seeded,
+  zoneAt,
+} from "./townLayout";
 import { distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad, type RoadPath } from "./roadPath";
 import { radialGlow, routeTexture } from "./textures";
 
@@ -69,8 +85,12 @@ function ribbon(path: RoadPath, width: number, y: number, tile: number): BufferG
     const rz = Math.sin(heading);
     const x = path.x[point]!;
     const z = path.z[point]!;
-    positions.set([x - rx * half, y, z - rz * half, x + rx * half, y, z + rz * half], i * 6);
-    normals.set([0, 1, 0, 0, 1, 0], i * 6);
+    const top = y + roadHeight(x);
+    positions.set([x - rx * half, top, z - rz * half, x + rx * half, top, z + rz * half], i * 6);
+    // Tilted up the bridge's ramps (which run east, so only x changes the height).
+    const grade = roadGrade(x);
+    const length = Math.hypot(grade, 1);
+    normals.set([-grade / length, 1 / length, 0, -grade / length, 1 / length, 0], i * 6);
     const v = (path.start + point * path.step) / tile;
     uvs.set([0, v, 1, v], i * 4);
     if (i > 0) {
@@ -85,6 +105,61 @@ function ribbon(path: RoadPath, width: number, y: number, tile: number): BufferG
   geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
   geometry.setIndex(index);
   return geometry;
+}
+
+/**
+ * A box running east from `x0` to `x1` and from `z0` to `z1`, whose bottom and
+ * top follow `bottom(x)` and `top(x)`: a piece of the bridge that rises with the road.
+ */
+function sweptBox(x0: number, x1: number, z0: number, z1: number, bottom: (x: number) => number, top: (x: number) => number): BufferGeometry {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const index: number[] = [];
+  /** Four corners, counter-clockwise seen from outside. */
+  const quad = (corners: number[][], nx: number, ny: number, nz: number) => {
+    const base = positions.length / 3;
+    const length = Math.hypot(nx, ny, nz);
+    for (const corner of corners) {
+      positions.push(...corner);
+      normals.push(nx / length, ny / length, nz / length);
+    }
+    index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  const steps = Math.max(1, Math.ceil(x1 - x0));
+  for (let i = 0; i < steps; i++) {
+    const xa = x0 + ((x1 - x0) * i) / steps;
+    const xb = x0 + ((x1 - x0) * (i + 1)) / steps;
+    const [ta, tb, ba, bb] = [top(xa), top(xb), bottom(xa), bottom(xb)];
+    const dx = xb - xa;
+    quad([[xa, ta, z1], [xb, tb, z1], [xb, tb, z0], [xa, ta, z0]], -(tb - ta), dx, 0);
+    quad([[xa, ba, z0], [xb, bb, z0], [xb, bb, z1], [xa, ba, z1]], bb - ba, -dx, 0);
+    quad([[xa, ba, z1], [xb, bb, z1], [xb, tb, z1], [xa, ta, z1]], 0, 0, 1);
+    quad([[xb, bb, z0], [xa, ba, z0], [xa, ta, z0], [xb, tb, z0]], 0, 0, -1);
+  }
+  quad([[x0, bottom(x0), z0], [x0, bottom(x0), z1], [x0, top(x0), z1], [x0, top(x0), z0]], -1, 0, 0);
+  quad([[x1, bottom(x1), z1], [x1, bottom(x1), z0], [x1, top(x1), z0], [x1, top(x1), z1]], 1, 0, 0);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+  geometry.setIndex(index);
+  return geometry;
+}
+
+const tiltAxis = new Vector3();
+const tilt = new Quaternion();
+const yAxis = new Vector3(0, 1, 0);
+
+/**
+ * Turns something on the road at `x`, facing along `heading` (or back),
+ * to sit on its surface: level, or tilted up the bridge's ramps.
+ */
+export function onRoadSurface(heading: number, x: number, out: Quaternion): Quaternion {
+  out.setFromAxisAngle(yAxis, -heading);
+  const grade = roadGrade(x) * Math.sin(heading);
+  if (grade === 0) return out;
+  // Tilt about the road's right-hand side, raising its direction of travel.
+  tiltAxis.set(Math.cos(heading), 0, Math.sin(heading));
+  return out.premultiply(tilt.setFromAxisAngle(tiltAxis, Math.atan(grade)));
 }
 
 /** Instanced boxes (or other unit shapes) collected first, then built in one mesh. */
@@ -258,8 +333,21 @@ export class TownMap {
     const mid = Math.floor(path.x.length / 2);
     // Keep the ground clear of the pavement in the depth buffer, including
     // on phones where the drive camera is farther back.
-    const grass = new Mesh(new PlaneGeometry(1600, 600, 32, 12).rotateX(-Math.PI / 2), kit.solid(0x6f9a4f));
-    grass.position.set(path.x[mid]!, -0.1, path.z[mid]!);
+    // In two parts, with the river between them.
+    const west = path.x[mid]! - 800;
+    const east = path.x[mid]! + 800;
+    const north = path.z[mid]! - 300;
+    const south = path.z[mid]! + 300;
+    for (const [from, to] of [[west, RIVER_WEST], [RIVER_EAST, east]] as const) {
+      const width = to - from;
+      const grass = new Mesh(
+        new PlaneGeometry(width, south - north, Math.max(1, Math.round(width / 50)), 12).rotateX(-Math.PI / 2),
+        kit.solid(0x6f9a4f),
+      );
+      grass.position.set((from + to) / 2, -0.1, (north + south) / 2);
+      this.group.add(grass);
+    }
+    this.buildRiver(path, north, south);
     const pavement = new Mesh(ribbon(path, STREET + 2 * PAVEMENT, 0, 1), kit.solid(0xcfc9bd));
     const road = new Mesh(ribbon(path, STREET, 0.01, 1), kit.solid(0x50555e));
     const line = new Mesh(
@@ -267,10 +355,103 @@ export class TownMap {
       // Paint, lit like the road (it dims at night).
       kit.track(new MeshLambertMaterial({ map: routeTexture(), alphaTest: 0.5, color: 0xf4f3ee })),
     );
-    this.group.add(grass, pavement, road, line);
+    this.group.add(pavement, road, line);
     const city = new Batch();
     cityBlocks((x, y, z, w, h, d, color) => city.add(x, y, z, w, h, d, color));
     city.addTo(this.group, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
+  }
+
+  /**
+   * The river the road crosses leaving the city: deep teal water below
+   * stone embankments, running the map's whole depth (`north` to `south`),
+   * a couple of wooden boats, and a concrete girder bridge on two piers with
+   * cream railings, like Phnom Penh's bridges. The road and its pavements run
+   * over the deck.
+   */
+  private buildRiver(path: RoadPath, north: number, south: number) {
+    const boxes = new Batch();
+    const random = seeded(91);
+    const point = newRoadPoint();
+    const width = RIVER_EAST - RIVER_WEST;
+    const middle = (RIVER_WEST + RIVER_EAST) / 2;
+    sampleRoad(path, nearestDistance(path, middle, 0), point);
+    const roadZ = point.z;
+    const water = -RIVER_DEPTH;
+    const concrete = 0xb3ada2;
+    const shade = 0x8d877c;
+    const cream = 0xe9e4d8;
+
+    boxes.add(middle, water - 0.05, (north + south) / 2, width + 1, 0.05, south - north, 0x3f7382);
+    // Lighter streaks of current, drifting downstream.
+    for (let i = 0; i < 28; i++) {
+      const z = roadZ - 80 + random() * 130;
+      if (Math.abs(z - roadZ) < 8) continue;
+      const x = RIVER_WEST + 2 + random() * (width - 4);
+      boxes.add(x, water, z, 0.2 + random() * 0.25, 0.01, 3 + random() * 6, 0x6f9eaa);
+    }
+    // Stone embankments, their kerbs a little above the grass.
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? RIVER_WEST - 0.4 : RIVER_EAST + 0.4;
+      boxes.add(x, water - 0.1, (north + south) / 2, 0.8, RIVER_DEPTH + 0.02, south - north, 0x8f8a7f);
+      boxes.add(x + side * -0.1, -0.12, (north + south) / 2, 1, 0.09, south - north, 0xc9c3b6);
+    }
+
+    // The road climbs on earth ramps between retaining walls, then crosses on
+    // an arched concrete deck with a darker fascia along each side, on two
+    // girders and two piers standing in the water. Each piece follows the
+    // road's height (`roadHeight`), swept along the bridge.
+    const sweeps = new Map<number, BufferGeometry[]>();
+    const sweep = (color: number, x0: number, x1: number, z: number, depth: number, bottom: (x: number) => number, top: (x: number) => number) => {
+      const list = sweeps.get(color) ?? [];
+      list.push(sweptBox(x0, x1, z - depth / 2, z + depth / 2, bottom, top));
+      sweeps.set(color, list);
+    };
+    const h = roadHeight;
+    const deckWidth = STREET + 2 * PAVEMENT + 0.8;
+    const ground = () => -0.1;
+    sweep(concrete, BRIDGE_WEST, RIVER_WEST, roadZ, deckWidth, ground, (x) => h(x) - 0.02);
+    sweep(concrete, RIVER_EAST, BRIDGE_EAST, roadZ, deckWidth, ground, (x) => h(x) - 0.02);
+    sweep(concrete, RIVER_WEST - 0.5, RIVER_EAST + 0.5, roadZ, deckWidth, (x) => h(x) - 0.75, (x) => h(x) - 0.02);
+    for (const side of [-1, 1]) {
+      sweep(shade, RIVER_WEST - 0.5, RIVER_EAST + 0.5, roadZ + side * (deckWidth / 2 + 0.03), 0.06, (x) => h(x) - 0.6, (x) => h(x) - 0.28);
+      sweep(shade, RIVER_WEST, RIVER_EAST, roadZ + side * 3.4, 1.2, (x) => h(x) - 1.15, (x) => h(x) - 0.74);
+    }
+    for (const at of [1 / 3, 2 / 3]) {
+      const x = RIVER_WEST + width * at;
+      const cap = h(x) - 1.4;
+      boxes.add(x, water - 0.1, roadZ, 1.3, cap - water + 0.1, 8.5, concrete);
+      boxes.add(x, cap, roadZ, 1.9, 0.26, 9.5, shade);
+    }
+
+    // Railings on both sides (low enough on the camera's side to keep the car in view), pillars at the ends.
+    const rail = STREET / 2 + PAVEMENT + 0.15;
+    const from = BRIDGE_WEST + 4;
+    const to = BRIDGE_EAST - 4;
+    for (const side of [-1, 1]) {
+      const z = roadZ + side * rail;
+      for (let x = from + 0.8; x < to - 0.5; x += 1.6) boxes.add(x, h(x) - 0.05, z, 0.14, 0.95, 0.14, cream);
+      sweep(cream, from, to, z, 0.18, (x) => h(x) + 0.84, (x) => h(x) + 0.96);
+      sweep(cream, from, to, z, 0.08, (x) => h(x) + 0.42, (x) => h(x) + 0.48);
+      for (const x of [from, to]) {
+        boxes.add(x, h(x) - 0.05, z, 0.6, 1.3, 0.6, 0xd8d1c2);
+        boxes.add(x, h(x) + 1.25, z, 0.75, 0.12, 0.75, cream);
+      }
+    }
+    for (const [color, list] of sweeps) {
+      this.group.add(new Mesh(mergeGeometries(list), this.kit.solid(color)));
+      for (const geometry of list) geometry.dispose();
+    }
+
+    // Wooden boats, a blue tarp over each one's middle.
+    for (const [x, z] of [[RIVER_WEST + 8, roadZ - 24], [RIVER_EAST - 7, roadZ + 15]] as const) {
+      boxes.add(x, water - 0.15, z, 1.3, 0.5, 6.2, 0x7b5235);
+      boxes.add(x, water - 0.15, z - 3.6, 0.8, 0.6, 1.2, 0x7b5235);
+      boxes.add(x, water + 0.32, z, 1.05, 0.06, 5.6, 0xa47a50);
+      for (const dz of [-1.1, 1.1]) for (const dx of [-0.45, 0.45]) boxes.add(x + dx, water + 0.35, z + dz, 0.07, 0.75, 0.07, 0x4a3a2a);
+      boxes.add(x, water + 1.1, z, 1.2, 0.07, 2.6, 0x3c6e8c);
+    }
+
+    boxes.addTo(this.group, SHAPES.BOX, this.kit.track(new MeshLambertMaterial()));
   }
 
   /**
@@ -297,6 +478,7 @@ export class TownMap {
     /** Claims a round plot if it is clear of the road and of everything placed so far. */
     const claim = (x: number, z: number, radius: number) => {
       if (distanceToRoad(path, x, z) < edge + radius + 0.5) return false;
+      if (overRiver(x, radius)) return false;
       if (overlapsCityStreet(x, z, radius)) return false;
       if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.radius + radius)) return false;
       taken.push({ x, z, radius });
@@ -342,7 +524,7 @@ export class TownMap {
       const key = kit.pick(keys);
       const x = px + rx * out + Math.sin(point.heading) * along;
       const z = pz + rz * out - Math.cos(point.heading) * along;
-      if (overlapsCityStreet(x, z, 0.8)) return;
+      if (overlapsCityStreet(x, z, 0.8) || overRiver(x, 0.8)) return;
       if (size(key, scale).h > headroom(x, z)) return;
       if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.radius + 0.8)) return;
       taken.push({ x, z, radius: 0.8 });
@@ -489,7 +671,6 @@ export class TownMap {
     const end = pathEnd(path);
     const length = end - path.start;
     const point = newRoadPoint();
-    const up = new Vector3(0, 1, 0);
     const position = new Vector3();
     const rotation = new Quaternion();
     const scale = new Vector3();
@@ -497,8 +678,9 @@ export class TownMap {
     /** A matrix at road distance `s`, `offset` right of the middle, facing along the road (or back). */
     const pose = (out: Matrix4, s: number) => {
       sampleRoad(path, s, point);
-      position.set(point.x - Math.cos(point.heading) * ONCOMING_LANE, 0, point.z - Math.sin(point.heading) * ONCOMING_LANE);
-      rotation.setFromAxisAngle(up, -point.heading);
+      const x = point.x - Math.cos(point.heading) * ONCOMING_LANE;
+      position.set(x, roadHeight(x), point.z - Math.sin(point.heading) * ONCOMING_LANE);
+      onRoadSurface(point.heading, x, rotation);
       return out.compose(position, rotation, scale.setScalar(KAYKIT_SCALE));
     };
 
@@ -655,9 +837,11 @@ export class TownMap {
       const rz = Math.sin(point.heading);
       const x = point.x - rx * out;
       const z = point.z - rz * out;
-      posts.add(x, 0, z, 0.14, 3.2, 0.14, 0x2b3445);
-      heads.add(x + rx * 0.5, 3.15, z + rz * 0.5, 0.9, 0.18, 0.4, 0xfff3d6, -point.heading);
-      pools.add(x + rx * 1.2, 0.04, z + rz * 1.2, 7, 1, 7, 0xffffff);
+      // Up on the bridge with the road.
+      const y = roadHeight(x);
+      posts.add(x, y - 0.05, z, 0.14, 3.25, 0.14, 0x2b3445);
+      heads.add(x + rx * 0.5, y + 3.15, z + rz * 0.5, 0.9, 0.18, 0.4, 0xfff3d6, -point.heading);
+      pools.add(x + rx * 1.2, y + 0.04, z + rz * 1.2, 7, 1, 7, 0xffffff);
     }
     const poolMaterial = new MeshBasicMaterial({
       map: radialGlow("#ffcf8a", 0.9),

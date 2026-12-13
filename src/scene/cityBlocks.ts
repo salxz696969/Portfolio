@@ -13,7 +13,8 @@ const CURB = STREET / 2;
 const NORTH_EDGE = -64;
 const CITY_WIDTH = CITY_END - CITY_START;
 const CITY_CENTER = CITY_START + CITY_WIDTH / 2;
-const CROSS_STREETS = [0.25, 0.5, 0.75].map((fraction) => CITY_START + CITY_WIDTH * fraction);
+/** One side street across the middle: the city is two blocks long, a short drive. */
+export const CROSS_STREETS = [0.5].map((fraction) => CITY_START + CITY_WIDTH * fraction);
 const HALF_SIDE_STREET = SIDE_STREET / 2;
 const STREET_BLOCKS = [CITY_START - HALF_SIDE_STREET, ...CROSS_STREETS, CITY_END + HALF_SIDE_STREET];
 const CITY_ROADS = [
