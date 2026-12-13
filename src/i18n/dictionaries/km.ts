@@ -245,7 +245,7 @@ export const km: Dictionary = {
     photo: "រូបថតទី {n} ក្នុងចំណោម {total}",
     arriving: "កំពុងមកដល់",
     stopOf: "ចំណុចទី {n} នៃ {total}",
-    places: { home: "តាកែវ", city: "ភ្នំពេញ" },
+    places: { home: "អង្គតាសោម", city: "ភ្នំពេញ" },
     entries: {
       cadt: {
         org: "បណ្ឌិត្យសភាបច្ចេកវិទ្យាឌីជីថលកម្ពុជា (CADT)",

@@ -1,142 +1,171 @@
 import { describe, expect, it } from "vitest";
-import { CROSS_STREETS, cityBlocks, overlapsCityStreet } from "./cityBlocks";
+import { CROSS_STREETS, cityBlocks, insideCity, overlapsCityStreet } from "./cityBlocks";
 import {
   BRIDGE_EAST,
   BRIDGE_WEST,
   CITY_END,
+  CITY_FRAME,
   CITY_START,
-  CORNER_RADIUS,
   MAP_STOPS,
+  MARKET_END,
+  NR3_START,
   PAVEMENT,
   RIVER_EAST,
+  RIVER_FRAME,
   RIVER_WEST,
+  ROAD,
   ROUTE,
   ROUTE_START,
+  RoadFrame,
   STREET,
   overRiver,
   roadGrade,
   roadHeight,
   zoneAt,
 } from "./townLayout";
-import { cornerRoad, distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad } from "./roadPath";
+import { distanceToRoad, newRoadPoint, pathEnd, sampleRoad } from "./roadPath";
 
-const road = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
+const road = ROAD;
+const point = newRoadPoint();
+
+/** Whether the road is straight from road distance `from` to `to`. */
+function straight(from: number, to: number) {
+  const heading = sampleRoad(road, from, point).heading;
+  for (let s = from; s <= to; s += 0.5) {
+    if (Math.abs(sampleRoad(road, s, point).heading - heading) > 1e-6) return false;
+  }
+  return true;
+}
 
 describe("route", () => {
-  it("runs east, with only right-angle jogs", () => {
+  it("always runs left to right, between north-east and south", () => {
     for (let i = 1; i < ROUTE.length; i++) {
       const a = ROUTE[i - 1]!;
       const b = ROUTE[i]!;
-      expect(a.x === b.x || a.z === b.z).toBe(true);
-      expect(b.x).toBeGreaterThanOrEqual(a.x);
+      const heading = Math.atan2(b.x - a.x, a.z - b.z);
+      expect(heading).toBeGreaterThan(Math.PI / 4);
+      expect(heading).toBeLessThan((5 * Math.PI) / 4);
     }
   });
 
-  it("starts at home, at distance 0", () => {
+  it("starts down the lane past home, at distance 0", () => {
     const home = MAP_STOPS[0]!;
     expect(home.kind).toBe("home");
-    expect(nearestDistance(road, home.x, home.z)).toBeCloseTo(0, 6);
+    expect(home.s).toBe(0);
+    expect(home.x).toBeCloseTo(0, 6);
+    expect(home.z).toBeCloseTo(0, 6);
+    expect(ROUTE_START).toBeLessThan(-60);
+    expect(straight(ROUTE_START, NR3_START - 8)).toBe(true);
+    expect(sampleRoad(road, 0, point).heading).toBeCloseTo(Math.PI / 2, 6);
   });
 
-  it("drives through 70 units of countryside before reaching Phnom Penh", () => {
-    const cityDistance = nearestDistance(road, CITY_START, 0);
-    expect(cityDistance).toBeCloseTo(70, 6);
-    expect(zoneAt(sampleRoad(road, cityDistance - 1, newRoadPoint()).x)).toBe("country");
-    expect(zoneAt(sampleRoad(road, cityDistance + 1, newRoadPoint()).x)).toBe("city");
+  it("turns right from the lane onto National Road 3", () => {
+    expect(sampleRoad(road, NR3_START + 10, point).heading).toBeGreaterThan(Math.PI / 2 + 0.3);
   });
 
   it("passes every stop in order, each on a straight", () => {
     let previous = -Infinity;
-    const point = newRoadPoint();
     for (const stop of MAP_STOPS) {
       expect(distanceToRoad(road, stop.x, stop.z, 1)).toBeLessThan(0.3);
-      const s = nearestDistance(road, stop.x, stop.z);
-      expect(s).toBeGreaterThan(previous);
-      previous = s;
-      for (const ds of [-12, 12]) {
-        expect(sampleRoad(road, s + ds, point).heading).toBeCloseTo(Math.PI / 2, 6);
-      }
+      expect(stop.s).toBeGreaterThan(previous);
+      previous = stop.s;
+      expect(straight(stop.s - 12, stop.s + 12)).toBe(true);
     }
   });
 
   it("keeps the landmarks clear of the road elsewhere", () => {
     for (const stop of MAP_STOPS) {
-      // The middle of the landmark's plot, on the north side.
-      const z = stop.z - STREET / 2 - 14;
-      expect(distanceToRoad(road, stop.x, z, 1)).toBeGreaterThan(12);
+      // The middle of the landmark's plot, on the left.
+      sampleRoad(road, stop.s, point);
+      const out = STREET / 2 + 14;
+      const x = stop.x - Math.cos(point.heading) * out;
+      const z = stop.z - Math.sin(point.heading) * out;
+      expect(distanceToRoad(road, x, z, 1)).toBeGreaterThan(12);
     }
+  });
+});
+
+describe("road frames", () => {
+  it("turn a frame's local coordinates into the world and back", () => {
+    const frame = new RoadFrame(CITY_START + 10);
+    const world = frame.toWorld(CITY_START + 14, -6);
+    const local = frame.toLocal(world.x, world.z);
+    expect(local.along).toBeCloseTo(CITY_START + 14, 6);
+    expect(local.right).toBeCloseTo(-6, 6);
+    // Along its straight, local x is road distance.
+    const ahead = frame.toWorld(CITY_START + 30, 0);
+    sampleRoad(road, CITY_START + 30, point);
+    expect(ahead.x).toBeCloseTo(point.x, 3);
+    expect(ahead.z).toBeCloseTo(point.z, 3);
   });
 });
 
 describe("zones", () => {
-  it("keeps the city drive short", () => {
-    expect(nearestDistance(road, CITY_END, 0) - nearestDistance(road, CITY_START, 0)).toBeCloseTo(50, 6);
+  it("leaves home in Angk Ta Saom's market and drives through the rice fields to Phnom Penh", () => {
+    expect(zoneAt(0)).toBe("market");
+    expect(MARKET_END).toBeGreaterThan(NR3_START);
+    expect(zoneAt(MARKET_END + 1)).toBe("country");
+    expect(zoneAt(CITY_START - 1)).toBe("country");
+    expect(zoneAt(CITY_START + 1)).toBe("city");
+    expect(CITY_START - MARKET_END).toBeGreaterThan(60);
   });
 
-  it("leaves home in the country and reaches the school outside the city", () => {
-    const [home, school] = MAP_STOPS;
-    expect(zoneAt(home!.x)).toBe("country");
-    expect(zoneAt(school!.x)).toBe("outskirts");
-    const between = Array.from({ length: 20 }, (_, i) => zoneAt(home!.x + ((school!.x - home!.x) * i) / 19));
-    expect(between).toContain("city");
+  it("keeps the city on one straight, with room for its side streets", () => {
+    expect(CITY_END - CITY_START).toBe(50);
+    expect(straight(CITY_START - 4, CITY_END + 4)).toBe(true);
+  });
+
+  it("reaches CADT in the outskirts, past the river", () => {
+    const school = MAP_STOPS[1]!;
+    expect(school.kind).toBe("school");
+    expect(zoneAt(school.s)).toBe("outskirts");
+    expect(school.s).toBeGreaterThan(BRIDGE_EAST);
+    for (const stop of MAP_STOPS.slice(2)) expect(zoneAt(stop.s)).toBe("town");
   });
 });
 
 describe("river", () => {
-  const point = newRoadPoint();
-
-  it("lies between the city and the school", () => {
+  it("lies between the city and CADT", () => {
     expect(RIVER_WEST).toBeGreaterThan(CITY_END);
-    expect(RIVER_EAST).toBeLessThan(MAP_STOPS[1]!.x);
-    for (const stop of MAP_STOPS) expect(overRiver(stop.x, 16)).toBe(false);
+    expect(RIVER_EAST).toBeLessThan(MAP_STOPS[1]!.s);
+    for (const stop of MAP_STOPS) expect(overRiver(stop.x, stop.z, 16)).toBe(false);
   });
 
   it("is crossed on a straight bridge, clear of the corners", () => {
-    const west = nearestDistance(road, RIVER_WEST, 0);
-    const east = nearestDistance(road, RIVER_EAST, 0);
-    expect(east - west).toBeCloseTo(RIVER_EAST - RIVER_WEST, 6);
-    for (let s = west - 3; s <= east + 3; s += 1) {
-      sampleRoad(road, s, point);
-      expect(point.heading).toBeCloseTo(Math.PI / 2, 6);
-      expect(point.z).toBeCloseTo(0, 6);
-    }
+    expect(straight(BRIDGE_WEST - 3, BRIDGE_EAST + 3)).toBe(true);
+    const west = RIVER_FRAME.toWorld(RIVER_WEST, 0);
+    sampleRoad(road, RIVER_WEST, point);
+    expect(west.x).toBeCloseTo(point.x, 3);
+    expect(west.z).toBeCloseTo(point.z, 3);
   });
 
   it("carries the road up over the water and back down on the same straight", () => {
     expect(roadHeight(BRIDGE_WEST)).toBe(0);
     expect(roadHeight(BRIDGE_EAST)).toBe(0);
     expect(roadHeight(RIVER_WEST)).toBeGreaterThan(4);
-    // Level across the water: it climbs only on the west ramp and only falls on the east one.
     expect(roadHeight((RIVER_WEST + RIVER_EAST) / 2)).toBe(roadHeight(RIVER_WEST));
-    for (let x = BRIDGE_WEST; x < BRIDGE_EAST; x += 0.25) {
-      const grade = roadGrade(x);
-      if (x < RIVER_WEST) expect(grade).toBeGreaterThanOrEqual(0);
-      else if (x > RIVER_EAST) expect(grade).toBeLessThanOrEqual(0);
+    for (let s = BRIDGE_WEST; s < BRIDGE_EAST; s += 0.25) {
+      const grade = roadGrade(s);
+      if (s < RIVER_WEST) expect(grade).toBeGreaterThanOrEqual(0);
+      else if (s > RIVER_EAST) expect(grade).toBeLessThanOrEqual(0);
       else expect(grade).toBeCloseTo(0, 2);
-    }
-    // Every height off the bridge is 0, and the bridge's ramps lie on the eastbound straight.
-    for (let s = ROUTE_START; s < pathEnd(road); s += 0.5) {
-      sampleRoad(road, s, point);
-      if (roadHeight(point.x) > 0) {
-        expect(point.heading).toBeCloseTo(Math.PI / 2, 6);
-        expect(point.z).toBeCloseTo(0, 6);
-      }
     }
     // A gentle climb, without a kink.
     let previous = roadGrade(BRIDGE_WEST);
-    for (let x = BRIDGE_WEST; x <= BRIDGE_EAST; x += 0.25) {
-      expect(Math.abs(roadGrade(x))).toBeLessThan(0.35);
-      expect(Math.abs(roadGrade(x) - previous)).toBeLessThan(0.02);
-      previous = roadGrade(x);
+    for (let s = BRIDGE_WEST; s <= BRIDGE_EAST; s += 0.25) {
+      expect(Math.abs(roadGrade(s))).toBeLessThan(0.35);
+      expect(Math.abs(roadGrade(s) - previous)).toBeLessThan(0.02);
+      previous = roadGrade(s);
     }
   });
 
-  it("crosses the road only once", () => {
+  it("crosses the road only once, on the bridge", () => {
     let crossings = 0;
     let before = false;
-    for (let s = ROUTE_START; s < pathEnd(road); s += 2) {
+    for (let s = ROUTE_START; s < pathEnd(road); s += 1) {
       sampleRoad(road, s, point);
-      const now = overRiver(point.x, STREET / 2 + PAVEMENT);
+      const now = overRiver(point.x, point.z, STREET / 2 + PAVEMENT);
+      if (now) expect(s > BRIDGE_WEST && s < BRIDGE_EAST).toBe(true);
       if (now && !before) crossings++;
       before = now;
     }
@@ -161,12 +190,25 @@ describe("city street clearance", () => {
   });
 
   it("keeps objects placed from the main route out of side streets and crossings", () => {
+    const at = (along: number, right: number) => CITY_FRAME.toWorld(along, right);
     const sideStreet = CROSS_STREETS.at(-1)!;
     const radius = 1.4;
-    expect(distanceToRoad(road, sideStreet, -12)).toBeGreaterThan(10);
-    expect(overlapsCityStreet(sideStreet, -12, radius)).toBe(true);
-    expect(overlapsCityStreet(sideStreet + 4, -12, radius)).toBe(true);
-    expect(overlapsCityStreet(sideStreet + 6, -12, radius)).toBe(false);
-    expect(overlapsCityStreet(sideStreet + 6, -44, radius)).toBe(true);
+    const middle = at(sideStreet, -12);
+    expect(distanceToRoad(road, middle.x, middle.z)).toBeGreaterThan(10);
+    expect(overlapsCityStreet(middle.x, middle.z, radius)).toBe(true);
+    const near = at(sideStreet + 4, -12);
+    expect(overlapsCityStreet(near.x, near.z, radius)).toBe(true);
+    const clear = at(sideStreet + 6, -12);
+    expect(overlapsCityStreet(clear.x, clear.z, radius)).toBe(false);
+    const back = at(sideStreet + 6, -44);
+    expect(overlapsCityStreet(back.x, back.z, radius)).toBe(true);
+  });
+
+  it("keeps the road outside the city's blocks clear of them", () => {
+    for (let s = ROUTE_START; s < pathEnd(road); s += 1) {
+      if (s > CITY_START - 12 && s < CITY_END + 12) continue;
+      sampleRoad(road, s, point);
+      expect(insideCity(point.x, point.z, STREET / 2 + PAVEMENT)).toBe(false);
+    }
   });
 });

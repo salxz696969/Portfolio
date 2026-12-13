@@ -253,7 +253,7 @@ export const en: Dictionary = {
     photo: "Photo {n} of {total}",
     arriving: "Arriving",
     stopOf: "Stop {n} of {total}",
-    places: { home: "Takeo", city: "Phnom Penh" },
+    places: { home: "Angk Ta Saom", city: "Phnom Penh" },
     entries: {
       cadt: {
         org: "Cambodia Academy of Digital Technology",

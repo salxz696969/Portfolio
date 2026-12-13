@@ -244,7 +244,7 @@ export const ja: Dictionary = {
     photo: "写真 {n} / {total}",
     arriving: "まもなく到着",
     stopOf: "{total} か所中 {n} か所目",
-    places: { home: "タケオ", city: "プノンペン" },
+    places: { home: "アンタソム", city: "プノンペン" },
     entries: {
       cadt: {
         org: "カンボジア・デジタル技術アカデミー（CADT）",

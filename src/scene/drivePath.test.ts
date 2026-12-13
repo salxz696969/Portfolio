@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DRIVE_CLEAR, DRIVE_START, advanceTraffic, distanceAt, planDrive, progressAtStop, sampleDrive, waitingTrafficDistance } from "./drivePath";
-import { cornerRoad, newRoadPoint } from "./roadPath";
-import { CORNER_RADIUS, DRIVE_LANE, HOME_GARAGE, PAVEMENT, ROUTE, ROUTE_START, STREET } from "./townLayout";
+import { newRoadPoint } from "./roadPath";
+import { DRIVE_LANE, HOME_GARAGE, PAVEMENT, ROAD, STREET } from "./townLayout";
 
 const plan = planDrive({ signs: [16, 32, 48, 64, 80], lookAhead: 4, tail: 12 });
 
@@ -23,7 +23,7 @@ describe("planDrive", () => {
 });
 
 describe("leaving the house", () => {
-  const road = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
+  const road = ROAD;
 
   it("starts fully on the front path facing the road", () => {
     const car = sampleDrive(road, DRIVE_START, newRoadPoint());

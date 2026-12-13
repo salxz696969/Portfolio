@@ -8,10 +8,11 @@ import type { FaceStyle } from "./FaceScreen";
 import { AFTERNOON, EVENING, MORNING, NIGHT, daylightAt, type Daylight, type DaylightKey } from "./daylight";
 import { CHAPTER_EVENT, type ChapterDetail } from "./chapter";
 import { DRIVE_START, advanceTraffic, distanceAt, planDrive, sampleDrive, type DrivePlan } from "./drivePath";
-import { CORNER_RADIUS, ROAD_PLACES, ROUTE, ROUTE_START, roadHeight } from "./townLayout";
+import { ROAD, ROAD_PLACES, roadHeight } from "./townLayout";
+import { roadTurn, shotAt, STANDARD } from "./driveCamera";
 import { TownMap, onRoadSurface } from "./TownMap";
 import { TownModels } from "./townModels";
-import { cornerRoad, newRoadPoint, type RoadPath } from "./roadPath";
+import { newRoadPoint, type RoadPath } from "./roadPath";
 import {
   approach,
   arc,
@@ -135,11 +136,7 @@ const LOOK_AHEAD = 1;
 /** How far past the last landmark the drive ends. */
 const DRIVE_TAIL = 40;
 /** World units driven per viewport height of scrolling. */
-const DRIVE_UNITS_PER_SCREEN = 106;
-/** The camera looks down on the map at 32°… */
-const DRIVE_TILT = 0.56;
-/** …from a little west of south, so the road runs left to right and slightly away. */
-const MAP_YAW = 0.3;
+const DRIVE_UNITS_PER_SCREEN = 140;
 /** Camera distance from the car on a wide screen (further on narrow ones). */
 const VIEW_DISTANCE = 36;
 /** Where the car sits below the centre of the frame, as a share of half the frame height. */
@@ -425,6 +422,8 @@ export class Tour {
   /** Camera distance from the front straights; further back on narrow screens. */
   private viewDistance = VIEW_DISTANCE;
   private readonly view = { pitch: 0, zoom: 1 };
+  /** The drive camera's current angle (`driveCamera.ts`). */
+  private readonly shot = { ...STANDARD };
   private waveNow = 0;
   /** Whether the map is on screen (html[data-drive]). */
   private driving = false;
@@ -515,7 +514,7 @@ export class Tour {
     this.robot = createRobot(options);
     this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "drum");
     this.cardPop = this.dom.cards.map(() => 0);
-    this.path = cornerRoad({ points: ROUTE, radius: CORNER_RADIUS, startDistance: ROUTE_START });
+    this.path = ROAD;
     this.map = new TownMap(this.path, fonts, townModels(options.townModel));
     this.map.setPlaces(options.copy.places);
     const signs = Array.from({ length: Math.min(this.map.stops, this.dom.cards.length) }, (_, i) =>
@@ -543,7 +542,6 @@ export class Tour {
       attributes: true,
       attributeFilter: ["data-gallery-open", "data-modal-open"],
     });
-    this.world.rotation.y = MAP_YAW;
     this.world.add(this.map.group, this.car.group);
     this.stage.scene.add(this.world);
     // The robot and car draw over the page and its cards.
@@ -948,7 +946,7 @@ export class Tour {
   /** Repaints canvas text once the web fonts (including Khmer glyphs) are in. */
   private redrawWhenFontsLoad() {
     const { places } = this.copy;
-    const sample = [...this.copy.stack.map((group) => group.title), places.home, places.city, ROAD_PLACES.home.khmer, ROAD_PLACES.city.khmer].join(" ");
+    const sample = [...this.copy.stack.map((group) => group.title), places.home, places.city, ...Object.values(ROAD_PLACES).map((place) => place.khmer)].join(" ");
     void Promise.all([
       document.fonts.load(`700 40px ${this.fonts.sans}`, sample),
       document.fonts.load(`500 30px ${this.fonts.mono}`),
@@ -1332,8 +1330,8 @@ export class Tour {
     this.carS = this.carRoad.x + this.carLead;
     const car = sampleDrive(this.path, this.carS, this.carPoint);
     // Up and over the bridge: lifted to the road and tilted with it.
-    this.car.group.position.set(car.x, roadHeight(car.x), car.z);
-    onRoadSurface(car.heading, car.x, this.car.group.quaternion);
+    this.car.group.position.set(car.x, roadHeight(this.carS), car.z);
+    onRoadSurface(car.heading, this.carS, this.car.group.quaternion);
     const turn = dt > 0 ? (car.heading - this.carHeading) / dt : 0;
     this.carHeading = car.heading;
     this.car.group.visible = presence > 0.001;
@@ -1353,30 +1351,34 @@ export class Tour {
   }
 
   /**
-   * Moves the map under the camera, which looks down on it at 45°, so the
-   * car stays a little below the middle of the frame wherever it drives. The
-   * map stays turned the same way (streets diagonal on screen); the camera
-   * itself never moves sideways: the robot and the ring are placed in camera
-   * space.
+   * Moves and turns the map under the camera so the car stays a little below
+   * the middle of the frame wherever it drives. The angle changes along the
+   * road (`driveCamera.ts`): the map turns with the road, so the road keeps
+   * running left to right, plus each stretch's own swing, tilt and distance.
+   * The camera itself never moves sideways: the robot and the ring are placed
+   * in camera space.
    */
   private followCar(distance: number) {
     const { x, z } = sampleDrive(this.path, distance, this.eyePoint);
-    const far = this.viewDistance;
+    const shot = shotAt(distance, this.shot);
+    const yaw = roadTurn(this.path, distance) - Math.PI / 2 + shot.yaw;
+    const far = this.viewDistance * shot.far;
     const low = this.carLowShare() * far * TAN_HALF_FOV;
-    const sin = Math.sin(DRIVE_TILT);
-    const cos = Math.cos(DRIVE_TILT);
+    const sin = Math.sin(shot.tilt);
+    const cos = Math.cos(shot.tilt);
     // The point `far` along the view axis, then `low` down the screen (camera up is (0, cos, -sin)).
     const camera = this.stage.camera.position;
     const tx = 0;
     const ty = CAMERA_LIFT - far * sin - low * cos;
     const tz = camera.z - far * cos + low * sin;
-    // Turned by MAP_YAW about y, the car's spot (x, z) lands at (x cos + z sin, -x sin + z cos).
-    const yc = Math.cos(MAP_YAW);
-    const ys = Math.sin(MAP_YAW);
+    // Turned by `yaw` about y, the car's spot (x, z) lands at (x cos + z sin, -x sin + z cos).
+    const yc = Math.cos(yaw);
+    const ys = Math.sin(yaw);
+    this.world.rotation.y = yaw;
     this.view.zoom = 1;
-    this.view.pitch = -DRIVE_TILT;
+    this.view.pitch = -shot.tilt;
     // The camera rises with the car over the bridge, but only partly, so the climb shows.
-    this.world.position.set(tx - (x * yc + z * ys), ty - roadHeight(x) * BRIDGE_FOLLOW, tz - (-x * ys + z * yc));
+    this.world.position.set(tx - (x * yc + z * ys), ty - roadHeight(distance) * BRIDGE_FOLLOW, tz - (-x * ys + z * yc));
   }
 
   /**

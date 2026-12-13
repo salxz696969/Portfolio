@@ -1,6 +1,11 @@
-import { CITY_END, CITY_START, PAVEMENT, STREET, seeded } from "./townLayout";
+import { CITY_END, CITY_FRAME, CITY_START, PAVEMENT, STREET, seeded } from "./townLayout";
 
-type Box = (x: number, y: number, z: number, width: number, height: number, depth: number, color: number) => void;
+/**
+ * Phnom Penh's blocks, built in the city's road frame (`CITY_FRAME`): x is
+ * road distance along its straight and z the offset right of the road, as if
+ * the road ran east along z = 0. The helpers below take world coordinates.
+ */
+export type Box = (x: number, y: number, z: number, width: number, height: number, depth: number, color: number) => void;
 
 const ASPHALT = 0x50555e;
 const PAVING = 0xbeb9af;
@@ -28,20 +33,31 @@ const CITY_ROADS = [
   }),
 ];
 
-export function nearCityJunction(x: number, margin = 0) {
-  return CROSS_STREETS.some((street) => Math.abs(street - x) < SIDE_STREET / 2 + margin);
+/** Whether world (x, z) is within `margin` of a side street's crossing with the route. */
+export function nearCityJunction(x: number, z: number, margin = 0) {
+  const { along, right } = CITY_FRAME.toLocal(x, z);
+  if (Math.abs(right) > STREET) return false;
+  return CROSS_STREETS.some((street) => Math.abs(street - along) < SIDE_STREET / 2 + margin);
 }
 
 /** Whether a roadside object's footprint would overlap a city street. */
 export function overlapsCityStreet(x: number, z: number, radius: number) {
+  const { along, right } = CITY_FRAME.toLocal(x, z);
   return CITY_ROADS.some((road) => {
-    const dx = Math.max(0, Math.abs(x - road.x) - road.width / 2);
-    const dz = Math.max(0, Math.abs(z - road.z) - road.depth / 2);
+    const dx = Math.max(0, Math.abs(along - road.x) - road.width / 2);
+    const dz = Math.max(0, Math.abs(right - road.z) - road.depth / 2);
     return Math.hypot(dx, dz) <= radius;
   });
 }
 
-/** Phnom Penh is on the straight eastbound stretch, before the road's first turn. */
+/** Whether a footprint would land in the city's blocks, which fill its frame from its first street to its last. */
+export function insideCity(x: number, z: number, radius: number) {
+  const { along, right } = CITY_FRAME.toLocal(x, z);
+  return along > CITY_START - HALF_SIDE_STREET - radius && along < CITY_END + HALF_SIDE_STREET + radius &&
+    right > NORTH_EDGE - 8 - radius && right < 16 + radius;
+}
+
+/** Phnom Penh, on its own straight, before the turns to the river. */
 export function cityBlocks(box: Box) {
   const random = seeded(550);
   const pick = (colors: readonly number[]) => colors[Math.floor(random() * colors.length)]!;
@@ -69,13 +85,40 @@ export function cityBlocks(box: Box) {
     const center = (right + left) / 2;
     box(center, -0.01, -12.6, width + 2, 0.07, 13.1, 0xd7d0c2);
 
-    // Narrow adjoining shophouses, with shop fronts, awnings and upper balconies.
+    shophouses(box, random, left, right, -7.8);
+
+    // Mid-rise concrete blocks and a staggered skyline behind them.
+    for (const side of [-1, 1]) {
+      const x = center + side * width * 0.25;
+      office(box, x, -33 - random() * 3, width * 0.4, 9.5 + random() * 6, 11, pick(PLASTER), pick(GLASS));
+      const tall = 18 + random() * 13;
+      const z = -53 - random() * 5;
+      const towerWidth = width * (0.25 + random() * 0.12);
+      office(box, x, z, towerWidth, tall, 10, pick(PLASTER), pick(GLASS));
+      if (side < 0) {
+        box(x, tall, z - 0.8, towerWidth * 0.67, 2.35, 7.5, 0x9ea9ab);
+        box(x + 0.8, tall + 2.35, z - 1.4, 0.16, 2.6, 0.16, 0x667780);
+      } else {
+        box(x, tall + 0.15, z, towerWidth + 0.35, 0.3, 10.3, 0x919b9d);
+      }
+    }
+  }
+}
+
+/**
+ * A row of narrow adjoining shophouses from x `left` to `right`, their fronts
+ * at z `front` facing +z (the road), with shop fronts, awnings and upper
+ * balconies; `floors` is the most storeys over the shop (0 for single-storey shops).
+ */
+export function shophouses(box: Box, random: () => number, left: number, right: number, front: number, floors = 2) {
+  const pick = (colors: readonly number[]) => colors[Math.floor(random() * colors.length)]!;
+  const width = right - left;
+  {
     const shops = Math.round(width / 4.4);
     const bay = width / shops;
     for (let j = 0; j < shops; j++) {
       const x = left + bay * (j + 0.5);
-      const height = 5.2 + Math.floor(random() * 3) * 2.05;
-      const front = -7.8;
+      const height = floors > 0 ? 5.2 + Math.floor(random() * (floors + 1)) * 2.05 : 3.2;
       const wall = pick(PLASTER);
       box(x, 0.06, front - 4, bay - 0.08, height, 8, wall);
       box(x, height + 0.06, front - 4, bay, 0.24, 8.25, 0x93989b);
@@ -101,23 +144,7 @@ export function cityBlocks(box: Box) {
           for (const side of [-1, 1]) box(x + side * (bay / 2 - 0.42), y, front + 0.75, 0.075, 0.32, 0.09, 0x758180);
         }
       }
-      if (j % 3 === 0) box(x + bay * 0.15, height + 0.3, front - 5, 1.65, 0.82, 1.75, 0x9b9b93);
-    }
-
-    // Mid-rise concrete blocks and a staggered skyline behind them.
-    for (const side of [-1, 1]) {
-      const x = center + side * width * 0.25;
-      office(box, x, -33 - random() * 3, width * 0.4, 9.5 + random() * 6, 11, pick(PLASTER), pick(GLASS));
-      const tall = 18 + random() * 13;
-      const z = -53 - random() * 5;
-      const towerWidth = width * (0.25 + random() * 0.12);
-      office(box, x, z, towerWidth, tall, 10, pick(PLASTER), pick(GLASS));
-      if (side < 0) {
-        box(x, tall, z - 0.8, towerWidth * 0.67, 2.35, 7.5, 0x9ea9ab);
-        box(x + 0.8, tall + 2.35, z - 1.4, 0.16, 2.6, 0.16, 0x667780);
-      } else {
-        box(x, tall + 0.15, z, towerWidth + 0.35, 0.3, 10.3, 0x919b9d);
-      }
+      if (j % 3 === 0 && floors > 0) box(x + bay * 0.15, height + 0.3, front - 5, 1.65, 0.82, 1.75, 0x9b9b93);
     }
   }
 }

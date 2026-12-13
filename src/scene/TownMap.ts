@@ -18,7 +18,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import { cityBlocks, nearCityJunction, overlapsCityStreet } from "./cityBlocks";
+import { cityBlocks, insideCity, nearCityJunction, overlapsCityStreet, shophouses } from "./cityBlocks";
 import { disposeTree } from "./dispose";
 import { waitingTrafficDistance } from "./drivePath";
 import { FADE_START, KAYKIT_SCALE, Kit, MODEL_SCALE, PERSON_SCALE, SHAPES, buildLandmark, placeSign, type Landmark, type PlaceSign } from "./landmarks";
@@ -28,10 +28,13 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   BRIDGE_EAST,
   BRIDGE_WEST,
+  CITY_FRAME,
   CITY_START,
   MAP_STOPS,
+  NR3_START,
   PAVEMENT,
   RIVER_DEPTH,
+  RIVER_FRAME,
   roadGrade,
   roadHeight,
   RIVER_EAST,
@@ -40,6 +43,7 @@ import {
   overRiver,
   seeded,
   zoneAt,
+  RoadFrame,
 } from "./townLayout";
 import { distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad, type RoadPath } from "./roadPath";
 import { radialGlow, routeTexture } from "./textures";
@@ -88,13 +92,16 @@ function ribbon(path: RoadPath, width: number, y: number, tile: number): BufferG
     const rz = Math.sin(heading);
     const x = path.x[point]!;
     const z = path.z[point]!;
-    const top = y + roadHeight(x);
+    const s = path.start + point * path.step;
+    const top = y + roadHeight(s);
     positions.set([x - rx * half, top, z - rz * half, x + rx * half, top, z + rz * half], i * 6);
-    // Tilted up the bridge's ramps (which run east, so only x changes the height).
-    const grade = roadGrade(x);
+    // Tilted up the bridge's ramps, along the direction of travel.
+    const grade = roadGrade(s);
     const length = Math.hypot(grade, 1);
-    normals.set([-grade / length, 1 / length, 0, -grade / length, 1 / length, 0], i * 6);
-    const v = (path.start + point * path.step) / tile;
+    const nx = (-grade * Math.sin(heading)) / length;
+    const nz = (grade * Math.cos(heading)) / length;
+    normals.set([nx, 1 / length, nz, nx, 1 / length, nz], i * 6);
+    const v = s / tile;
     uvs.set([0, v, 1, v], i * 4);
     if (i > 0) {
       const a = (i - 1) * 2;
@@ -153,12 +160,13 @@ const tilt = new Quaternion();
 const yAxis = new Vector3(0, 1, 0);
 
 /**
- * Turns something on the road at `x`, facing along `heading` (or back),
- * to sit on its surface: level, or tilted up the bridge's ramps.
+ * Turns something on the road at road distance `s`, facing along `heading`
+ * (the road's direction), to sit on its surface: level, or tilted up the
+ * bridge's ramps.
  */
-export function onRoadSurface(heading: number, x: number, out: Quaternion): Quaternion {
+export function onRoadSurface(heading: number, s: number, out: Quaternion): Quaternion {
   out.setFromAxisAngle(yAxis, -heading);
-  const grade = roadGrade(x) * Math.sin(heading);
+  const grade = roadGrade(s);
   if (grade === 0) return out;
   // Tilt about the road's right-hand side, raising its direction of travel.
   tiltAxis.set(Math.cos(heading), 0, Math.sin(heading));
@@ -207,9 +215,20 @@ interface Footprint {
   radius: number;
 }
 
+/** A rice field's plot: its centre, half width and depth, turn, and the box round it in the world. */
+interface FieldPlot {
+  x: number;
+  z: number;
+  hw: number;
+  hd: number;
+  turn: number;
+  box: Box2;
+}
+
 /**
- * The experience map: one road from the Takeo countryside through the city
- * and on to town, with its centre line marked, a landmark at home and at each
+ * The experience map: one road from Angk Ta Saom's market along National
+ * Road 3, through Phnom Penh, over the Tonle Sap to CADT and on to town
+ * (`townLayout.ts`), with its centre line marked, a landmark at home and at each
  * experience stop on the far side, street lamps, and fields, buildings and
  * trees along both sides (low ones on the camera's side). `setNight` lights
  * the windows and lamps.
@@ -234,7 +253,11 @@ export class TownMap {
   /** Car ferries sailing down the river, moved by `update`. */
   private readonly ferries: { group: Group; offset: number }[] = [];
   private ferryRange = { from: 0, length: 1 };
+  /** The river's frame (`RIVER_FRAME`): the water, the bridge and the ferries. */
+  private riverGroup = new Group();
   private citySign: PlaceSign | null = null;
+  /** Signs whose names never change, repainted only once the fonts load. */
+  private readonly fixedSigns: PlaceSign[] = [];
   private places = { home: "", city: "" };
 
   /** Without `models` the town is built from plain shapes. */
@@ -249,7 +272,7 @@ export class TownMap {
     const taken: Footprint[] = [];
     const edge = STREET / 2 + PAVEMENT;
     for (const stop of MAP_STOPS) {
-      const s = nearestDistance(path, stop.x, stop.z);
+      const s = stop.s;
       this.distances.push(s);
       sampleRoad(path, s, point);
       const rx = Math.cos(point.heading) * stop.side;
@@ -266,11 +289,12 @@ export class TownMap {
       });
     }
 
+    this.buildMarket(path, taken, fonts.sans);
     this.buildTown(path, taken, fonts.sans);
     this.buildLamps(path);
     this.buildMovers(path);
     this.updateWalkers = this.buildWalkers(path);
-    this.buildFerries(path);
+    this.buildFerries();
     this.buildDepthPass();
     this.applyPools();
     this.update(0, 0, true, 0);
@@ -337,27 +361,41 @@ export class TownMap {
     }
   }
 
+  /** A group whose children are placed in `frame`'s local coordinates (road distance, offset right). */
+  private framed(frame: RoadFrame) {
+    const group = new Group();
+    const { x, z } = frame.origin;
+    group.position.set(x, 0, z);
+    group.rotation.y = frame.turn;
+    this.group.add(group);
+    return group;
+  }
+
   /** Grass all round, the road with its pavements, and its dashed centre line. */
   private buildGround(path: RoadPath) {
     const kit = this.kit;
-    const mid = Math.floor(path.x.length / 2);
-    // Keep the ground clear of the pavement in the depth buffer, including
-    // on phones where the drive camera is farther back.
-    // In two parts, with the river between them.
-    const west = path.x[mid]! - 800;
-    const east = path.x[mid]! + 800;
-    const north = path.z[mid]! - 300;
-    const south = path.z[mid]! + 300;
-    for (const [from, to] of [[west, RIVER_WEST], [RIVER_EAST, east]] as const) {
+    // The river's frame holds the grass, in two parts with the river between
+    // them, reaching past every end of the road.
+    const river = this.framed(RIVER_FRAME);
+    let reach = 0;
+    for (let i = 0; i < path.x.length; i += 40) {
+      const { along, right } = RIVER_FRAME.toLocal(path.x[i]!, path.z[i]!);
+      reach = Math.max(reach, Math.abs(along - RIVER_FRAME.s0), Math.abs(right));
+    }
+    reach += 400;
+    const north = -reach;
+    const south = reach;
+    const middle = RIVER_FRAME.s0;
+    for (const [from, to] of [[middle - reach, RIVER_WEST], [RIVER_EAST, middle + reach]] as const) {
       const width = to - from;
       const grass = new Mesh(
-        new PlaneGeometry(width, south - north, Math.max(1, Math.round(width / 50)), 12).rotateX(-Math.PI / 2),
+        new PlaneGeometry(width, south - north, Math.max(1, Math.round(width / 50)), Math.round((south - north) / 50)).rotateX(-Math.PI / 2),
         kit.solid(0x6f9a4f),
       );
       grass.position.set((from + to) / 2, -0.1, (north + south) / 2);
-      this.group.add(grass);
+      river.add(grass);
     }
-    this.buildRiver(path, north, south);
+    this.buildRiver(river, north, south);
     const pavement = new Mesh(ribbon(path, STREET + 2 * PAVEMENT, 0, 1), kit.solid(0xcfc9bd));
     const road = new Mesh(ribbon(path, STREET, 0.01, 1), kit.solid(0x50555e));
     const line = new Mesh(
@@ -368,24 +406,23 @@ export class TownMap {
     this.group.add(pavement, road, line);
     const city = new Batch();
     cityBlocks((x, y, z, w, h, d, color) => city.add(x, y, z, w, h, d, color));
-    city.addTo(this.group, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
+    city.addTo(this.framed(CITY_FRAME), SHAPES.BOX, kit.track(new MeshLambertMaterial()));
   }
 
   /**
-   * The river the road crosses leaving the city: deep teal water below
-   * stone embankments, running the map's whole depth (`north` to `south`),
-   * a couple of wooden boats, and a concrete girder bridge on two piers with
-   * cream railings, like Phnom Penh's bridges. The road and its pavements run
-   * over the deck.
+   * The Tonle Sap, which the road crosses leaving the city: deep teal water
+   * below stone embankments, running the map's whole depth (`north` to
+   * `south`), a couple of wooden boats, and a concrete girder bridge on two
+   * piers with cream railings, like the Chroy Changvar bridge. The road and
+   * its pavements run over the deck. Built in the river's frame (`group`):
+   * x is road distance along the bridge, the road runs along z = 0.
    */
-  private buildRiver(path: RoadPath, north: number, south: number) {
+  private buildRiver(group: Group, north: number, south: number) {
     const boxes = new Batch();
     const random = seeded(91);
-    const point = newRoadPoint();
     const width = RIVER_EAST - RIVER_WEST;
     const middle = (RIVER_WEST + RIVER_EAST) / 2;
-    sampleRoad(path, nearestDistance(path, middle, 0), point);
-    const roadZ = point.z;
+    const roadZ = 0;
     const water = -RIVER_DEPTH;
     const concrete = 0xb3ada2;
     const shade = 0x8d877c;
@@ -448,7 +485,7 @@ export class TownMap {
       }
     }
     for (const [color, list] of sweeps) {
-      this.group.add(new Mesh(mergeGeometries(list), this.kit.solid(color)));
+      group.add(new Mesh(mergeGeometries(list), this.kit.solid(color)));
       for (const geometry of list) geometry.dispose();
     }
 
@@ -461,7 +498,140 @@ export class TownMap {
       boxes.add(x, water + 1.1, z, 1.2, 0.07, 2.6, 0x3c6e8c);
     }
 
-    boxes.addTo(this.group, SHAPES.BOX, this.kit.track(new MeshLambertMaterial()));
+    boxes.addTo(group, SHAPES.BOX, this.kit.track(new MeshLambertMaterial()));
+    this.riverGroup = group;
+  }
+
+  /**
+   * Angk Ta Saom, round home: the lane runs east along z = 0 (world and lane
+   * coordinates are the same), lined with shophouses, tall on the far side
+   * and single-storey on the camera's side; the market hall just past home
+   * under its zinc roof, with tarp-covered stalls and motos parked nose to
+   * the kerb; and a fuel station where the lane meets National Road 3.
+   */
+  private buildMarket(path: RoadPath, taken: Footprint[], signFont: string) {
+    const kit = this.kit;
+    const random = seeded(808);
+    const boxes = new Batch();
+    const roofs = new Batch();
+    const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)]!;
+    const box = (x: number, y: number, z: number, w: number, h: number, d: number, color: number) =>
+      boxes.add(x, y, z, w, h, d, color);
+    const mirrored = (x: number, y: number, z: number, w: number, h: number, d: number, color: number) =>
+      boxes.add(x, y, -z, w, h, d, color);
+    const claimRow = (from: number, to: number, z: number) => {
+      for (let x = from + 2; x < to; x += 4) taken.push({ x, z, radius: 4.5 });
+    };
+    const edge = STREET / 2 + PAVEMENT;
+    const PAVING = 0xc9c2b4;
+
+    // Shophouses: west of home and past the market on the far side, a
+    // single-storey row on the camera's side, low enough to see the car over.
+    for (const [from, to] of [[-96, -10], [42, 50]] as const) {
+      box((from + to) / 2, -0.01, -6.8, to - from, 0.07, 2.1, PAVING);
+      shophouses(box, random, from, to, -7.8, 2);
+      claimRow(from, to, -11.8);
+    }
+    box(-26, -0.01, 7.6, 140, 0.07, 3.7, PAVING);
+    shophouses(mirrored, random, -96, 40, -9.4, 0);
+    claimRow(-96, 40, 13.4);
+
+    // The market hall: a concrete floor and columns under a wide zinc roof
+    // with a raised ridge, stalls in rows inside.
+    const hall = { x: 27, z: -16.8, w: 26, d: 16 };
+    box(hall.x, -0.01, -7.2, hall.w + 2, 0.07, 2.8, PAVING);
+    box(hall.x, 0, hall.z, hall.w, 0.14, hall.d, 0xbdb6a8);
+    for (let i = 0; i <= 6; i++) {
+      for (const z of [hall.z + hall.d / 2 - 0.4, hall.z, hall.z - hall.d / 2 + 0.4]) {
+        box(hall.x - hall.w / 2 + 0.4 + (i * (hall.w - 0.8)) / 6, 0, z, 0.36, 4.3, 0.36, 0xe6e0d4);
+      }
+    }
+    box(hall.x, 4.2, hall.z, hall.w + 1, 0.3, hall.d + 1, 0x8d969b);
+    roofs.add(hall.x, 4.45, hall.z, hall.w + 2.4, 2.2, hall.d + 2.4, 0xa3acb1, 0, false);
+    roofs.add(hall.x, 6.1, hall.z, 9, 1.4, 5, 0x939ca1, 0, false);
+    const goods = [0xe8743b, 0x6fb24a, 0xf2c14e, 0xd8434b, 0x9b6fd6, 0xf4f1e8];
+    for (let row = 0; row < 3; row++) {
+      for (let i = 0; i < 6; i++) {
+        const x = hall.x - hall.w / 2 + 3 + i * 4;
+        const z = hall.z + 5 - row * 5;
+        box(x, 0.14, z, 2.6, 0.8, 1.3, 0x8b6a4a);
+        for (let k = 0; k < 3; k++) box(x - 0.85 + k * 0.85, 0.94, z, 0.7, 0.22, 1, pick(goods));
+      }
+    }
+    // Stalls out front under tarps, on the apron and the pavement's back edge.
+    const tarps = [0x2f6fb5, 0xd8434b, 0x2e9a5b, 0xf0a33a, 0x3fb6b2];
+    for (let x = hall.x - hall.w / 2 + 1.6; x < hall.x + hall.w / 2; x += 3.1) {
+      if (Math.abs(x - hall.x) < 3.6) continue; // the entrance, under the sign
+      taken.push({ x, z: -7.4, radius: 1.4 });
+      box(x, 0, -7.4, 2.2, 0.85, 1.1, 0x8b6a4a);
+      for (let k = 0; k < 2; k++) box(x - 0.5 + k, 0.85, -7.4, 0.8, 0.25, 0.8, pick(goods));
+      for (const dx of [-1.25, 1.25]) box(x + dx, 0, -6.6, 0.07, 2.35, 0.07, 0x4a3a2a);
+      box(x, 2.35, -7.5, 2.8, 0.06, 2.6, pick(tarps));
+    }
+    const sign = placeSign(kit, this.group, "market", signFont, hall.x, -7.9);
+    sign.group.scale.setScalar(1.45);
+    this.fixedSigns.push(sign);
+    taken.push({ x: hall.x, z: hall.z, radius: 15 });
+
+    // Motos parked nose to the kerb on both pavements, with a remork or two.
+    const moto = (x: number, z: number, facing: 1 | -1) => {
+      const color = pick([0x1d2a3a, 0xc9302c, 0x2d5fa8, 0xe9e6df, 0x3a3a3a]);
+      for (const dz of [-0.62, 0.62]) box(x, 0, z + dz, 0.12, 0.56, 0.56, 0x1b1b1b);
+      box(x, 0.28, z, 0.36, 0.42, 1.15, color);
+      box(x, 0.7, z + 0.15 * facing, 0.34, 0.12, 0.66, 0x2a2a2a);
+      box(x, 0.68, z - 0.52 * facing, 0.3, 0.3, 0.22, color);
+      box(x, 0.98, z - 0.55 * facing, 0.72, 0.05, 0.05, 0x2a2a2a);
+    };
+    const remorks = [hall.x - 7, hall.x + 4];
+    for (const side of [-1, 1] as const) {
+      const z = side * (STREET / 2 + PAVEMENT / 2);
+      for (let x = -94; x < 46; x += 1 + random() * 0.6) {
+        if (Math.abs(x) < 5 || (side < 0 && x > 9 && x < 12.5) || random() < 0.45) continue;
+        if (side > 0 && remorks.some((r) => Math.abs(r - x) < 1.4)) continue;
+        // Clear of the lamp posts on the far pavement (`buildLamps`).
+        const lamp = path.start + 8 + LAMP_SPACING * Math.round((x - path.start - 8) / LAMP_SPACING);
+        if (side < 0 && Math.abs(x - lamp) < 0.8) continue;
+        // Nose to the kerb: the front faces the road.
+        moto(x, z, side === -1 ? -1 : 1);
+      }
+    }
+    // Remorks (moto taxis with a covered cart) waiting on the near apron, facing the road.
+    for (const x of remorks) {
+      taken.push({ x, z: edge + 1.7, radius: 2 });
+      moto(x, edge + 0.9, 1);
+      const cart = edge + 2.55;
+      box(x, 0.35, cart, 1.5, 0.75, 1.7, 0x4c6b8a);
+      for (const dx of [-0.8, 0.8]) box(x + dx, 0, cart, 0.12, 0.6, 0.6, 0x1b1b1b);
+      for (const dx of [-0.68, 0.68]) for (const dz of [-0.75, 0.75]) box(x + dx, 1.1, cart + dz, 0.06, 0.9, 0.06, 0x2a2a2a);
+      box(x, 2, cart, 1.6, 0.08, 1.9, 0x2e6f5e);
+    }
+
+    // A fuel station on National Road 3's far side, just past the junction.
+    const at = NR3_START + 32;
+    const frame = new RoadFrame(at);
+    const station = new Batch(Infinity);
+    const lit = new Batch(Infinity);
+    const cz = -edge - 7;
+    station.add(at, -0.01, cz, 18, 0.07, 12, PAVING);
+    for (const dx of [-3.4, 3.4]) for (const dz of [-2.2, 2.2]) station.add(at + dx, 0, cz + dz, 0.4, 4.4, 0.4, 0xf2f0ea);
+    station.add(at, 4.4, cz, 10, 0.5, 7, 0xf2f0ea);
+    lit.add(at, 4.35, cz, 10.1, 0.22, 7.1, 0xd8434b);
+    for (const dx of [-2, 2]) {
+      station.add(at + dx, 0, cz, 0.7, 0.2, 2.2, 0xbdb6a8);
+      station.add(at + dx, 0.2, cz, 0.55, 1.45, 0.9, 0xf2f0ea);
+      station.add(at + dx, 1.1, cz + 0.46, 0.4, 0.32, 0.04, 0x2b3a4a);
+    }
+    station.add(at + 9, 0, cz - 3, 6, 3.1, 5, 0xe9e4d8);
+    lit.add(at + 9, 2, cz - 0.45, 5.4, 0.9, 0.12, 0x9fc6e0);
+    station.add(at + 9, 3.1, cz - 3, 6.4, 0.25, 5.4, 0xd8434b);
+    const group = this.framed(frame);
+    station.addTo(group, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
+    lit.addTo(group, SHAPES.BOX, kit.lit(0xffffff, 0xfff3d6, 1.4));
+    const { x: fx, z: fz } = frame.toWorld(at + 3, cz - 1);
+    taken.push({ x: fx, z: fz, radius: 12 });
+
+    boxes.addTo(this.group, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
+    roofs.addTo(this.group, SHAPES.PYRAMID, kit.track(new MeshLambertMaterial()));
   }
 
   /**
@@ -480,7 +650,7 @@ export class TownMap {
     /** Instances per model key, built as one instanced mesh per material at the end. */
     const placed = new Map<string, Batch>();
     const fields = new Batch();
-    const fieldPlots: Box2[] = [];
+    const fieldPlots: FieldPlot[] = [];
     const landmarkPlots = taken.map(({ x, z, radius }) => ({ center: new Vector2(x, z), radius }));
     const walls = new Batch();
     const roofs = new Batch();
@@ -488,16 +658,16 @@ export class TownMap {
     /** Claims a round plot if it is clear of the road and of everything placed so far. */
     const claim = (x: number, z: number, radius: number) => {
       if (distanceToRoad(path, x, z) < edge + radius + 0.5) return false;
-      if (overRiver(x, radius)) return false;
-      if (overlapsCityStreet(x, z, radius)) return false;
+      if (overRiver(x, z, radius)) return false;
+      if (insideCity(x, z, radius)) return false;
       if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.radius + radius)) return false;
       taken.push({ x, z, radius });
       return true;
     };
     /**
      * How tall something at (x, z) may be: unlimited behind the road, but on
-     * the camera's side (south of the nearest stretch of road, which round a
-     * jog may be another stretch than the one it was placed from) only as
+     * the camera's side (right of the nearest stretch of road, which round a
+     * corner may be another stretch than the one it was placed from) only as
      * tall as the sight line to the car allows.
      */
     const nearest = newRoadPoint();
@@ -506,9 +676,10 @@ export class TownMap {
       const dx = x - nearest.x;
       const dz = z - nearest.z;
       const away = Math.hypot(dx, dz);
-      // The camera looks down about 32° (a rise of 0.62 a unit) at the car,
-      // 2 right of the middle; a little under that, for the camera's yaw.
-      return dz > -0.3 * away ? Math.max(0, 0.5 + (away - 2) * 0.55) : Infinity;
+      const right = dx * Math.cos(nearest.heading) + dz * Math.sin(nearest.heading);
+      // The camera looks down at least 30° (a rise of 0.58 a unit) at the car,
+      // 2 right of the middle (`driveCamera.ts`); a little under that.
+      return right > -0.3 * away ? Math.max(0, 0.5 + (away - 2) * 0.55) : Infinity;
     };
     const has = (key: string) => Boolean(models?.parts(key).length);
     const size = (key: string, scale: number) => {
@@ -534,7 +705,7 @@ export class TownMap {
       const key = kit.pick(keys);
       const x = px + rx * out + Math.sin(point.heading) * along;
       const z = pz + rz * out - Math.cos(point.heading) * along;
-      if (overlapsCityStreet(x, z, 0.8) || overRiver(x, 0.8)) return;
+      if (overlapsCityStreet(x, z, 0.8) || overRiver(x, z, 0.8)) return;
       if (size(key, scale).h > headroom(x, z)) return;
       if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < t.radius + 0.8)) return;
       taken.push({ x, z, radius: 0.8 });
@@ -596,10 +767,29 @@ export class TownMap {
       const plot = new Box2(new Vector2(x - halfX, z - halfZ), new Vector2(x + halfX, z + halfZ));
       // The paddies, Takeo yard and city sidewalk share a surface height.
       // Keep the full bank clear of adjacent plots and the city paving.
-      if (plot.max.x > CITY_START) return;
-      if (fieldPlots.some((other) => plot.intersectsBox(other))) return;
-      if (landmarkPlots.some(({ center, radius }) => plot.distanceToPoint(center) <= radius)) return;
-      fieldPlots.push(plot);
+      if (insideCity(x, z, Math.hypot(w, d) / 2) || overRiver(x, z, Math.hypot(w, d) / 2)) return;
+      // Plots turned the same way (along one straight) are compared in their
+      // own frame: a turned plot's world box is far bigger than the plot.
+      const hw = w / 2 + 0.15;
+      const hd = d / 2 + 0.15;
+      const overlaps = (other: FieldPlot) => {
+        const skew = Math.abs(Math.sin(other.turn - turn));
+        if (skew > 1e-3 && Math.abs(skew - 1) > 1e-3) return plot.intersectsBox(other.box);
+        const dx = other.x - x;
+        const dz = other.z - z;
+        const u = Math.abs(dx * Math.cos(turn) - dz * Math.sin(turn));
+        const v = Math.abs(dx * Math.sin(turn) + dz * Math.cos(turn));
+        // A quarter turn swaps the other plot's width and depth.
+        const [ow, od] = skew < 0.5 ? [other.hw, other.hd] : [other.hd, other.hw];
+        return u < hw + ow && v < hd + od;
+      };
+      if (fieldPlots.some(overlaps)) return;
+      if (landmarkPlots.some(({ center, radius }) => Math.hypot(center.x - x, center.y - z) <= radius + Math.hypot(w, d) / 2)) return;
+      // Not over another stretch of road round a corner (the slowest check, so last).
+      if (distanceToRoad(path, x, z) < edge + d / 2 - 0.5) return;
+      fieldPlots.push({ x, z, hw, hd, turn, box: plot });
+      // Houses keep off the paddies; sugar palms may still stand on their banks.
+      taken.push({ x, z, radius: Math.min(w, d) / 2 - 2 });
       fields.add(x, -0.01, z, w, 0.05, d, 0xa88f62, turn);
       fields.add(x, 0, z, w - 1, 0.06, d - 1, color, turn);
     };
@@ -608,17 +798,22 @@ export class TownMap {
     let lastCar = -Infinity;
     for (let s = path.start; s < end; s += 9) {
       sampleRoad(path, s, point);
-      const zone = zoneAt(point.x);
+      const zone = zoneAt(s);
       for (const side of [-1, 1]) {
         const rx = Math.cos(point.heading) * side;
         const rz = Math.sin(point.heading) * side;
-        // The camera looks from the south.
-        const near = rz > 0.5;
+        // The camera looks from the road's right.
+        const near = side === 1;
         const { x: px, z: pz } = point;
         // Benches, hydrants and people standing keep to the inner side of the
         // pavement; the kerb side is the walkers' (`buildMovers`).
         const pavement = STREET / 2 + PAVEMENT * 0.72;
-        if (zone === "city" && !nearCityJunction(px, 2.7)) {
+        if (zone === "market") {
+          // Shoppers on the pavements; the market and shophouses are `buildMarket`'s.
+          if (random() < 0.55) prop(walkers, PERSON_SCALE, px, pz, rx, rz, edge + 1.5, (random() - 0.5) * 6);
+          continue;
+        }
+        if (zone === "city" && !nearCityJunction(px, pz, 2.7)) {
           if (random() < 0.65) prop(streetProps, KAYKIT_SCALE, px, pz, rx, rz, edge + 0.2, 0);
           if (random() < 0.55) prop(walkers, PERSON_SCALE, px, pz, rx, rz, edge + 0.8, 1.6);
         } else if (zone === "town") {
@@ -629,7 +824,8 @@ export class TownMap {
         }
         if (zone !== "city" && random() < 0.5) prop(["kk-bush"].filter(has), KAYKIT_SCALE * (1 + random()), px, pz, rx, rz, edge + 1 + random() * 6, (random() - 0.5) * 8);
         if (zone === "country") {
-          if (random() < 0.5) field(px, pz, rx, rz, 1 + random() * 3, (random() - 0.5) * 4);
+          // Paddies in rows back from the road, as along National Road 3.
+          for (let row = 0; row < 3; row++) field(px, pz, rx, rz, 1 + row * 19 + random() * 3, (random() - 0.5) * 4);
           if (random() < (near ? 0.15 : 0.3)) farmhouse(px, pz, rx, rz, 24 + random() * 10);
           for (let k = 0; k < 2; k++) plant(palms, px, pz, rx, rz, 3 + random() * 50, (random() - 0.5) * 9);
         } else if (zone !== "city") {
@@ -641,7 +837,7 @@ export class TownMap {
         // Parked cars by the left kerb (the oncoming side, never the robot's
         // lane), in the city and the town, and only on a straight.
         if (side === -1 && cars.length && (zone === "city" || zone === "town") &&
-            !nearCityJunction(px, 6) && s - lastCar > 14 && random() < 0.35) {
+            !nearCityJunction(px, pz, 6) && s - lastCar > 14 && random() < 0.35) {
           const ahead = newRoadPoint();
           const behind = newRoadPoint();
           sampleRoad(path, s + 14, ahead);
@@ -655,11 +851,16 @@ export class TownMap {
       }
     }
 
-    // The city's name where it begins, on the far pavement.
-    sampleRoad(path, nearestDistance(path, CITY_START, 0), point);
-    const sx = Math.cos(point.heading);
-    const sz = Math.sin(point.heading);
-    this.citySign = placeSign(kit, this.group, "city", signFont, point.x - sx * (edge - 0.6), point.z - sz * (edge - 0.6), Math.atan2(sx, sz));
+    // The city's name where it begins, and the national roads' names where
+    // the drive turns onto them, on the far pavement.
+    const roadSign = (place: "city" | "road3" | "road6", s: number) => {
+      sampleRoad(path, s, point);
+      const sx = Math.cos(point.heading);
+      const sz = Math.sin(point.heading);
+      return placeSign(kit, this.group, place, signFont, point.x - sx * (edge - 0.6), point.z - sz * (edge - 0.6), Math.atan2(sx, sz));
+    };
+    this.citySign = roadSign("city", CITY_START - 6);
+    this.fixedSigns.push(roadSign("road3", NR3_START + 16), roadSign("road6", MAP_STOPS[1]!.s - 22));
 
     for (const [key, batch] of placed) {
       for (const part of models!.parts(key)) batch.addTo(this.group, part.geometry, kit.convert(part.material));
@@ -689,8 +890,8 @@ export class TownMap {
     const pose = (out: Matrix4, s: number) => {
       sampleRoad(path, s, point);
       const x = point.x - Math.cos(point.heading) * ONCOMING_LANE;
-      position.set(x, roadHeight(x), point.z - Math.sin(point.heading) * ONCOMING_LANE);
-      onRoadSurface(point.heading, x, rotation);
+      position.set(x, roadHeight(s), point.z - Math.sin(point.heading) * ONCOMING_LANE);
+      onRoadSurface(point.heading, s, rotation);
       return out.compose(position, rotation, scale.setScalar(KAYKIT_SCALE));
     };
 
@@ -733,12 +934,11 @@ export class TownMap {
    * are one instanced mesh; they wrap round out of sight, behind the camera
    * and past the map's faded far edge.
    */
-  private buildFerries(path: RoadPath) {
+  private buildFerries() {
     const kit = this.kit;
     const models = kit.models;
-    const point = newRoadPoint();
-    sampleRoad(path, nearestDistance(path, (RIVER_WEST + RIVER_EAST) / 2, 0), point);
-    this.ferryRange = { from: point.z - 150, length: 240 };
+    // In the river's frame, where the bridge runs along z = 0.
+    this.ferryRange = { from: -150, length: 240 };
     const lane = (RIVER_WEST + RIVER_EAST) / 2;
     const water = -RIVER_DEPTH;
     const deck = water + 0.4;
@@ -775,7 +975,7 @@ export class TownMap {
         }
       }
       boxes.addTo(ferry, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
-      this.group.add(ferry);
+      this.riverGroup.add(ferry);
       this.ferries.push({ group: ferry, offset: (i * this.ferryRange.length) / FERRIES + 40 });
     }
   }
@@ -809,13 +1009,14 @@ export class TownMap {
     const radius = 0.3;
     const turnLength = Math.PI * radius;
     const cycleLength = 2 * (stretch + turnLength);
-    const cityDistance = nearestDistance(path, CITY_START, 0);
-    for (let s = cityDistance + 2, i = 0; s < this.distances.at(-1)! + 60; s += 18, i++) {
+    for (let s = -70, i = 0; s < this.distances.at(-1)! + 60; s += 18, i++) {
+      // Not across home's driveway, where the car pulls out.
+      if (s < 10 && s + stretch > -10) continue;
       sampleRoad(path, s, start);
       sampleRoad(path, s + stretch + radius, point);
-      const zone = zoneAt(start.x);
-      if (zone !== zoneAt(point.x) || Math.abs(start.heading - point.heading) > 0.04) continue;
-      if (zone !== "city" && (zone !== "town" || i % 3 === 0)) continue;
+      const zone = zoneAt(s);
+      if (zone !== zoneAt(s + stretch + radius) || Math.abs(start.heading - point.heading) > 0.04) continue;
+      if (zone !== "city" && zone !== "market" && (zone !== "town" || i % 3 === 0)) continue;
       const side = i % 3 === 1 ? 1 : -1;
       const pool = i % 2 === 0 ? 0 : 1;
       routes.push({ s, offset: side * (STREET / 2 + 0.7), pool, speed: 1.12 + random() * 0.32, phase: random() * cycleLength });
@@ -899,7 +1100,8 @@ export class TownMap {
     const out = STREET / 2 + 1.1;
     for (let s = path.start + 8; s < pathEnd(path); s += LAMP_SPACING) {
       sampleRoad(path, s, point);
-      if (nearCityJunction(point.x, 1)) continue;
+      // Clear of the city's crossings, home's driveway and the market's sign.
+      if (nearCityJunction(point.x, point.z, 1) || Math.abs(s) < 6 || Math.abs(s - 27) < 4) continue;
       // Not on a corner, where the pavement turns away.
       sampleRoad(path, s + 10, ahead);
       sampleRoad(path, s - 10, behind);
@@ -909,7 +1111,7 @@ export class TownMap {
       const x = point.x - rx * out;
       const z = point.z - rz * out;
       // Up on the bridge with the road.
-      const y = roadHeight(x);
+      const y = roadHeight(s);
       posts.add(x, y - 0.05, z, 0.14, 3.25, 0.14, 0x2b3445);
       heads.add(x + rx * 0.5, y + 3.15, z + rz * 0.5, 0.9, 0.18, 0.4, 0xfff3d6, -point.heading);
       pools.add(x + rx * 1.2, y + 0.04, z + rz * 1.2, 7, 1, 7, 0xffffff);
@@ -1005,6 +1207,7 @@ export class TownMap {
     this.places = { ...places };
     this.landmarks[0]?.sign?.rename(places.home, font);
     this.citySign?.rename(places.city, font);
+    if (force) for (const sign of this.fixedSigns) sign.rename("", font);
   }
 
   dispose() {
