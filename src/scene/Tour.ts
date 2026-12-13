@@ -11,7 +11,7 @@ import { DRIVE_START, advanceTraffic, distanceAt, planDrive, progressAtStop, sam
 import { leadForSpeed, type PaceZone } from "./pacing";
 import { ScrollPacer } from "./ScrollPacer";
 import { ROAD, ROAD_PLACES, roadHeight } from "./townLayout";
-import { roadTurn, shotAt, STANDARD } from "./driveCamera";
+import { MAX_YAW, MIN_TILT, roadTurn, shotAt, STANDARD } from "./driveCamera";
 import { TownMap, onRoadSurface } from "./TownMap";
 import { TownModels } from "./townModels";
 import { newRoadPoint, type RoadPath } from "./roadPath";
@@ -150,9 +150,20 @@ const CAR_BANNER_GAP = 44;
 /** Camera height while the road is on screen. */
 const CAMERA_LIFT = 2;
 /** How much of the bridge's rise the camera follows. */
-const BRIDGE_FOLLOW = 0.7;
+const BRIDGE_FOLLOW = 0.8;
 /** How quickly the car (and the camera) catch up with the scroll; lower is lazier. */
 const DRIVE_RESPONSE = 3;
+/** How quickly the camera's angle, distance and lens ease to the shot along the road (`driveCamera.ts`). */
+const SHOT_RESPONSE = 1.6;
+/** How quickly the camera turns with the road. */
+const TURN_RESPONSE = 2.2;
+/** The furthest the camera's turn may lag the road's (radians), so it never ends up looking from the road's left. */
+const TURN_LAG = 0.3;
+/** How far the camera banks into a turn per radian a second of turning, and at most. */
+const BANK = 0.05;
+const MAX_BANK = 0.035;
+/** Driving fast, the camera falls back by up to this share of its distance (wide screens only). */
+const SPEED_PULL = 0.08;
 /** How high the robot jumps out of the seat before it stands up and leaves (world units). */
 const CAR_CLEARANCE = 1;
 /** Around this road speed the robot turns from the road to the camera as the car stops. */
@@ -443,9 +454,21 @@ export class Tour {
   private carHeading = 0;
   /** Camera distance from the front straights; further back on narrow screens. */
   private viewDistance = VIEW_DISTANCE;
-  private readonly view = { pitch: 0, zoom: 1 };
-  /** The drive camera's current angle (`driveCamera.ts`). */
+  private readonly view = { pitch: 0, zoom: 1, roll: 0 };
+  /** The drive camera's shot where it is on the road (`driveCamera.ts`). */
   private readonly shot = { ...STANDARD };
+  /**
+   * The camera's actual shot and its turn with the road, eased in time
+   * towards those, like a camera operator's: a fast scroll never whips it round.
+   */
+  private readonly eye = {
+    yaw: { x: STANDARD.yaw, v: 0 },
+    tilt: { x: STANDARD.tilt, v: 0 },
+    far: { x: STANDARD.far, v: 0 },
+    zoom: { x: STANDARD.zoom, v: 0 },
+    turn: { x: 0, v: 0 },
+  } satisfies Record<string, Spring>;
+  private eyeYaw = 0;
   private waveNow = 0;
   /** Whether the map is on screen (html[data-drive]). */
   private driving = false;
@@ -1044,7 +1067,10 @@ export class Tour {
       this.drag.returning ||
       this.introState.active ||
       this.viewer !== null ||
-      Math.abs(this.carRoad.v) > 0.05;
+      Math.abs(this.carRoad.v) > 0.05 ||
+      // The drive camera still easing to its shot.
+      Math.abs(this.eye.turn.v) + Math.abs(this.eye.yaw.v) + Math.abs(this.eye.tilt.v) > 0.004 ||
+      Math.abs(this.eye.far.v) + Math.abs(this.eye.zoom.v) > 0.004;
     this.lastScroll = scroll;
     if (moving) this.busyUntil = time + BUSY_SECONDS;
     const since = this.lastFrame < 0 ? 0 : time - this.lastFrame;
@@ -1117,6 +1143,7 @@ export class Tour {
     const camera = this.stage.camera;
     camera.position.y = CAMERA_LIFT * k;
     camera.rotation.x = this.view.pitch * k;
+    camera.rotation.z = this.view.roll * k;
     camera.updateMatrixWorld();
     this.stage.setZoom(lerp(1, this.view.zoom, presence));
 
@@ -1407,7 +1434,7 @@ export class Tour {
     this.carHeading = car.heading;
     this.car.group.visible = presence > 0.001;
     this.car.update(dt, this.carSpeed, time, turn);
-    this.followCar(this.eyeRoad.x);
+    this.followCar(this.eyeRoad.x, dt);
 
     this.trafficTime = advanceTraffic(this.trafficTime, this.car.group.visible ? dt : 0, this.carS);
     this.map.setPresence(presence);
@@ -1425,19 +1452,55 @@ export class Tour {
    * Moves and turns the map under the camera so the car stays a little below
    * the middle of the frame wherever it drives. The angle changes along the
    * road (`driveCamera.ts`): the map turns with the road, so the road keeps
-   * running left to right, plus each stretch's own swing, tilt and distance.
-   * The camera itself never moves sideways: the robot and the ring are placed
-   * in camera space.
+   * running left to right, plus each stretch's own swing, tilt, distance and
+   * lens. All of it eases in time as well (`eye`), so however fast the page
+   * scrolls the camera sweeps round like a camera car's, banking a little
+   * into the turns. The camera itself never moves sideways: the robot and
+   * the ring are placed in camera space.
    */
-  private followCar(distance: number) {
+  private followCar(distance: number, dt: number) {
     const { x, z } = sampleDrive(this.path, distance, this.eyePoint);
-    const shot = shotAt(distance, this.shot);
-    const yaw = roadTurn(this.path, distance) - Math.PI / 2 + shot.yaw;
+    const target = shotAt(distance, this.shot);
+    const turn = roadTurn(this.path, distance);
+    const eye = this.eye;
+    if (this.first) {
+      for (const key of ["yaw", "tilt", "far", "zoom"] as const) {
+        eye[key].x = target[key];
+        eye[key].v = 0;
+      }
+      eye.turn.x = turn;
+      eye.turn.v = 0;
+    } else {
+      for (const key of ["yaw", "tilt", "far", "zoom"] as const) springTo(eye[key], target[key], SHOT_RESPONSE, dt);
+      springTo(eye.turn, turn, TURN_RESPONSE, dt);
+      // Lagging no further than TURN_LAG behind the road, so it stays on the road's right.
+      const lag = eye.turn.x - turn;
+      if (Math.abs(lag) > TURN_LAG) {
+        eye.turn.x = turn + Math.sign(lag) * TURN_LAG;
+        eye.turn.v = 0;
+      }
+    }
+    const shot = {
+      yaw: clamp(eye.yaw.x, -MAX_YAW, MAX_YAW),
+      tilt: Math.max(eye.tilt.x, MIN_TILT),
+      far: eye.far.x,
+      zoom: Math.max(1, eye.zoom.x),
+    };
+    const yaw = eye.turn.x - Math.PI / 2 + shot.yaw;
+    // Banking into the turn, as a camera car's camera does.
+    const yawRate = dt > 0 && !this.first ? (yaw - this.eyeYaw) / dt : 0;
+    this.eyeYaw = yaw;
+    const bank = this.reducedMotion ? 0 : clamp(-yawRate * BANK, -MAX_BANK, MAX_BANK);
+    this.view.roll = damp(this.view.roll, bank, 3, dt);
     // Narrow screens already watch from further back (`viewDistance`): pulling
-    // back further there would bring far more of the map into view on a phone.
+    // back further there would bring far more of the map into view on a phone,
+    // so there the lens stays as long as it needs to keep the car the size it
+    // would be in the shot, and no longer.
     const narrow = this.viewDistance > VIEW_DISTANCE * 1.15;
-    const far = this.viewDistance * (narrow ? Math.min(shot.far, 1.05) : shot.far);
-    const low = this.carLowShare() * far * TAN_HALF_FOV;
+    const shotFar = narrow ? Math.min(shot.far, 1.05) : shot.far * (1 + SPEED_PULL * clamp(Math.abs(this.eyeRoad.v) / 90));
+    const zoom = narrow ? Math.max(1, (shot.zoom * shotFar) / shot.far) : shot.zoom;
+    const far = this.viewDistance * shotFar;
+    const low = (this.carLowShare() * far * TAN_HALF_FOV) / zoom;
     const sin = Math.sin(shot.tilt);
     const cos = Math.cos(shot.tilt);
     // The point `far` along the view axis, then `low` down the screen (camera up is (0, cos, -sin)).
@@ -1449,7 +1512,7 @@ export class Tour {
     const yc = Math.cos(yaw);
     const ys = Math.sin(yaw);
     this.world.rotation.y = yaw;
-    this.view.zoom = 1;
+    this.view.zoom = zoom;
     this.view.pitch = -shot.tilt;
     // The camera rises with the car over the bridge, but only partly, so the climb shows.
     this.world.position.set(tx - (x * yc + z * ys), ty - roadHeight(distance) * BRIDGE_FOLLOW, tz - (-x * ys + z * yc));

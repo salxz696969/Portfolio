@@ -156,8 +156,8 @@ export function overRiver(x: number, z: number, margin = 0) {
 /**
  * The bridge climbs a ramp `BRIDGE_RAMP` long to `BRIDGE_RISE` above the bank,
  * crosses the river level, and comes down the same way: one climb, one descent.
- * Like the Chroy Changvar bridge, it stands high over the water, so the
- * ferries pass under it.
+ * Like the Chroy Changvar bridge, it stands high over the water, the car
+ * ferries crossing below it on either side.
  */
 export const BRIDGE_RISE = 8;
 export const BRIDGE_RAMP = 36;
@@ -177,6 +177,53 @@ export function roadHeight(s: number): number {
 /** The road's rise per unit of road distance at `s` (its slope in the direction of travel). */
 export function roadGrade(s: number): number {
   return (roadHeight(s + 0.05) - roadHeight(s - 0.05)) / 0.1;
+}
+
+/**
+ * Car ferries cross the river beside the bridge, from a landing on one bank
+ * to the other and back, as the Tonle Sap's ferries do: each lane's distance
+ * downstream of the bridge (the camera's side is downstream; the upstream
+ * lane stays far enough off to show over the high deck), and how long a
+ * ferry waits at a landing and takes to cross, in seconds.
+ */
+export const FERRY_LANES = [16, -32] as const;
+export const FERRY_DOCKED = 5;
+export const FERRY_CROSSING = 11;
+/** The ferries' hull: length (across the river) and beam; the landings' link spans reach this far out from the bank. */
+export const FERRY_LENGTH = 14;
+export const FERRY_BEAM = 7.4;
+export const LANDING_SPAN = 3.5;
+/** Gap between a landing's tip and a docked ferry's hull, which its lowered ramp bridges. */
+export const FERRY_RAMP = 1.8;
+
+export interface FerryState {
+  /** The middle of the hull, as a road distance along the bridge's straight. */
+  x: number;
+  /** How far down each ramp is, 0 (raised for sailing) … 1 (resting on the landing). */
+  west: number;
+  east: number;
+}
+
+/**
+ * Where a ferry is `time` seconds into its round trip (`phase` shifts it):
+ * waiting at the west landing with its ramp down, crossing (pulling away and
+ * slowing in to dock smoothly), waiting at the east landing, and back.
+ */
+export function ferryAt(time: number, phase: number, out: FerryState): FerryState {
+  const reach = LANDING_SPAN + FERRY_RAMP + FERRY_LENGTH / 2;
+  const west = RIVER_WEST + reach;
+  const east = RIVER_EAST - reach;
+  const leg = FERRY_DOCKED + FERRY_CROSSING;
+  const t = (((time + phase) % (2 * leg)) + 2 * leg) % (2 * leg);
+  const outbound = t < leg;
+  const u = outbound ? t : t - leg;
+  // Ramp down once tied up, up again before casting off (1.2 s each way).
+  const ramp = u < FERRY_DOCKED ? Math.min(smooth(Math.min(1, u / 1.2)), smooth(Math.min(1, (FERRY_DOCKED - u) / 1.2))) : 0;
+  const crossed = u < FERRY_DOCKED ? 0 : smooth((u - FERRY_DOCKED) / FERRY_CROSSING);
+  out.x = outbound ? west + (east - west) * crossed : east + (west - east) * crossed;
+  out.west = outbound ? ramp : 0;
+  out.east = outbound ? 0 : ramp;
+  return out;
 }
 
 function stop(kind: LandmarkKind, s: number): MapStop {

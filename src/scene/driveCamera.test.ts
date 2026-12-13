@@ -28,6 +28,15 @@ describe("drive camera", () => {
     }
   });
 
+  it("never widens the lens, and pulls back only with a longer one", () => {
+    for (let s = ROUTE_START; s < pathEnd(ROAD); s += 2) {
+      const shot = shotAt(s);
+      expect(shot.zoom).toBeGreaterThanOrEqual(1);
+      // How much wider than the usual view the frame is, at the car's distance: no wider than before.
+      expect(shot.far / shot.zoom).toBeLessThanOrEqual(1.2);
+    }
+  });
+
   it("shows every stop from the usual angle", () => {
     for (const stop of MAP_STOPS.slice(1)) {
       for (const ds of [-15, -1, 5]) expect(shotAt(stop.s + ds)).toEqual(STANDARD);
@@ -40,6 +49,8 @@ describe("drive camera", () => {
       const shot = shotAt(s);
       expect(Math.abs(shot.yaw - previous.yaw)).toBeLessThan(0.05);
       expect(Math.abs(shot.tilt - previous.tilt)).toBeLessThan(0.05);
+      expect(Math.abs(shot.far - previous.far)).toBeLessThan(0.05);
+      expect(Math.abs(shot.zoom - previous.zoom)).toBeLessThan(0.05);
       previous = shot;
     }
   });

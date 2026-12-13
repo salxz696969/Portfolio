@@ -6,7 +6,15 @@ import {
   CITY_END,
   CITY_FRAME,
   CITY_START,
+  FERRY_BEAM,
+  FERRY_CROSSING,
+  FERRY_DOCKED,
+  FERRY_LANES,
+  FERRY_LENGTH,
+  FERRY_RAMP,
+  LANDING_SPAN,
   MAP_STOPS,
+  ferryAt,
   MARKET_END,
   NR3_START,
   PAVEMENT,
@@ -170,6 +178,37 @@ describe("river", () => {
       before = now;
     }
     expect(crossings).toBe(1);
+  });
+});
+
+describe("ferries", () => {
+  it("cross beside the bridge, clear of its deck and piers", () => {
+    for (const lane of FERRY_LANES) {
+      expect(Math.abs(lane)).toBeGreaterThan(STREET / 2 + PAVEMENT + 1 + FERRY_BEAM / 2 + 1);
+      expect(Math.abs(lane)).toBeLessThan(40);
+    }
+  });
+
+  it("stay on the water, sail smoothly, and lower a ramp only at a landing", () => {
+    const state = { x: 0, west: 0, east: 0 };
+    const min = RIVER_WEST + LANDING_SPAN + FERRY_LENGTH / 2;
+    const max = RIVER_EAST - LANDING_SPAN - FERRY_LENGTH / 2;
+    let previous = ferryAt(0, 0, { ...state }).x;
+    let lowest = Infinity;
+    let highest = -Infinity;
+    for (let t = 0; t < 2 * (FERRY_DOCKED + FERRY_CROSSING); t += 0.05) {
+      const { x, west, east } = ferryAt(t, 0, state);
+      expect(x).toBeGreaterThan(min);
+      expect(x).toBeLessThan(max);
+      expect(Math.abs(x - previous)).toBeLessThan(0.2);
+      if (west > 0) expect(x).toBeCloseTo(min + FERRY_RAMP, 6);
+      if (east > 0) expect(x).toBeCloseTo(max - FERRY_RAMP, 6);
+      lowest = Math.min(lowest, x);
+      highest = Math.max(highest, x);
+      previous = x;
+    }
+    // It makes the whole crossing.
+    expect(highest - lowest).toBeGreaterThan(10);
   });
 });
 
