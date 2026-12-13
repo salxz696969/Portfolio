@@ -9,19 +9,26 @@ const ORDER: readonly SocialId[] = ["email", "phone", "linkedin", "github"];
 const LINKS = ORDER.map((id) => socialLinks.find((link) => link.id === id)!);
 
 /**
- * The message form in a pop-up, so visitors can write without scrolling to
- * the end, then the links two to a row on the panel's inset glass.
+ * The message form, then the links on the panel's inset glass. In the pop-up
+ * (so visitors can write without scrolling to the end) the links sit two to a
+ * row; the contact section shows the same panel, and once its container is
+ * wide (`@container` round it) the form spreads out and the links go four
+ * across. `inSection` drops the room the pop-up's close button takes and makes
+ * the heading an h3 under the section's title.
  */
-export function QuickContact({ dict }: { dict: Dictionary }) {
+export function QuickContact({ dict, inSection = false }: { dict: Dictionary; inSection?: boolean }) {
+  const Heading = inSection ? "h3" : "h2";
   return (
-    <div className="px-6 pt-[26px] pb-6 [--contact-placeholder:color-mix(in_srgb,var(--text),var(--muted)_35%)] max-sm:px-[18px] max-sm:pt-6 max-sm:pb-[18px]">
+    <div className="px-6 pt-[26px] pb-6 [--contact-placeholder:color-mix(in_srgb,var(--text),var(--muted)_35%)] max-sm:px-[18px] max-sm:pt-6 max-sm:pb-[18px] @min-[560px]:px-8 @min-[560px]:pt-8 @min-[560px]:pb-8">
       {/* Clear of the close button in the corner. */}
-      <h2 className="pr-10 text-[1.375rem] leading-(--leading-tight) font-bold tracking-[-0.01em]">
+      <Heading
+        className={`text-[1.375rem] leading-(--leading-tight) font-bold tracking-[-0.01em] ${inSection ? "" : "pr-10"}`}
+      >
         {dict.quickContact.title}
-      </h2>
-      <ContactForm dict={dict} variant="panel" />
+      </Heading>
+      <ContactForm dict={dict} />
       <ul
-        className="mt-[18px] mb-0 grid list-none grid-cols-2 ps-0 gap-2.5 border-t-[0.5px] border-line pt-[18px]"
+        className="mt-[18px] mb-0 grid list-none grid-cols-2 ps-0 gap-2.5 border-t-[0.5px] border-line pt-[18px] @min-[560px]:mt-6 @min-[560px]:grid-cols-4 @min-[560px]:pt-6"
         aria-label={dict.social.listLabel}
       >
         {LINKS.map(({ id, href, handle, external }) => (
