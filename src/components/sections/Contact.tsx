@@ -1,13 +1,11 @@
-import { socialLinks } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
-import { ContactForm } from "@/components/contact/ContactForm";
-import { LinkLogo } from "@/components/contact/LinkLogo";
+import { QuickContact } from "@/components/overlays/QuickContact";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 
 /**
- * Contact: the message form in iOS filled fields, then a gray button per
- * link, like the hero's GitHub and LinkedIn buttons, two to a row while the
- * text column is wide enough. Without the 3D tour the text takes the full width.
+ * Contact: the message pop-up's panel, stretched across the text column (the
+ * form spreads out and the links go four across once it is wide enough).
+ * Without the 3D tour the text takes the full width.
  */
 export function Contact({ dict }: { dict: Dictionary }) {
   const t = dict.contact;
@@ -23,27 +21,9 @@ export function Contact({ dict }: { dict: Dictionary }) {
           <SectionTitle number={5} id="contact-title">
             {t.title}
           </SectionTitle>
-
-          <ContactForm dict={dict} />
-
-          <ul
-            className="mt-[26px] grid list-none grid-cols-2 gap-2.5 p-0 @max-[420px]:grid-cols-1"
-            aria-label={dict.social.listLabel}
-          >
-            {socialLinks.map((link) => (
-              <li key={link.id}>
-                <a
-                  className="btn btn-ghost h-12 w-full justify-start px-4"
-                  href={link.href}
-                  data-tooltip={`${dict.social[link.id]}: ${link.handle}`}
-                  {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                >
-                  <LinkLogo id={link.id} />
-                  <span className="overflow-hidden text-ellipsis">{link.handle}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <div className="popup mt-7 rounded-[20px]">
+            <QuickContact dict={dict} inSection />
+          </div>
         </div>
       </div>
     </section>

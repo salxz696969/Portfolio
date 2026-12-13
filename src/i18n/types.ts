@@ -159,9 +159,6 @@ export interface Dictionary {
     emailLabel: string;
     messageLabel: string;
     /** Hints inside the empty fields of the section's form. */
-    namePlaceholder: string;
-    emailPlaceholder: string;
-    messagePlaceholder: string;
     send: string;
     sending: string;
     sent: string;
