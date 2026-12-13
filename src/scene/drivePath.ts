@@ -42,16 +42,25 @@ export function advanceTraffic(time: number, dt: number, distance: number): numb
  * scroll progress.
  *
  * Each stop is `lookAhead` units short of its landmark's road distance.
- * The car drives the whole way at one steady pace, without stopping, so a
- * long stretch (through the city) takes more scrolling than a short one;
- * each stop's card pops up as the car passes its landmark.
+ * The car drives the whole way without stopping, so a long stretch (through
+ * the city) takes more scrolling than a short one; each stop's card pops up
+ * as the car passes its landmark. Where the road is `slow` (its bends, the
+ * bridge) a unit of road takes that many times the scrolling, so at the
+ * same scroll speed the car brakes into a bend and accelerates out of it.
  */
 export interface DrivePlan {
   /** Road distance at each stop, one per landmark. */
   stops: number[];
   /** The start, every stop, then a final stretch past the last landmark. */
   waypoints: number[];
+  /** The scrolling the whole drive takes, in road units at full speed. */
+  span: number;
+  /** Scrolling (in those units) from the start to every `STEP` of road, when the pace varies. */
+  cost: Float64Array | null;
 }
+
+/** Road between the entries of a plan's `cost`. */
+const STEP = 0.5;
 
 export interface DrivePlanOptions {
   /** Road distance of each landmark, in driving order. */
@@ -61,21 +70,58 @@ export interface DrivePlanOptions {
   lookAhead: number;
   /** How far past the last landmark the drive ends. */
   tail: number;
+  /** How many times the scrolling a unit of road at `s` takes (1 or more); 1 everywhere by default. */
+  slow?: (s: number) => number;
 }
 
-export function planDrive({ signs, start = 0, lookAhead, tail }: DrivePlanOptions): DrivePlan {
+export function planDrive({ signs, start = 0, lookAhead, tail, slow }: DrivePlanOptions): DrivePlan {
   const stops = signs.map((sign) => sign - lookAhead);
   const end = (signs.at(-1) ?? 0) + tail;
-  return { stops, waypoints: [start, ...stops, end] };
+  const waypoints = [start, ...stops, end];
+  if (!slow) return { stops, waypoints, span: end - start, cost: null };
+  const n = Math.ceil((end - start) / STEP);
+  const cost = new Float64Array(n + 1);
+  for (let i = 1; i <= n; i++) {
+    const from = start + (i - 1) * STEP;
+    const to = Math.min(end, start + i * STEP);
+    cost[i] = cost[i - 1]! + Math.max(1, slow((from + to) / 2)) * (to - from);
+  }
+  return { stops, waypoints, span: cost[n]!, cost };
 }
 
 /** Road distance for a scroll progress of 0..1. */
 export function distanceAt(plan: DrivePlan, progress: number): number {
-  return lerp(plan.waypoints[0]!, plan.waypoints.at(-1)!, clamp(progress));
+  const start = plan.waypoints[0]!;
+  const end = plan.waypoints.at(-1)!;
+  const { cost } = plan;
+  if (!cost) return lerp(start, end, clamp(progress));
+  const target = clamp(progress) * plan.span;
+  let low = 0;
+  let high = cost.length - 1;
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (cost[middle]! <= target) low = middle;
+    else high = middle;
+  }
+  const a = cost[low]!;
+  const b = cost[high]!;
+  const from = start + low * STEP;
+  const to = Math.min(end, start + high * STEP);
+  return b > a ? lerp(from, to, (target - a) / (b - a)) : from;
+}
+
+/** Scroll progress at which the car reaches road distance `s`. */
+export function progressAt(plan: DrivePlan, s: number): number {
+  const start = plan.waypoints[0]!;
+  const end = plan.waypoints.at(-1)!;
+  const { cost } = plan;
+  if (!cost) return (s - start) / (end - start);
+  const f = clamp((s - start) / STEP, 0, cost.length - 1);
+  const i = Math.min(Math.floor(f), cost.length - 2);
+  return lerp(cost[i]!, cost[i + 1]!, f - i) / plan.span;
 }
 
 /** Scroll progress at which the car reaches stop `index`. */
 export function progressAtStop(plan: DrivePlan, index: number): number {
-  const start = plan.waypoints[0]!;
-  return (plan.stops[index]! - start) / (plan.waypoints.at(-1)! - start);
+  return progressAt(plan, plan.stops[index]!);
 }

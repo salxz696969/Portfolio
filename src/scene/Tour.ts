@@ -11,7 +11,7 @@ import { DRIVE_START, advanceTraffic, distanceAt, planDrive, progressAtStop, sam
 import { leadForSpeed, type PaceZone } from "./pacing";
 import { ScrollPacer } from "./ScrollPacer";
 import { ROAD, ROAD_PLACES, roadHeight } from "./townLayout";
-import { MAX_YAW, MIN_TILT, roadTurn, shotAt, STANDARD } from "./driveCamera";
+import { MAX_YAW, MIN_TILT, roadSlowness, roadTurn, shotAt, STANDARD } from "./driveCamera";
 import { TownMap, onRoadSurface } from "./TownMap";
 import { TownModels } from "./townModels";
 import { newRoadPoint, type RoadPath } from "./roadPath";
@@ -565,7 +565,14 @@ export class Tour {
     const signs = Array.from({ length: Math.min(this.map.stops, this.dom.cards.length) }, (_, i) =>
       this.map.signDistance(i),
     );
-    this.plan = planDrive({ signs, start: DRIVE_START, lookAhead: LOOK_AHEAD, tail: DRIVE_TAIL });
+    // The car brakes into the bends and slows over the river (`roadSlowness`).
+    this.plan = planDrive({
+      signs,
+      start: DRIVE_START,
+      lookAhead: LOOK_AHEAD,
+      tail: DRIVE_TAIL,
+      slow: (s) => roadSlowness(this.path, s),
+    });
     // Home and the school in the morning, the tutoring and the office in the
     // afternoon, the mentoring in the evening and the last internship at night.
     const times = [MORNING, AFTERNOON, AFTERNOON, EVENING, NIGHT];
@@ -623,7 +630,7 @@ export class Tour {
       trigger: this.dom.experience,
       start: "top top",
       end: () => {
-        const scrollDistance = vh() * (distanceAt(this.plan, 1) - DRIVE_START) / DRIVE_UNITS_PER_SCREEN;
+        const scrollDistance = (vh() * this.plan.span) / DRIVE_UNITS_PER_SCREEN;
         this.dom.driveTrack.style.setProperty("--drive-scroll", `${scrollDistance}px`);
         return `+=${scrollDistance}`;
       },

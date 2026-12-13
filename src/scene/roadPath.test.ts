@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cornerRoad, distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad } from "./roadPath";
+import { cornerRoad, easedBend, distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad } from "./roadPath";
 
 // East 40, north 40, west 40: two right-angle corners, turning left then left.
 const points = [
@@ -12,7 +12,8 @@ const radius = 5;
 const road = cornerRoad({ points, radius, startDistance: -10 });
 const at = (s: number) => sampleRoad(road, s, newRoadPoint());
 /** Each corner makes the road this much shorter than the straight lines. */
-const saving = radius * (2 - Math.PI / 2);
+const bend = easedBend(0, Math.PI / 2, radius);
+const saving = 2 * bend.tangent - bend.length;
 
 describe("cornerRoad", () => {
   it("starts at the first point, at startDistance", () => {

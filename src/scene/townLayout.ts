@@ -35,7 +35,7 @@ export const STREET = 8;
 export const PAVEMENT = 1.8;
 /** The robot drives two units to the right of the road centerline. */
 export const DRIVE_LANE = 2;
-/** Radius the road's corners are rounded with: wide, sweeping bends rather than sharp turns. */
+/** The tightest radius of the road's bends, which ease in and out of it: sweeping, never sharp. */
 export const CORNER_RADIUS = 16;
 
 /** Where the road begins, west of home: home, at (0, 0), is distance 0. */
@@ -50,8 +50,8 @@ const ROUTE_LEGS: readonly { heading: number; length: number }[] = [
   { heading: 90, length: 172 }, // 0: the lane past home and Angk Ta Saom market
   { heading: 125, length: 62 }, // 1: right onto National Road 3
   { heading: 95, length: 56 }, // 2: NR3 bends north towards the city
-  { heading: 130, length: 80 }, // 3: Phnom Penh
-  { heading: 62, length: 30 }, // 4: left, towards the river
+  { heading: 130, length: 86 }, // 3: Phnom Penh
+  { heading: 62, length: 40 }, // 4: left, towards the river
   { heading: 135, length: 156 }, // 5: right, over the Chroy Changvar bridge
   { heading: 62, length: 80 }, // 6: left up National Road 6 to CADT
   { heading: 105, length: 60 }, // 7

@@ -22,7 +22,7 @@ export interface RoadPoint {
 export interface CornerRoadOptions {
   /** Corners of the route on the ground plane, in driving order. */
   points: readonly { x: number; z: number }[];
-  /** Radius each corner is rounded off with. */
+  /** The tightest radius of each corner's eased bend. */
   radius: number;
   /** Road distance at the first point (negative to put distance 0 further along). */
   startDistance?: number;
@@ -37,9 +37,35 @@ export const headingOf = (dx: number, dz: number) => Math.atan2(dx, -dz);
 /** `angle` wrapped into -π … π. */
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
+/** How a bend's heading turns along it: eased in and out (its curvature rises from 0 and falls back). */
+const easeTurn = (t: number) => t * t * (3 - 2 * t);
+/** The eased bend is at its tightest in the middle, this many times its average curvature. */
+const EASE_PEAK = 1.5;
+
+/**
+ * A bend from heading `from` to `to`, never tighter than `radius`: its
+ * length, and how far before the corner it starts (and past it it ends),
+ * measured along the straights. Being symmetric, the bend meets both
+ * straights at the same distance from their corner.
+ */
+export function easedBend(from: number, to: number, radius: number) {
+  const length = EASE_PEAK * radius * Math.abs(to - from);
+  const steps = 64;
+  let dx = 0;
+  let dz = 0;
+  for (let i = 0; i < steps; i++) {
+    const heading = lerp(from, to, easeTurn((i + 0.5) / steps));
+    dx += (Math.sin(heading) * length) / steps;
+    dz -= (Math.cos(heading) * length) / steps;
+  }
+  const sx = Math.sin(from) + Math.sin(to);
+  const sz = -Math.cos(from) - Math.cos(to);
+  return { length, tangent: Math.hypot(dx, dz) / Math.hypot(sx, sz) };
+}
+
 /**
  * Builds a road through a list of corners: straight lines between them, each
- * corner rounded off with an arc of `radius`. The heading never wraps, so it
+ * corner rounded off with an eased bend no tighter than `radius`. The heading never wraps, so it
  * can be used for rotations directly.
  */
 export function cornerRoad(options: CornerRoadOptions): RoadPath {
@@ -59,14 +85,18 @@ export function cornerRoad(options: CornerRoadOptions): RoadPath {
     lengths.push(Math.hypot(b.x - a.x, b.z - a.z));
   }
 
-  // Pieces of heading along the road: a straight keeps it, an arc turns it evenly.
+  // Pieces of heading along the road: a straight keeps it; a bend eases its
+  // heading in and out (`easeTurn`), so it tightens gradually from the
+  // straight and opens out again, as a real road's transition curves do,
+  // never tighter than `radius`.
   const pieces: { length: number; from: number; to: number }[] = [];
   let cut = 0;
   for (let i = 0; i < headings.length; i++) {
     const turn = i + 1 < headings.length ? headings[i + 1]! - headings[i]! : 0;
-    const tangent = radius * Math.tan(Math.abs(turn) / 2);
+    const bend = turn !== 0 ? easedBend(headings[i]!, headings[i + 1]!, radius) : null;
+    const tangent = bend?.tangent ?? 0;
     pieces.push({ length: lengths[i]! - cut - tangent, from: headings[i]!, to: headings[i]! });
-    if (turn !== 0) pieces.push({ length: radius * Math.abs(turn), from: headings[i]!, to: headings[i + 1]! });
+    if (bend) pieces.push({ length: bend.length, from: headings[i]!, to: headings[i + 1]! });
     cut = tangent;
   }
   const total = pieces.reduce((sum, piece) => sum + piece.length, 0);
@@ -74,7 +104,9 @@ export function cornerRoad(options: CornerRoadOptions): RoadPath {
   const headingAt = (d: number) => {
     let left = d;
     for (const piece of pieces) {
-      if (left <= piece.length) return lerp(piece.from, piece.to, piece.length > 0 ? left / piece.length : 1);
+      if (left <= piece.length) {
+        return lerp(piece.from, piece.to, piece.length > 0 ? easeTurn(left / piece.length) : 1);
+      }
       left -= piece.length;
     }
     return pieces.at(-1)!.to;

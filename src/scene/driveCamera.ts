@@ -1,6 +1,6 @@
 import { lerp, locate, smoothstep } from "./math";
 import { newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
-import { BRIDGE_EAST, BRIDGE_WEST, CITY_END, CITY_START, MAP_STOPS, NR3_START, RIVER_EAST, RIVER_WEST } from "./townLayout";
+import { BRIDGE_EAST, BRIDGE_WEST, CORNER_RADIUS, CITY_END, CITY_START, MAP_STOPS, NR3_START, RIVER_EAST, RIVER_WEST } from "./townLayout";
 
 /**
  * The drive's camera, which changes its angle along the road like a car
@@ -55,29 +55,30 @@ const HOLD_BEFORE = 16;
 const HOLD_AFTER = 6;
 
 /**
- * Between later stops, the camera moves to one of these and back: a close
- * chase, a long-lens tracking shot from ahead, a crane up. Pulling back
- * comes with a longer lens, so no more of the map comes into view.
+ * Between later stops, the camera moves to one of these and back: in close
+ * behind the car, a long-lens tracking shot from ahead (pulled far back, the
+ * car the same size, the scene behind it flattened), a drone shot from high
+ * above. Phones keep their distance (`Tour.followCar`), so they draw no more.
  */
-const BETWEEN: readonly DriveShot[] = [
-  { yaw: 0.65, tilt: 0.62, far: 0.9, zoom: 1 },
-  { yaw: -0.15, tilt: 0.56, far: 1.35, zoom: 1.3 },
-  { yaw: 0.25, tilt: 0.86, far: 1.1, zoom: 1.05 },
-];
+const CLOSE_CHASE: DriveShot = { yaw: 0.75, tilt: 0.54, far: 0.68, zoom: 1 };
+const LONG_LENS: DriveShot = { yaw: -0.2, tilt: 0.55, far: 1.9, zoom: 1.7 };
+const DRONE: DriveShot = { yaw: 0.3, tilt: 1.02, far: 1.55, zoom: 1 };
+const BETWEEN: readonly DriveShot[] = [CLOSE_CHASE, LONG_LENS, DRONE];
 
 function shots(): Key[] {
   const stops = MAP_STOPS.slice(1).map((stop) => stop.s);
   const keys: Key[] = [
     key(-40, { yaw: 0.5, tilt: 0.74, far: 1, zoom: 1 }), // pulling out of home, over the market's roofs
-    key(24, { yaw: 0.02, tilt: 0.62, far: 0.86, zoom: 1 }), // in close among the stalls, from in front
-    key(NR3_START + 18, { yaw: 0.75, tilt: 0.53, far: 0.9, zoom: 1 }), // out on National Road 3, a low chase
-    key(NR3_START + 70, { yaw: -0.12, tilt: 0.55, far: 1.4, zoom: 1.35 }), // long lens from the side, through the rice fields
-    key(CITY_START - 6, { yaw: 0.2, tilt: 0.72, far: 1.1, zoom: 1.05 }),
-    key(CITY_START + 30, { yaw: 0.45, tilt: 0.9, far: 1.2, zoom: 1.1 }), // Phnom Penh, craned up over the roofs
-    key(CITY_END + 12, { yaw: 0.6, tilt: 0.66, far: 1, zoom: 1 }),
-    key(BRIDGE_WEST + 8, { yaw: 0.8, tilt: 0.53, far: 0.92, zoom: 1 }), // low behind the car, up the ramp
-    key(RIVER - 4, { yaw: -0.4, tilt: 0.58, far: 1.25, zoom: 1.05 }), // wide from downstream: the height, the ferries below
-    key(BRIDGE_EAST + 4, { yaw: 0.35, tilt: 0.64, far: 1.05, zoom: 1 }),
+    key(22, { yaw: 0.05, tilt: 0.58, far: 0.66, zoom: 1 }), // in close among the stalls, from in front
+    key(NR3_START - 4, { yaw: 0.35, tilt: 0.98, far: 1.55, zoom: 1 }), // up and away over the junction onto National Road 3
+    key(NR3_START + 40, CLOSE_CHASE), // down low behind the car
+    key(NR3_START + 90, LONG_LENS), // long lens from the side, through the rice fields
+    key(CITY_START - 4, { yaw: 0.15, tilt: 0.7, far: 1.2, zoom: 1.1 }),
+    key(CITY_START + 28, { yaw: 0.45, tilt: 1.05, far: 1.6, zoom: 1.05 }), // Phnom Penh, craned high over the roofs
+    key(CITY_END + 14, { yaw: 0.65, tilt: 0.6, far: 0.72, zoom: 1 }), // in close round the bend to the river
+    key(BRIDGE_WEST + 10, { yaw: 0.85, tilt: 0.53, far: 0.75, zoom: 1 }), // low behind the car, up the ramp
+    key(RIVER - 2, { yaw: -0.45, tilt: 0.72, far: 1.65, zoom: 1.05 }), // pulled right out from downstream: the height, the ferries below
+    key(BRIDGE_EAST + 6, { yaw: 0.4, tilt: 0.66, far: 1.1, zoom: 1 }),
   ];
   stops.forEach((s, i) => {
     keys.push(key(s - HOLD_BEFORE, STANDARD), key(s + HOLD_AFTER, STANDARD));
@@ -104,6 +105,36 @@ export function shotAt(s: number, out: DriveShot = { ...STANDARD }): DriveShot {
 }
 
 const point = newRoadPoint();
+const ahead = newRoadPoint();
+
+/**
+ * How many times the scrolling a unit of road takes at `s` (`planDrive`'s
+ * `slow`): up to `1 + BEND_SLOW` round a bend at its tightest, eased in well
+ * before it and out after (the bend's sharpness averaged over `BRAKING`
+ * either side), so the car brakes into every bend and pulls out of it; and
+ * `1 + BRIDGE_SLOW` over the river, so the crossing plays out.
+ */
+export const BEND_SLOW = 1.8;
+export const BRIDGE_SLOW = 0.7;
+const BRAKING = 16;
+
+export function roadSlowness(path: RoadPath, s: number): number {
+  const samples = 16;
+  let sum = 0;
+  let weights = 0;
+  for (let i = 0; i <= samples; i++) {
+    const u = (2 * i) / samples - 1;
+    const weight = 1 + Math.cos(Math.PI * u);
+    const at = s + BRAKING * u;
+    const turn = Math.abs(sampleRoad(path, at + 1, ahead).heading - sampleRoad(path, at - 1, point).heading) / 2;
+    // Curvature as a share of the tightest bend's (1 / CORNER_RADIUS).
+    sum += weight * Math.min(1, turn * CORNER_RADIUS);
+    weights += weight;
+  }
+  const bend = sum / weights;
+  const bridge = smoothstep(RIVER_WEST - 14, RIVER_WEST, s) * (1 - smoothstep(RIVER_EAST, RIVER_EAST + 14, s));
+  return 1 + BEND_SLOW * bend + BRIDGE_SLOW * bridge;
+}
 
 /**
  * The road's heading round road distance `s`, a weighted average over
