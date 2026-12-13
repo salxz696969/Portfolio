@@ -1362,7 +1362,10 @@ export class Tour {
     const { x, z } = sampleDrive(this.path, distance, this.eyePoint);
     const shot = shotAt(distance, this.shot);
     const yaw = roadTurn(this.path, distance) - Math.PI / 2 + shot.yaw;
-    const far = this.viewDistance * shot.far;
+    // Narrow screens already watch from further back (`viewDistance`): pulling
+    // back further there would bring far more of the map into view on a phone.
+    const narrow = this.viewDistance > VIEW_DISTANCE * 1.15;
+    const far = this.viewDistance * (narrow ? Math.min(shot.far, 1.05) : shot.far);
     const low = this.carLowShare() * far * TAN_HALF_FOV;
     const sin = Math.sin(shot.tilt);
     const cos = Math.cos(shot.tilt);

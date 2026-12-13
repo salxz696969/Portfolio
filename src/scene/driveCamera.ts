@@ -43,10 +43,14 @@ const RIVER = (RIVER_WEST + RIVER_EAST) / 2;
 const HOLD_BEFORE = 16;
 const HOLD_AFTER = 6;
 
-/** Between later stops, the camera swings to one of these and back. */
+/**
+ * Between later stops, the camera swings to one of these and back. Looking
+ * from further behind (more yaw) or further back (more `far`) brings more of
+ * the map into view, so more to draw: these stay modest.
+ */
 const BETWEEN: readonly DriveShot[] = [
-  { yaw: 0.7, tilt: 0.68, far: 1.05 },
-  { yaw: -0.05, tilt: 0.6, far: 1.1 },
+  { yaw: 0.55, tilt: 0.68, far: 1 },
+  { yaw: -0.05, tilt: 0.62, far: 1.05 },
 ];
 
 function shots(): Key[] {
@@ -54,12 +58,12 @@ function shots(): Key[] {
   const keys: Key[] = [
     key(-40, { yaw: 0.5, tilt: 0.74, far: 1 }), // pulling out of home, over the market's roofs
     key(22, { yaw: 0.05, tilt: 0.66, far: 1.05 }), // the market, seen from in front
-    key(NR3_START + 18, { yaw: 0.8, tilt: 0.54, far: 0.95 }), // out on National Road 3, low behind the car
+    key(NR3_START + 18, { yaw: 0.7, tilt: 0.54, far: 0.95 }), // out on National Road 3, low behind the car
     key(NR3_START + 70, { yaw: -0.15, tilt: 0.58, far: 1.05 }), // round to the front, through the rice fields
     key(CITY_START + 10, { yaw: 0.4, tilt: 0.82, far: 1.15 }), // Phnom Penh, high over the roofs
     key(CITY_END + 6, { yaw: 0.65, tilt: 0.7, far: 1.05 }),
-    key(RIVER - 22, { yaw: 0.75, tilt: 0.56, far: 1.1 }), // up the bridge from behind
-    key(RIVER + 6, { yaw: -0.3, tilt: 0.54, far: 1.3 }), // across the river, wide, from downstream
+    key(RIVER - 22, { yaw: 0.65, tilt: 0.56, far: 1.05 }), // up the bridge from behind
+    key(RIVER + 6, { yaw: -0.3, tilt: 0.56, far: 1.2 }), // across the river, wide, from downstream (open water: little to draw)
   ];
   stops.forEach((s, i) => {
     keys.push(key(s - HOLD_BEFORE, STANDARD), key(s + HOLD_AFTER, STANDARD));
