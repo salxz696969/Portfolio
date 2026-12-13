@@ -151,7 +151,7 @@ const CAR_BANNER_GAP = 44;
 /** Camera height while the road is on screen. */
 const CAMERA_LIFT = 2;
 /** How much of the bridge's rise the camera follows. */
-const BRIDGE_FOLLOW = 0.6;
+const BRIDGE_FOLLOW = 0.7;
 /** How quickly the car (and the camera) catch up with the scroll; lower is lazier. */
 const DRIVE_RESPONSE = 3;
 /** How high the robot jumps out of the seat before it stands up and leaves (world units). */

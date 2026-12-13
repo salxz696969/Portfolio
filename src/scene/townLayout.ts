@@ -36,12 +36,11 @@ export const CITY_START = 70;
 export const CITY_END = CITY_START + 50;
 
 /**
- * Leaving the city, the road crosses a river on a bridge, as the roads out
- * of Phnom Penh cross the Tonle Sap, the Mekong or the Bassac. The river runs
+ * Leaving the city, the road crosses a river on a high bridge. The river runs
  * north to south across the whole map, its water `RIVER_DEPTH` below the bank.
  */
-export const RIVER_WEST = CITY_END + 16;
-export const RIVER_EAST = RIVER_WEST + 22;
+export const RIVER_WEST = CITY_END + 26;
+export const RIVER_EAST = RIVER_WEST + 28;
 export const RIVER_DEPTH = 2.4;
 
 /** Whether something `margin` wide at east-west position `x` would stand in the river or on its walls. */
@@ -53,9 +52,9 @@ export function overRiver(x: number, margin = 0) {
  * The bridge climbs ramps `BRIDGE_RAMP` long to `BRIDGE_RISE` above the bank
  * at the river's edges, and arches `BRIDGE_ARCH` higher over the middle.
  */
-export const BRIDGE_RISE = 1.6;
-export const BRIDGE_ARCH = 0.5;
-export const BRIDGE_RAMP = 14;
+export const BRIDGE_RISE = 4.5;
+export const BRIDGE_ARCH = 1.2;
+export const BRIDGE_RAMP = 24;
 export const BRIDGE_WEST = RIVER_WEST - BRIDGE_RAMP;
 export const BRIDGE_EAST = RIVER_EAST + BRIDGE_RAMP;
 
@@ -80,7 +79,7 @@ export function roadGrade(x: number): number {
 }
 
 /** Where the road turns north after the bridge, towards the school. */
-const JOG = RIVER_EAST + 26;
+const JOG = BRIDGE_EAST + 12;
 
 /** The road, corner by corner: east, with a jog to the north and back between stops. */
 export const ROUTE: readonly { x: number; z: number }[] = [
