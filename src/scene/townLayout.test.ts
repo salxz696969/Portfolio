@@ -106,7 +106,14 @@ describe("river", () => {
     expect(roadHeight(BRIDGE_WEST)).toBe(0);
     expect(roadHeight(BRIDGE_EAST)).toBe(0);
     expect(roadHeight(RIVER_WEST)).toBeGreaterThan(4);
-    expect(roadHeight((RIVER_WEST + RIVER_EAST) / 2)).toBeGreaterThan(roadHeight(RIVER_WEST));
+    // Level across the water: it climbs only on the west ramp and only falls on the east one.
+    expect(roadHeight((RIVER_WEST + RIVER_EAST) / 2)).toBe(roadHeight(RIVER_WEST));
+    for (let x = BRIDGE_WEST; x < BRIDGE_EAST; x += 0.25) {
+      const grade = roadGrade(x);
+      if (x < RIVER_WEST) expect(grade).toBeGreaterThanOrEqual(0);
+      else if (x > RIVER_EAST) expect(grade).toBeLessThanOrEqual(0);
+      else expect(grade).toBeCloseTo(0, 2);
+    }
     // Every height off the bridge is 0, and the bridge's ramps lie on the eastbound straight.
     for (let s = ROUTE_START; s < pathEnd(road); s += 0.5) {
       sampleRoad(road, s, point);
@@ -118,7 +125,7 @@ describe("river", () => {
     // A gentle climb, without a kink.
     let previous = roadGrade(BRIDGE_WEST);
     for (let x = BRIDGE_WEST; x <= BRIDGE_EAST; x += 0.25) {
-      expect(Math.abs(roadGrade(x))).toBeLessThan(0.3);
+      expect(Math.abs(roadGrade(x))).toBeLessThan(0.35);
       expect(Math.abs(roadGrade(x) - previous)).toBeLessThan(0.02);
       previous = roadGrade(x);
     }

@@ -49,11 +49,10 @@ export function overRiver(x: number, margin = 0) {
 }
 
 /**
- * The bridge climbs ramps `BRIDGE_RAMP` long to `BRIDGE_RISE` above the bank
- * at the river's edges, and arches `BRIDGE_ARCH` higher over the middle.
+ * The bridge climbs a ramp `BRIDGE_RAMP` long to `BRIDGE_RISE` above the bank,
+ * crosses the river level, and comes down the same way: one climb, one descent.
  */
-export const BRIDGE_RISE = 4.5;
-export const BRIDGE_ARCH = 1.2;
+export const BRIDGE_RISE = 5;
 export const BRIDGE_RAMP = 24;
 export const BRIDGE_WEST = RIVER_WEST - BRIDGE_RAMP;
 export const BRIDGE_EAST = RIVER_EAST + BRIDGE_RAMP;
@@ -69,8 +68,7 @@ export function roadHeight(x: number): number {
   if (x <= BRIDGE_WEST || x >= BRIDGE_EAST) return 0;
   if (x < RIVER_WEST) return BRIDGE_RISE * smooth((x - BRIDGE_WEST) / BRIDGE_RAMP);
   if (x > RIVER_EAST) return BRIDGE_RISE * smooth((BRIDGE_EAST - x) / BRIDGE_RAMP);
-  const arch = Math.sin((Math.PI * (x - RIVER_WEST)) / (RIVER_EAST - RIVER_WEST));
-  return BRIDGE_RISE + BRIDGE_ARCH * arch * arch;
+  return BRIDGE_RISE;
 }
 
 /** The road's rise per unit east at `x` (its slope going east). */

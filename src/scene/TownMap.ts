@@ -58,6 +58,9 @@ const BATCH_LENGTH = 64;
  */
 const ONCOMING_LANE = 1.2;
 const PARKED = STREET / 2 - 0.9;
+/** Car ferries on the river, and how fast they sail (units a second). */
+const FERRIES = 2;
+const FERRY_SPEED = 2.2;
 
 /** Things that move: a model's instanced meshes, and where each copy is at a time. */
 interface Movers {
@@ -170,9 +173,12 @@ class Batch {
   private readonly scale = new Vector3();
   private readonly up = new Vector3(0, 1, 0);
 
+  /** `chunk`: how much road one instanced mesh covers; Infinity builds a single mesh. */
+  constructor(private readonly chunk = BATCH_LENGTH) {}
+
   /** A unit shape scaled to (w, h, d), its base at y (centred shapes are lifted by h / 2). */
   add(x: number, y: number, z: number, w: number, h: number, d: number, color: Color | number, turn = 0, centred = true) {
-    const index = Math.floor(x / BATCH_LENGTH);
+    const index = Number.isFinite(this.chunk) ? Math.floor(x / this.chunk) : 0;
     let chunk = this.chunks.get(index);
     if (!chunk) this.chunks.set(index, (chunk = { matrices: [], colors: [] }));
     this.position.set(x, centred ? y + h / 2 : y, z);
@@ -225,6 +231,9 @@ export class TownMap {
   private trafficSample: number | undefined;
   private readonly updateWalkers: (time: number, distance: number) => void;
   private readonly scratch = new Matrix4();
+  /** Car ferries sailing down the river, moved by `update`. */
+  private readonly ferries: { group: Group; offset: number }[] = [];
+  private ferryRange = { from: 0, length: 1 };
   private citySign: PlaceSign | null = null;
   private places = { home: "", city: "" };
 
@@ -261,6 +270,7 @@ export class TownMap {
     this.buildLamps(path);
     this.buildMovers(path);
     this.updateWalkers = this.buildWalkers(path);
+    this.buildFerries(path);
     this.buildDepthPass();
     this.applyPools();
     this.update(0, 0, true, 0);
@@ -397,7 +407,7 @@ export class TownMap {
     }
 
     // The road climbs on earth ramps between retaining walls, then crosses on
-    // an arched concrete deck with a darker fascia along each side, on two
+    // a level concrete deck with a darker fascia along each side, on two
     // girders and two piers standing in the water. Each piece follows the
     // road's height (`roadHeight`), swept along the bridge.
     const sweeps = new Map<number, BufferGeometry[]>();
@@ -716,6 +726,60 @@ export class TownMap {
     }
   }
 
+  /**
+   * Car ferries sailing down the river towards the camera, between the
+   * bridge's piers: a blue steel barge with its ramps up, a small white
+   * wheelhouse at the stern and cars parked on the deck. Each ferry's boxes
+   * are one instanced mesh; they wrap round out of sight, behind the camera
+   * and past the map's faded far edge.
+   */
+  private buildFerries(path: RoadPath) {
+    const kit = this.kit;
+    const models = kit.models;
+    const point = newRoadPoint();
+    sampleRoad(path, nearestDistance(path, (RIVER_WEST + RIVER_EAST) / 2, 0), point);
+    this.ferryRange = { from: point.z - 150, length: 240 };
+    const lane = (RIVER_WEST + RIVER_EAST) / 2;
+    const water = -RIVER_DEPTH;
+    const deck = water + 0.4;
+    const length = 12;
+    const cars = models?.keys("kk-car-").filter((key) => models.parts(key).length) ?? [];
+    const random = seeded(23);
+
+    for (let i = 0; i < FERRIES; i++) {
+      const ferry = new Group();
+      ferry.position.x = lane;
+      const boxes = new Batch(Infinity);
+      boxes.add(0, water - 0.5, 0, 4.2, 0.9, length, 0x2f5d8a);
+      boxes.add(0, water + 0.12, 0, 4.26, 0.14, length + 0.06, 0xf1efe8);
+      boxes.add(0, deck, 0, 3.9, 0.05, length - 0.3, 0x7d8288);
+      for (const side of [-1, 1]) {
+        boxes.add(side * 2.02, deck, 0.4, 0.12, 0.5, length - 1.4, 0xf1efe8);
+        // Its ramps, raised while it sails.
+        boxes.add(0, deck, side * (length / 2 + 0.05), 3.4, 0.7, 0.12, 0x5a5f66);
+      }
+      // The wheelhouse at the stern (the ferry sails towards +z).
+      boxes.add(1.1, deck, -length / 2 + 1.3, 1.7, 1.5, 1.8, 0xf1efe8);
+      boxes.add(1.1, deck + 0.9, -length / 2 + 1.3, 1.75, 0.35, 1.85, 0x2b3a4a);
+      boxes.add(1.1, deck + 1.5, -length / 2 + 1.3, 2, 0.12, 2.1, 0x2f5d8a);
+
+      // Cars in a row ahead of the wheelhouse.
+      const slots = [-0.9, 2.9];
+      for (const [k, z] of slots.entries()) {
+        const x = k === 0 ? -0.75 : -0.1;
+        const turn = random() < 0.5 ? 0 : Math.PI;
+        const key = cars.length ? kit.pick(cars) : "";
+        if (!key || !kit.model(ferry, key, x, z, KAYKIT_SCALE, turn, undefined, deck + 0.05)) {
+          boxes.add(x, deck, z, 1.7, 0.8, 3.4, kit.pick([0xc94f3d, 0xe8e4da, 0x3d6f9c]));
+          boxes.add(x, deck + 0.8, z - 0.2, 1.5, 0.6, 1.8, 0x2b3a4a);
+        }
+      }
+      boxes.addTo(ferry, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
+      this.group.add(ferry);
+      this.ferries.push({ group: ferry, offset: (i * this.ferryRange.length) / FERRIES + 40 });
+    }
+  }
+
   /** Reuse a small number of skinned people along the camera's stretch of pavement. */
   private buildWalkers(path: RoadPath) {
     const random = seeded(315);
@@ -810,6 +874,13 @@ export class TownMap {
       }
     }
     const peopleTime = animatePeople ? time : 0;
+    const { from, length } = this.ferryRange;
+    for (const [i, { group, offset }] of this.ferries.entries()) {
+      group.position.z = from + ((offset + peopleTime * FERRY_SPEED) % length);
+      // A slow bob and roll on the current.
+      group.position.y = Math.sin(peopleTime * 1.1 + i * 2) * 0.04;
+      group.rotation.z = Math.sin(peopleTime * 0.8 + i) * 0.012;
+    }
     this.updateWalkers(peopleTime, distance);
     this.landmarks.forEach(({ animate }, index) => {
       animate?.(Math.abs(distance - this.distances[index]!) < 58 ? peopleTime : undefined);
