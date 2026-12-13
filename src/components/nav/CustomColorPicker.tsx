@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import type { Dictionary } from "@/i18n";
 import { cssColorToHex, hexToHsv, hsvToHex, type Hsv } from "@/lib/accent";
 import { setCustomAccent } from "@/lib/theme";
@@ -9,6 +9,8 @@ import styles from "./CustomColorPicker.module.css";
 const unit = (value: number) => Math.max(0, Math.min(value, 1));
 
 const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const COLOR_INPUT =
+  "h-11 w-full rounded-[10px] border-0 bg-(--popup-inset) px-3.5 py-0 font-code text-[13px] text-fg shadow-[inset_0_0_0_1px_var(--line)] outline-none transition-shadow duration-200 placeholder:text-muted placeholder:opacity-100 focus:shadow-[0_0_0_2px_rgb(var(--accent-rgb)/0.55)]";
 
 export function CustomColorPicker({
   color,
@@ -20,7 +22,6 @@ export function CustomColorPicker({
   const [[hue, saturation, brightness], setHsv] = useState(() => hexToHsv(color));
   const [draft, setDraft] = useState<{ value: string; valid: boolean } | null>(null);
   const context = useRef<CanvasRenderingContext2D | null>(null);
-  const errorId = useId();
   const hueColor = `hsl(${hue * 360} 100% 50%)`;
   const invalid = draft?.valid === false;
 
@@ -55,10 +56,9 @@ export function CustomColorPicker({
     <div className="grid origin-top animate-[var(--popup-enter,none)] gap-3 px-[7px] pt-2 pb-1.5">
       <div className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-2">
         <span className="size-11 rounded-xl border border-line" style={{ backgroundColor: color }} aria-hidden="true" />
-        {/* The label notches the field's top border (a legend), so no fill has to hide the line on the glass. */}
-        <div className="relative min-w-0">
+        <div className="min-w-0">
           <input
-            className={`relative h-10 w-full rounded-lg border-0 bg-transparent px-3 py-0 font-code text-[13px] leading-[normal] text-fg placeholder:text-muted ${FOCUS_RING}`}
+            className={COLOR_INPUT}
             type="text"
             aria-label={labels.color}
             value={draft?.value ?? color.toUpperCase()}
@@ -66,25 +66,13 @@ export function CustomColorPicker({
             spellCheck={false}
             autoComplete="off"
             aria-invalid={invalid || undefined}
-            aria-describedby={invalid ? errorId : undefined}
             onChange={(event) => updateText(event.target.value)}
             onBlur={() => setDraft(null)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !invalid) event.currentTarget.blur();
             }}
           />
-          <fieldset
-            className="pointer-events-none absolute inset-x-0 -top-1.5 bottom-0 m-0 min-w-0 rounded-lg border border-line px-2 py-0"
-            aria-hidden="true"
-          >
-            <legend className="px-1 text-[11px] leading-3 text-muted">{labels.color}</legend>
-          </fieldset>
         </div>
-        {invalid && (
-          <span id={errorId} className="col-start-2 text-[11px] leading-[1.25] text-muted">
-            {labels.invalid}
-          </span>
-        )}
       </div>
 
       {/* Saturation across, brightness up, over the hue. */}
