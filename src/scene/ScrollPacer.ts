@@ -33,6 +33,12 @@ export class ScrollPacer {
     this.zones = zones;
   }
 
+  /** A link's scroll goes where it was sent: drop a flick and the wheel's hold. */
+  release() {
+    this.flingGoal = null;
+    this.lastWheel = Number.NEGATIVE_INFINITY;
+  }
+
   /** Lenis's `virtualScroll` hook: limits the event's delta, or cancels the event (returns false). */
   readonly onInput = (data: VirtualScrollData): boolean => {
     const lenis = this.lenis;

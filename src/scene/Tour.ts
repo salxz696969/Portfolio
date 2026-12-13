@@ -214,6 +214,14 @@ const VIEWER_ROBOT = { height: 0.34, right: 0.06, top: 0.18, yaw: -0.45 };
 /** How much of the gap to its target Lenis closes each frame. */
 const LENIS_LERP = 0.1;
 /**
+ * A section link's trip: the page speeds to the section (`base` plus
+ * `perRootScreen` per √screen of the way, at most `max` seconds) while the
+ * scene ignores what it passes. The 3D background fades out over the first
+ * `fadeOut` of the way and back in over `fadeIn` seconds after, and the robot
+ * surfs over to its new place, settling for `settle` seconds after arrival.
+ */
+const TRIP = { base: 0.45, perRootScreen: 0.12, max: 0.95, fadeOut: 0.3, fadeIn: 0.35, settle: 0.7, settleResponse: 6 };
+/**
  * The scroll's speed limit per section (`pacing.ts`), so a fast scroll can't
  * fly past what each shows: in screen heights a second, and how far before
  * the first stop (screens; as the section comes into view) and after the
@@ -247,6 +255,13 @@ interface AnchorBox {
 }
 
 const newPose = (): Pose => ({ position: new Vector3(), quaternion: new Quaternion(), scale: 1 });
+const copyPose = (from: Pose, to: Pose) => {
+  to.position.copy(from.position);
+  to.quaternion.copy(from.quaternion);
+  to.scale = from.scale;
+};
+/** The stations whose pose is known from the page's layout alone, wherever the scene is. */
+const FIXED_STATIONS: ReadonlySet<Station> = new Set(["hero", "about", "contact"]);
 
 function required<T extends Element>(selector: string, root: ParentNode = document): T {
   const element = root.querySelector<T>(selector);
@@ -368,6 +383,19 @@ export class Tour {
 
   // Smoothed state carried between frames.
   private first = true;
+  /** A section link jumped the page: the scene snaps to the new place on the next frame. */
+  private jumped = false;
+  /** This frame snaps the scene instead of easing (the first frame, or after a jump). */
+  private snapNow = true;
+  /** A section link's trip in progress (scroll from and to, ticker start and length in seconds). */
+  private trip: { from: number; to: number; start: number; seconds: number } | null = null;
+  /** When the last trip arrived (ticker seconds). */
+  private arrivedAt = Number.NEGATIVE_INFINITY;
+  /** Until when (ticker seconds) the robot still glides after a trip, and how lazily. */
+  private glideUntil = -1;
+  private glideResponse = 11;
+  /** The main canvas's opacity as last written. */
+  private canvasFade = "";
   /** Which tech-stack panel is at the front (continuous), and how fast that changes. */
   private deckPos = 0;
   private deckSpeed = 0;
@@ -432,6 +460,8 @@ export class Tour {
    * which one is in the middle (continuous, wrapping; it slides to `target`).
    */
   private galleryItem: Element | null = null;
+  /** The project marked `data-active`, as last written. */
+  private frontProject = -1;
   private galleryShots: HTMLImageElement[] = [];
   private tabletAt = 0;
   private tabletTarget = 0;
@@ -483,6 +513,8 @@ export class Tour {
   private readonly rootPoint: ScreenPoint = { x: 0, y: 0, visible: false };
   private readonly robotVelocity = new Vector3();
   private readonly smoothPose = newPose();
+  /** Where the robot set off on a section link's trip. */
+  private readonly tripHold = newPose();
   /** Whether the robot is on the top canvas (over every element), not in the road scene. */
   private robotOnTop = false;
   /**
@@ -660,12 +692,12 @@ export class Tour {
       [this.map.group, this.deck.group],
       [this.robot.root, this.deck.touchScreen, this.car.group],
     );
-    // Lenis can scroll through an overflow lock via its anchor handler, so
-    // only attach that handler once startup is done. Keep native scrolling
-    // for visitors who prefer reduced motion.
+    // In-page links are handled here (`onLinkClick`), not by Lenis's anchor
+    // handler, and only once startup is done. Keep native scrolling for
+    // visitors who prefer reduced motion.
+    document.addEventListener("click", this.onLinkClick);
     if (!this.reducedMotion) {
       this.lenis = new Lenis({
-        anchors: true,
         lerp: LENIS_LERP,
         // The pacer holds wheel and touch input to the speed limit (`pacing.ts`);
         // Lenis handles touch too, so a phone's swipes can be limited.
@@ -734,6 +766,7 @@ export class Tour {
     ScrollTrigger.config({ autoRefreshEvents: "visibilitychange,DOMContentLoaded,load,resize" });
     disposeViewport();
     document.removeEventListener(GALLERY_STEP, this.onGalleryStep);
+    document.removeEventListener("click", this.onLinkClick);
     this.viewerWatch.disconnect();
     this.projectWatch.disconnect();
     this.stage.mountTop(null);
@@ -778,6 +811,64 @@ export class Tour {
   private readonly lenisFrame = (time: number) => {
     this.lenis?.raf(time * 1000);
     this.pacer.update();
+  };
+
+  /**
+   * An in-page link (the section rail, the tab bar, the hero's buttons): the
+   * page speeds to the section (`TRIP`) and the scene ignores what it passes.
+   * The 3D background holds still and fades out, the robot surfs straight
+   * over to its place there, and on arrival the background snaps to the
+   * section (the drum, the projects, the car and camera) and fades back in.
+   * A plain smooth scroll ran the scene through every trick on the way. A
+   * sticky section (the drive's) is measured where its track starts, not
+   * where it sticks.
+   */
+  private readonly onLinkClick = (event: MouseEvent) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="#"]');
+    const id = link?.hash.slice(1);
+    const target = id ? document.getElementById(decodeURIComponent(id)) : null;
+    if (!target || this.lenis?.isStopped) return;
+    event.preventDefault();
+    // A sticky section's box is where it sticks: its track starts where it does.
+    const start = getComputedStyle(target).position === "sticky" ? (target.parentElement ?? target) : target;
+    const top = Math.max(0, start.getBoundingClientRect().top + window.scrollY);
+    this.pacer.release();
+    const from = this.trip ? this.trip.from : (this.lenis?.animatedScroll ?? window.scrollY);
+    const screens = Math.abs(top - window.scrollY) / window.innerHeight;
+    if (this.lenis && screens > 0.05) {
+      const seconds = Math.min(TRIP.base + TRIP.perRootScreen * Math.sqrt(screens), TRIP.max);
+      if (!this.trip) copyPose(this.smoothPose, this.tripHold);
+      this.trip = { from, to: top, start: gsap.ticker.time, seconds };
+      this.glideResponse = 3.5 / seconds;
+      this.lenis.scrollTo(top, {
+        duration: seconds,
+        easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
+        lock: true,
+        force: true,
+        onComplete: this.endTrip,
+      });
+    } else {
+      if (this.lenis) this.lenis.scrollTo(top, { immediate: true });
+      else window.scrollTo({ top, behavior: "instant" });
+      this.jumped = true;
+    }
+    // From the keyboard (the skip link), move focus there as the browser would.
+    if (event.detail === 0) {
+      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    }
+  };
+
+  /** The trip has arrived: the background snaps to the section and fades back in. */
+  private readonly endTrip = () => {
+    if (!this.trip) return;
+    this.trip = null;
+    this.jumped = true;
+    this.arrivedAt = gsap.ticker.time;
+    this.glideUntil = this.arrivedAt + TRIP.settle;
+    this.glideResponse = TRIP.settleResponse;
   };
 
   private resizeTimer = 0;
@@ -1073,6 +1164,8 @@ export class Tour {
       this.drag.active ||
       this.drag.returning ||
       this.introState.active ||
+      this.trip !== null ||
+      time < this.glideUntil + TRIP.fadeIn ||
       this.viewer !== null ||
       Math.abs(this.carRoad.v) > 0.05 ||
       // The drive camera still easing to its shot.
@@ -1083,25 +1176,51 @@ export class Tour {
     const since = this.lastFrame < 0 ? 0 : time - this.lastFrame;
     if (this.lastFrame >= 0 && since < (time < this.busyUntil ? BUSY_INTERVAL : IDLE_INTERVAL)) return;
     this.lastFrame = time;
+    // A trip that never reported its end (interrupted) ends here.
+    if (this.trip && time > this.trip.start + this.trip.seconds + 0.3) this.endTrip();
+    const trip = this.trip;
+    this.snapNow = this.first || this.jumped;
+    this.jumped = false;
     const dt = Math.min(since, 1 / 20);
-    this.frameScroll = scroll;
+    // On a trip the scene holds where it set off from; only the robot moves on.
+    const at = trip ? trip.from : scroll;
+    this.frameScroll = at;
     this.pageScroll = window.scrollY;
     const vh = this.stage.height;
     const s = this.stations;
 
     // How far into the road "space" we are (0 outside, 1 while driving).
     // The map fades in slowly, over the open sky below the projects (Projects.module.css).
-    const enter = progressBetween(s.carIn - 1.6 * vh, s.carIn, scroll);
-    const leave = 1 - progressBetween(s.carOut, s.carOut + vh, scroll);
+    const enter = progressBetween(s.carIn - 1.6 * vh, s.carIn, at);
+    const leave = 1 - progressBetween(s.carOut, s.carOut + vh, at);
     const presence = Math.min(enter, leave);
-    const leaving = scroll > s.carOut;
+    const leaving = at > s.carOut;
+
+    // The background fades out on a trip and back in after (with no top
+    // canvas the robot is on the main one, so it stays).
+    const tripShare = trip ? clamp((time - trip.start) / trip.seconds, 0, 1) : 1;
+    const fade = !this.stage.hasTop
+      ? 1
+      : trip
+        ? 1 - smoothstep(0, TRIP.fadeOut, tripShare)
+        : smoothstep(0, TRIP.fadeIn, time - this.arrivedAt);
+    const canvasFade = fade > 0.999 ? "" : fade.toFixed(3);
+    if (canvasFade !== this.canvasFade) {
+      this.canvasFade = canvasFade;
+      this.stage.canvas.style.opacity = canvasFade;
+    }
 
     // Flying over the page, except near the road, where it rides in the car.
-    this.setRobotOnTop(this.stage.hasTop && (presence < 0.02 || this.viewer !== null));
+    this.setRobotOnTop(this.stage.hasTop && (presence < 0.02 || this.viewer !== null || trip !== null));
     this.updateDrag(dt);
-    this.updateDrive(dt, time, presence, leaving);
-    this.updateCamera(presence);
-    if (scroll > s.carIn && scroll < s.carOut && !this.viewer) {
+    if (!trip) this.updateDrive(dt, time, presence, leaving);
+    // The car draws on the top canvas with the robot, so the fade misses it:
+    // it goes with the map instead of floating over the page.
+    if (fade < 0.5) this.car.group.visible = false;
+    this.updateCamera(presence, fade);
+    if (trip) {
+      // Held still while the page speeds past.
+    } else if (scroll > s.carIn && scroll < s.carOut && !this.viewer) {
       // The hologram and project rail are off-screen during the drive.
       // Skip their per-frame DOM measurements, including on a direct jump here.
       this.deck.group.visible = false;
@@ -1109,11 +1228,12 @@ export class Tour {
       this.updateDeck(dt, time);
       this.updateProjects(dt);
     }
+    // On a trip the robot heads for where it stands at the section.
     const segment = locate(
       STATIONS.map((id) => s[id]),
-      scroll,
+      trip ? trip.to : scroll,
     );
-    const center = scroll + vh / 2;
+    const center = at + vh / 2;
     const aboutView = center < s.about ? "before" : center < this.aboutEnd ? "inside" : "after";
     const entering = this.aboutView === "before" && aboutView === "inside";
     const exiting = this.aboutView === "inside" && aboutView === "before";
@@ -1135,7 +1255,7 @@ export class Tour {
         ? turn.progress >= 0.5 === (turn.kind === "enter")
         : aboutView === "inside";
     this.robot.screen.setAboutPortrait(portrait);
-    this.updateRobot(dt, time, segment.index, segment.t);
+    this.updateRobot(dt, time, segment.index, segment.t, trip ? tripShare : null);
 
     this.stage.scene.updateMatrixWorld();
     // The cards and the bubble may read layout: before the handle's size changes it.
@@ -1145,7 +1265,7 @@ export class Tour {
     this.stage.render();
   };
 
-  private updateCamera(presence: number) {
+  private updateCamera(presence: number, fade: number) {
     const k = smoothstep(0, 1, presence);
     const camera = this.stage.camera;
     camera.position.y = CAMERA_LIFT * k;
@@ -1161,8 +1281,8 @@ export class Tour {
       document.documentElement.toggleAttribute("data-drive", driving);
     }
 
-    const opacity = presence.toFixed(3);
-    const visibility = presence > 0.001 ? "visible" : "hidden";
+    const opacity = (presence * fade).toFixed(3);
+    const visibility = presence * fade > 0.001 ? "visible" : "hidden";
     if (`${opacity} ${visibility}` !== this.spaceStyle) {
       this.spaceStyle = `${opacity} ${visibility}`;
       const space = this.dom.space.style;
@@ -1184,8 +1304,8 @@ export class Tour {
     const target = deckPosition(this.stackTrigger.progress, this.deck.count);
     if (this.stackTrigger.isActive) this.announce("stack", clamp(Math.round(target), 0, this.deck.count - 1));
     const previous = this.deckPos;
-    this.deckPos = damp(this.deckPos, target, 6, dt);
-    this.deckSpeed = damp(this.deckSpeed, dt > 0 ? (this.deckPos - previous) / dt : 0, 8, dt);
+    this.deckPos = this.snapNow ? target : damp(this.deckPos, target, 6, dt);
+    this.deckSpeed = this.snapNow ? 0 : damp(this.deckSpeed, dt > 0 ? (this.deckPos - previous) / dt : 0, 8, dt);
 
     // While the drum turns, the robot swipes its touch screen like a tablet:
     // stroke after stroke the way the drum is going, finishing the stroke it
@@ -1236,12 +1356,16 @@ export class Tour {
     const centres = layout.items.map((y) => y - scroll);
     if (centres.length !== items.length) return;
     const target = listPosition(centres, robotY);
-    this.projectPos = this.first ? target : damp(this.projectPos, target, RAIL_RESPONSE, dt);
+    this.projectPos = this.snapNow ? target : damp(this.projectPos, target, RAIL_RESPONSE, dt);
     const pos = this.projectPos;
     const side = railSide(pos);
 
     const front = clamp(Math.round(pos), 0, items.length - 1);
-    items.forEach((item, i) => item.toggleAttribute("data-active", i === front));
+    // Written only when the project in front changes (a write a frame restyles the list).
+    if (front !== this.frontProject) {
+      this.frontProject = front;
+      items.forEach((item, i) => item.toggleAttribute("data-active", i === front));
+    }
     // A station lights once the line's lit part (down to robotY) reaches it;
     // --reach (how far past it the lit part runs) lets the CSS light the
     // line's green stretch round it down to the same point.
@@ -1422,9 +1546,11 @@ export class Tour {
     // It waits at home for the robot and, once you scroll past, drives off out of town.
     const departing = leaving ? (1 - presence) ** 2 * 48 : 0;
     const carTarget = distance + departing;
-    if (this.first) {
+    if (this.snapNow) {
       this.carRoad.x = carTarget;
+      this.carRoad.v = 0;
       this.eyeRoad.x = distance;
+      this.eyeRoad.v = 0;
     }
     springTo(this.carRoad, carTarget, DRIVE_RESPONSE, dt);
     springTo(this.eyeRoad, distance, DRIVE_RESPONSE, dt);
@@ -1470,7 +1596,7 @@ export class Tour {
     const target = shotAt(distance, this.shot);
     const turn = roadTurn(this.path, distance);
     const eye = this.eye;
-    if (this.first) {
+    if (this.snapNow) {
       for (const key of ["yaw", "tilt", "far", "zoom"] as const) {
         eye[key].x = target[key];
         eye[key].v = 0;
@@ -1495,7 +1621,7 @@ export class Tour {
     };
     const yaw = eye.turn.x - Math.PI / 2 + shot.yaw;
     // Banking into the turn, as a camera car's camera does.
-    const yawRate = dt > 0 && !this.first ? (yaw - this.eyeYaw) / dt : 0;
+    const yawRate = dt > 0 && !this.snapNow ? (yaw - this.eyeYaw) / dt : 0;
     this.eyeYaw = yaw;
     const bank = this.reducedMotion ? 0 : clamp(-yawRate * BANK, -MAX_BANK, MAX_BANK);
     this.view.roll = damp(this.view.roll, bank, 3, dt);
@@ -1539,7 +1665,8 @@ export class Tour {
     return clamp((carY - half) / half, CAR_HIGHEST, CAR_LOW);
   }
 
-  private updateRobot(dt: number, time: number, index: number, t: number) {
+  /** `trip`: how far along a section link's trip (0–1), or null. */
+  private updateRobot(dt: number, time: number, index: number, t: number, trip: number | null) {
     const from = STATIONS[index]!;
     const to = STATIONS[index + 1]!;
     this.pose(from, this.poseA);
@@ -1552,6 +1679,14 @@ export class Tour {
     target.quaternion.slerpQuaternions(this.poseA.quaternion, this.poseB.quaternion, e);
     target.scale = lerp(this.poseA.scale, this.poseB.scale, e);
 
+    // On a trip to the stack, the projects or the drive, the robot's place
+    // there comes from scene parts that hold still meanwhile (the drum, the
+    // line, the car), so it rides the page where it set off and glides over
+    // once they are in place.
+    const unknown = (FIXED_STATIONS.has(from) ? 0 : 1 - e) + (FIXED_STATIONS.has(to) ? 0 : e);
+    const holding = trip !== null && unknown > 0.01;
+    if (holding) copyPose(this.tripHold, target);
+
     // Tricks between stops: a lift, a flip, a hop onto the rail, a soft landing
     // in the car, a roll out of it.
     const flair = this.reducedMotion ? 0 : 1;
@@ -1562,7 +1697,7 @@ export class Tour {
     let roll = 0;
     const turn = (a: number, b: number) =>
       Math.PI * 2 * easeInOutCubic(smoothstep(a, b, t)) * flair;
-    switch (index) {
+    switch (holding ? -1 : index) {
       case 0:
         target.position.x += -Math.sin(Math.PI * 2 * t) * 0.9 * sc * flair;
         target.position.y += (1 - Math.cos(Math.PI * 2 * t)) * 0.55 * sc * flair;
@@ -1586,6 +1721,13 @@ export class Tour {
         roll = -turn(0.3, 0.9);
         break;
       }
+    }
+
+    // Surfing a trip: up over the page, leaning into the way it goes.
+    if (trip !== null && this.trip) {
+      const way = Math.sign(this.trip.to - this.trip.from);
+      target.position.y += arc(trip) * 0.35 * sc * flair;
+      pitch += way * 0.45 * arc(trip) * flair;
     }
 
     // Intro: fly in from the far top-right, bank, land with a small dip.
@@ -1621,21 +1763,26 @@ export class Tour {
       smooth.scale = target.scale;
       this.first = false;
     } else {
-      const alpha = 1 - Math.exp(-11 * dt);
+      // Lazier on a section link's trip and just after, so the robot surfs over.
+      const response = trip !== null || time < this.glideUntil ? this.glideResponse : 11;
+      const alpha = 1 - Math.exp(-response * dt);
       smooth.position.lerp(target.position, alpha);
       smooth.quaternion.slerp(target.quaternion, alpha);
-      smooth.scale = damp(smooth.scale, target.scale, 11, dt);
+      smooth.scale = damp(smooth.scale, target.scale, response, dt);
     }
     // In the car the robot is bolted to the seat: smoothing would leave it
     // trailing behind (outside the car) whenever the car moves fast on screen.
-    const strapped =
-      index === 5
+    let strapped = trip !== null
+      ? 0
+      : index === 5
         ? smoothstep(0.8, 0.97, t)
         : index === 6
           ? 1
           : index === 7
             ? 1 - smoothstep(0, 0.12, t)
             : 0;
+    // Just after a trip it glides into the seat rather than snapping there.
+    if (strapped > 0 && time < this.glideUntil) strapped *= smoothstep(this.arrivedAt, this.glideUntil, time);
     if (strapped > 0) {
       smooth.position.lerp(target.position, strapped);
       smooth.quaternion.slerp(target.quaternion, strapped);
