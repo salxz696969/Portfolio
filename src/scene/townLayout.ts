@@ -35,8 +35,8 @@ export const STREET = 8;
 export const PAVEMENT = 1.8;
 /** The robot drives two units to the right of the road centerline. */
 export const DRIVE_LANE = 2;
-/** Radius the road's corners are rounded with: wide, sweeping bends rather than sharp turns. */
-export const CORNER_RADIUS = 16;
+/** Radius the road's corners are rounded with. */
+export const CORNER_RADIUS = 9;
 
 /** Where the road begins, west of home: home, at (0, 0), is distance 0. */
 export const ROUTE_START = -120;
@@ -50,9 +50,9 @@ const ROUTE_LEGS: readonly { heading: number; length: number }[] = [
   { heading: 90, length: 172 }, // 0: the lane past home and Angk Ta Saom market
   { heading: 125, length: 62 }, // 1: right onto National Road 3
   { heading: 95, length: 56 }, // 2: NR3 bends north towards the city
-  { heading: 130, length: 80 }, // 3: Phnom Penh
-  { heading: 62, length: 30 }, // 4: left, towards the river
-  { heading: 135, length: 156 }, // 5: right, over the Chroy Changvar bridge
+  { heading: 130, length: 74 }, // 3: Phnom Penh
+  { heading: 62, length: 24 }, // 4: left, towards the river
+  { heading: 135, length: 92 }, // 5: right, over the Chroy Changvar bridge
   { heading: 62, length: 80 }, // 6: left up National Road 6 to CADT
   { heading: 105, length: 60 }, // 7
   { heading: 70, length: 70 }, // 8
@@ -140,8 +140,8 @@ export const CITY_FRAME = new RoadFrame(CITY_START);
  * whole map, square to the bridge, its water `RIVER_DEPTH` below the bank.
  * `RIVER_WEST` and `RIVER_EAST` are its banks as road distances.
  */
-const RIVER_MIDDLE = legDistance(5, 78);
-export const RIVER_WIDTH = 40;
+const RIVER_MIDDLE = legDistance(5, 46);
+export const RIVER_WIDTH = 24;
 export const RIVER_WEST = RIVER_MIDDLE - RIVER_WIDTH / 2;
 export const RIVER_EAST = RIVER_MIDDLE + RIVER_WIDTH / 2;
 export const RIVER_DEPTH = 2.4;
@@ -156,11 +156,9 @@ export function overRiver(x: number, z: number, margin = 0) {
 /**
  * The bridge climbs a ramp `BRIDGE_RAMP` long to `BRIDGE_RISE` above the bank,
  * crosses the river level, and comes down the same way: one climb, one descent.
- * Like the Chroy Changvar bridge, it stands high over the water, so the
- * ferries pass under it.
  */
-export const BRIDGE_RISE = 8;
-export const BRIDGE_RAMP = 36;
+export const BRIDGE_RISE = 4.2;
+export const BRIDGE_RAMP = 20;
 export const BRIDGE_WEST = RIVER_WEST - BRIDGE_RAMP;
 export const BRIDGE_EAST = RIVER_EAST + BRIDGE_RAMP;
 
