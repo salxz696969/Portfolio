@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BEND_SLOW, BRIDGE_SLOW, MAX_YAW, MIN_TILT, SHOTS, STANDARD, roadSlowness, roadTurn, shotAt } from "./driveCamera";
+import { BEND_SLOW, BRIDGE_SLOW, MAX_YAW, STOP_AFTER, STOP_BEFORE, STOP_SLOW, MIN_TILT, SHOTS, STANDARD, roadSlowness, roadTurn, shotAt } from "./driveCamera";
 import { newRoadPoint, pathEnd, sampleRoad } from "./roadPath";
 import { MAP_STOPS, NR3_START, RIVER_EAST, RIVER_WEST, ROAD, ROUTE_START } from "./townLayout";
 
@@ -44,15 +44,20 @@ describe("drive camera", () => {
     expect(widest).toBeGreaterThan(1.5);
   });
 
-  it("slows the car into every bend and over the river, and not on the straights", () => {
-    for (const stop of MAP_STOPS) expect(roadSlowness(ROAD, stop.s)).toBeCloseTo(1, 2);
+  it("slows the car into every bend, over the river and at every stop, and not on the straights", () => {
+    // Twice the scrolling (half the speed) at every experience stop, through its card's stretch.
+    for (const stop of MAP_STOPS.slice(1)) {
+      expect(roadSlowness(ROAD, stop.s)).toBeCloseTo(1 + STOP_SLOW, 2);
+      for (const ds of [-STOP_BEFORE, STOP_AFTER]) expect(roadSlowness(ROAD, stop.s + ds)).toBeGreaterThanOrEqual(1 + STOP_SLOW - 1e-9);
+    }
+    expect(roadSlowness(ROAD, 0)).toBeCloseTo(1, 2);
     expect(roadSlowness(ROAD, NR3_START)).toBeGreaterThan(1.5);
     expect(roadSlowness(ROAD, (RIVER_WEST + RIVER_EAST) / 2)).toBeCloseTo(1 + BRIDGE_SLOW, 2);
     let previous = roadSlowness(ROAD, ROUTE_START);
     for (let s = ROUTE_START; s < pathEnd(ROAD); s += 0.5) {
       const slow = roadSlowness(ROAD, s);
       expect(slow).toBeGreaterThanOrEqual(1);
-      expect(slow).toBeLessThanOrEqual(1 + BEND_SLOW + BRIDGE_SLOW);
+      expect(slow).toBeLessThanOrEqual(1 + BEND_SLOW + BRIDGE_SLOW + STOP_SLOW);
       expect(Math.abs(slow - previous)).toBeLessThan(0.08);
       previous = slow;
     }

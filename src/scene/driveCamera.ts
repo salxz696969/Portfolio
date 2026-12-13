@@ -112,11 +112,33 @@ const ahead = newRoadPoint();
  * `slow`): up to `1 + BEND_SLOW` round a bend at its tightest, eased in well
  * before it and out after (the bend's sharpness averaged over `BRAKING`
  * either side), so the car brakes into every bend and pulls out of it; and
- * `1 + BRIDGE_SLOW` over the river, so the crossing plays out.
+ * `1 + BRIDGE_SLOW` over the river, so the crossing plays out; and twice the
+ * scrolling at each experience stop (`STOP_SLOW`), so its card has time.
  */
 export const BEND_SLOW = 1.8;
 export const BRIDGE_SLOW = 0.7;
 const BRAKING = 16;
+/**
+ * At each experience stop the car goes half as fast (twice the scrolling)
+ * from `STOP_BEFORE` before its landmark to `STOP_AFTER` past it, the
+ * stretch its card shows over, easing down over `STOP_EASE` before and back up after.
+ */
+export const STOP_SLOW = 1;
+export const STOP_BEFORE = 12;
+export const STOP_AFTER = 8;
+const STOP_EASE = 10;
+const STOPS = MAP_STOPS.slice(1).map((stop) => stop.s);
+
+/** 1 at a stop's landmark (and its card's stretch either side), easing to 0 away from it. */
+function nearStop(s: number): number {
+  let near = 0;
+  for (const stop of STOPS) {
+    const into = smoothstep(stop - STOP_BEFORE - STOP_EASE, stop - STOP_BEFORE, s);
+    const out = 1 - smoothstep(stop + STOP_AFTER, stop + STOP_AFTER + STOP_EASE, s);
+    near = Math.max(near, Math.min(into, out));
+  }
+  return near;
+}
 
 export function roadSlowness(path: RoadPath, s: number): number {
   const samples = 16;
@@ -133,7 +155,7 @@ export function roadSlowness(path: RoadPath, s: number): number {
   }
   const bend = sum / weights;
   const bridge = smoothstep(RIVER_WEST - 14, RIVER_WEST, s) * (1 - smoothstep(RIVER_EAST, RIVER_EAST + 14, s));
-  return 1 + BEND_SLOW * bend + BRIDGE_SLOW * bridge;
+  return 1 + BEND_SLOW * bend + BRIDGE_SLOW * bridge + STOP_SLOW * nearStop(s);
 }
 
 /**
