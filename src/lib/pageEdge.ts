@@ -54,7 +54,7 @@ function readPageBackground(): string {
   return cssColorToHex(color);
 }
 
-function show() {
+function show(replace = false) {
   if (!page) page = readPageBackground();
   // Steps of 1/64 are invisible and keep the restyles few while the map fades.
   const k = Math.round(Math.min(1, Math.max(0, amount)) * 64) / 64;
@@ -63,8 +63,16 @@ function show() {
   shown = edge;
   // The background colour itself, not a custom property: changing one of
   // those on <html> would restyle the whole page on every frame of the drive.
-  document.documentElement.style.backgroundColor = k > 0 ? edge : "";
+  // Set inline even without the map: iOS Safari may not retint its bars
+  // when only a variable behind the stylesheet's colour changes.
+  document.documentElement.style.backgroundColor = edge;
   let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  // iOS Safari can miss an edited tag after a theme or accent switch: put in
+  // a new one then (not every frame of the drive's fade).
+  if (meta && replace) {
+    meta.remove();
+    meta = null;
+  }
   if (!meta) {
     meta = document.createElement("meta");
     meta.name = "theme-color";
@@ -76,7 +84,7 @@ function show() {
 /** Re-reads the page's background, after the light or dark mode or the accent changed. */
 export function refreshPageEdge() {
   page = "";
-  show();
+  show(true);
 }
 
 /**
