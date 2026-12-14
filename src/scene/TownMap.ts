@@ -56,6 +56,7 @@ import {
 } from "./townLayout";
 import { distanceToRoad, nearestDistance, newRoadPoint, pathEnd, sampleRoad, type RoadPath } from "./roadPath";
 import { radialGlow, routeTexture } from "./textures";
+import { DiscGrid, shadeGround, tuftGeometry, tuftMaterial } from "./foliage";
 import { lerp } from "./math";
 
 /** Width of the route's dashed centre line. */
@@ -407,11 +408,14 @@ export class TownMap {
     const north = -reach;
     const south = reach;
     const middle = RIVER_FRAME.s0;
+    const lawn = kit.looks.ground === "flat"
+      ? kit.solid(0x6f9a4f)
+      : shadeGround(kit.track(new MeshLambertMaterial({ color: 0x6f9a4f })), "grass");
     for (const [from, to] of [[middle - reach, RIVER_WEST], [RIVER_EAST, middle + reach]] as const) {
       const width = to - from;
       const grass = new Mesh(
         new PlaneGeometry(width, south - north, Math.max(1, Math.round(width / 50)), Math.round((south - north) / 50)).rotateX(-Math.PI / 2),
-        kit.solid(0x6f9a4f),
+        lawn,
       );
       grass.position.set((from + to) / 2, -0.1, (north + south) / 2);
       river.add(grass);
@@ -734,20 +738,26 @@ export class TownMap {
       return right > -0.3 * away ? Math.max(0, 0.5 + (away - 2) * 0.55) : Infinity;
     };
     const has = (key: string) => Boolean(models?.parts(key).length);
+    /** Trees of the chosen look (`foliage.ts`), keyed "look-tree-<n>", or null for the packed models. */
+    const built = kit.trees();
+    const builtTree = (key: string) => (key.startsWith("look-tree-") ? built?.[Number(key.slice(10))] : undefined);
     const size = (key: string, scale: number) => {
-      const s = models!.size(key);
+      const s = builtTree(key)?.size ?? models!.size(key);
       return { w: s.w * scale, h: s.h * scale, d: s.d * scale };
     };
+    const tints = [0xffffff, 0xf2f7e6, 0xe6efd8, 0xfff4da, 0xdfead6].map((c) => new Color(c));
+    const tint = seeded(5);
     const placeModel = (key: string, x: number, z: number, turn: number, scale: number) => {
       let batch = placed.get(key);
       if (!batch) placed.set(key, (batch = new Batch()));
-      batch.add(x, 0, z, scale, scale, scale, 0xffffff, turn, false);
+      const color = builtTree(key) ? tints[Math.floor(tint() * tints.length)]! : 0xffffff;
+      batch.add(x, 0, z, scale, scale, scale, color, turn, false);
     };
 
     const buildings = models?.keys("kk-building-").filter(has) ?? [];
     const lowBuildings = buildings.filter((key) => size(key, KAYKIT_SCALE).h < 7.5);
     const cars = models?.keys("kk-car-").filter(has) ?? [];
-    const trees = ["tree-large", "tree-small"].filter(has);
+    const trees = built ? built.map((_, i) => `look-tree-${i}`) : ["tree-large", "tree-small"].filter(has);
     const walkers = models?.keys("stand-").filter(has) ?? [];
     const streetProps = ["kk-bench", "kk-bush", "kk-firehydrant", "kk-trash", "kk-bush"].filter(has);
 
@@ -793,8 +803,9 @@ export class TownMap {
     /** A tree or palm somewhere behind the road, if it fits. */
     const plant = (kinds: string[], px: number, pz: number, rx: number, rz: number, back: number, along: number) => {
       const out = edge + back;
-      const scale = MODEL_SCALE * (0.8 + random() * 0.5);
+      const grow = 0.8 + random() * 0.5;
       const key = kinds.length ? kit.pick(kinds) : "";
+      const scale = (builtTree(key) ? 1.15 : MODEL_SCALE) * grow;
       const { w, h, d } = key ? size(key, scale) : { w: 1.6, h: 4, d: 1.6 };
       const x = px + rx * out + Math.sin(point.heading) * along;
       const z = pz + rz * out - Math.cos(point.heading) * along;
@@ -915,12 +926,96 @@ export class TownMap {
     this.fixedSigns.push(roadSign("road3", NR3_START + 16), roadSign("road6", MAP_STOPS[1]!.s - 22));
 
     for (const [key, batch] of placed) {
-      for (const part of models!.parts(key)) batch.addTo(this.group, part.geometry, kit.convert(part.material));
+      const look = builtTree(key);
+      if (look) for (const part of look.parts) batch.addTo(this.group, part.geometry, part.material as MeshLambertMaterial);
+      else for (const part of models!.parts(key)) batch.addTo(this.group, part.geometry, kit.convert(part.material));
     }
-    fields.addTo(this.group, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
+    const paddy = kit.track(new MeshLambertMaterial());
+    fields.addTo(this.group, SHAPES.BOX, kit.looks.ground === "flat" ? paddy : shadeGround(paddy, "paddy"));
+    if (kit.looks.ground === "meadow" || kit.looks.ground === "lush") this.buildTufts(path, taken, fieldPlots, kit.looks.ground === "lush");
     walls.addTo(this.group, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
     roofs.addTo(this.group, SHAPES.PYRAMID, kit.track(new MeshLambertMaterial()));
   }
+
+  /**
+   * Grass tufts on the verges (the `meadow` and `lush` looks, `foliage.ts`):
+   * scattered each side of the road, thicker near it, clear of the road, the
+   * paddies, the river, the city and everything placed. A few tuft shapes,
+   * each one instanced mesh per stretch of road; half as many on touch screens.
+   */
+  private buildTufts(path: RoadPath, taken: Footprint[], plots: FieldPlot[], lush: boolean) {
+    const kit = this.kit;
+    const random = seeded(77);
+    const edge = STREET / 2 + PAVEMENT;
+    const point = newRoadPoint();
+    const end = pathEnd(path);
+
+    const blocked = new DiscGrid();
+    for (const { x, z, radius } of taken) if (radius > 0) blocked.add(x, z, radius);
+    // The road (every stretch, so a corner's other side counts too) as discs.
+    const road = new DiscGrid();
+    for (let s = path.start; s < end; s += 2) {
+      sampleRoad(path, s, point);
+      road.add(point.x, point.z, edge + 0.3);
+    }
+    const cell = 16;
+    const plotCells = new Map<string, FieldPlot[]>();
+    for (const plot of plots) {
+      for (let i = Math.floor(plot.box.min.x / cell); i <= Math.floor(plot.box.max.x / cell); i++) {
+        for (let k = Math.floor(plot.box.min.y / cell); k <= Math.floor(plot.box.max.y / cell); k++) {
+          const key = `${i},${k}`;
+          const list = plotCells.get(key);
+          if (list) list.push(plot);
+          else plotCells.set(key, [plot]);
+        }
+      }
+    }
+    const onPlot = (x: number, z: number) =>
+      plotCells.get(`${Math.floor(x / cell)},${Math.floor(z / cell)}`)?.some((p) => {
+        const dx = x - p.x;
+        const dz = z - p.z;
+        const cos = Math.cos(p.turn);
+        const sin = Math.sin(p.turn);
+        return Math.abs(dx * cos - dz * sin) < p.hw && Math.abs(dx * sin + dz * cos) < p.hd;
+      }) ?? false;
+
+    const plain = lush ? [tuftGeometry(1, 9), tuftGeometry(2, 11), tuftGeometry(3, 8)] : [tuftGeometry(1, 7), tuftGeometry(2, 8), tuftGeometry(3, 6)];
+    const flowered = lush ? [0xf4f1e8, 0xf2c94c, 0xe58fb0].map((c, i) => tuftGeometry(10 + i, 8, new Color(c))) : [];
+    const shapes = [...plain, ...flowered];
+    const batches = shapes.map(() => new Batch());
+    const tints = [0xffffff, 0xeef5dc, 0xf7f0d2, 0xdbe8cf].map((c) => new Color(c));
+
+    const coarse = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+    const step = lush ? 1.6 : 2.2;
+    const perSide = (lush ? 4 : 3) / (coarse ? 2 : 1);
+    const reach = lush ? 20 : 15;
+    for (let s = path.start; s < end; s += step) {
+      sampleRoad(path, s, point);
+      const zone = zoneAt(s);
+      if (zone === "market" || zone === "city") continue;
+      const ax = Math.sin(point.heading);
+      const az = -Math.cos(point.heading);
+      for (const side of [-1, 1]) {
+        const rx = Math.cos(point.heading) * side;
+        const rz = Math.sin(point.heading) * side;
+        for (let n = 0; n < perSide; n++) {
+          if (n + 1 > perSide && random() > perSide % 1) break;
+          const out = edge + 0.4 + reach * random() ** 1.6;
+          const along = (random() - 0.5) * step;
+          const x = point.x + rx * out + ax * along;
+          const z = point.z + rz * out + az * along;
+          if (road.hits(x, z) || blocked.hits(x, z, 0.3) || overRiver(x, z, 0.5) || insideCity(x, z, 0.5) || onPlot(x, z)) continue;
+          const shape = flowered.length && random() < 0.25 ? plain.length + Math.floor(random() * flowered.length) : Math.floor(random() * plain.length);
+          const size = (lush ? 0.85 : 0.6) * (0.7 + random() * 0.6);
+          const wide = size * (0.9 + random() * 0.4);
+          batches[shape]!.add(x, 0, z, wide, size, wide, tints[Math.floor(random() * tints.length)]!, random() * 6, false);
+        }
+      }
+    }
+    const material = kit.track(tuftMaterial());
+    batches.forEach((batch, i) => batch.addTo(this.group, shapes[i]!, material));
+  }
+
   /**
    * Cars in the oncoming lane along the full length of the road.
    * Each model is one instanced mesh per material whose matrices `update`

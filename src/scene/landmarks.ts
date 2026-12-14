@@ -19,6 +19,7 @@ import {
   type Texture,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { chosenLooks, treeVariants, type TreeVariant } from "./foliage";
 import { HOME_GARAGE, PAVEMENT, seeded, type LandmarkKind, type ROAD_PLACES } from "./townLayout";
 import {
   facadeTextures,
@@ -99,8 +100,17 @@ export class Kit {
   /** Canvases with lettering, painted again once the fonts load. */
   private readonly lettering: Texture[] = [];
   readonly random = seeded(42);
+  /** The grass and trees' look (`foliage.ts`). */
+  readonly looks = chosenLooks();
+  private treeLooks: TreeVariant[] | null | undefined;
 
   constructor(readonly models?: TownModels) {}
+
+  /** The built trees of the chosen look, or null for the packed models. */
+  trees(): TreeVariant[] | null {
+    if (this.treeLooks === undefined) this.treeLooks = treeVariants(this.looks.trees, (m) => this.track(m));
+    return this.treeLooks;
+  }
 
   /** A lit, fading copy of a model's material (Lambert, so the time of day reaches it). */
   convert(material: Material): MeshLambertMaterial {
@@ -266,6 +276,17 @@ const box = (p: Object3D, m: Material, x: number, z: number, w: number, d: numbe
   put(p, BOX, m, x, y, z, w, h, d, turn);
 
 export function tree(kit: Kit, parent: Object3D, x: number, z: number, size = 1, crown?: number) {
+  const built = crown === undefined ? kit.trees() : null;
+  if (built) {
+    const look = kit.pick(built);
+    const holder = new Group();
+    holder.position.set(x, 0, z);
+    holder.rotation.y = kit.random() * 6;
+    holder.scale.setScalar(size * 1.15);
+    for (const { geometry, material } of look.parts) holder.add(new Mesh(geometry, material));
+    parent.add(holder);
+    return;
+  }
   if (crown === undefined && kit.model(parent, kit.random() < 0.6 ? "tree-large" : "tree-small", x, z, MODEL_SCALE * size, kit.random() * 6)) return;
   const color = crown ?? kit.pick([0x5f9e4f, 0x4f8c45, 0x6dab55, 0x3f7a3f]);
   put(parent, POST, kit.solid(0x6b4a33), x, 0, z, 0.35 * size, 1.4 * size, 0.35 * size);
@@ -463,8 +484,10 @@ function bake(group: Group) {
     // Some shapes are indexed and some not: unindex them all so they merge.
     const source = node.geometry.index ? node.geometry.toNonIndexed() : node.geometry.clone();
     const geometry = source.applyMatrix4(node.matrixWorld.clone().premultiply(inverse));
+    // Vertex-coloured materials (the built trees, `foliage.ts`) keep their colours.
+    const keep = node.material.vertexColors ? ["position", "normal", "uv", "color"] : ["position", "normal", "uv"];
     for (const name of Object.keys(geometry.attributes)) {
-      if (!["position", "normal", "uv"].includes(name)) geometry.deleteAttribute(name);
+      if (!keep.includes(name)) geometry.deleteAttribute(name);
     }
     const list = byMaterial.get(node.material) ?? [];
     list.push(geometry);
