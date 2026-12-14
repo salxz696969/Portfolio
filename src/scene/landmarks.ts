@@ -20,7 +20,17 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { HOME_GARAGE, PAVEMENT, seeded, type LandmarkKind, type ROAD_PLACES } from "./townLayout";
-import { classroomBoardTexture, facadeTextures, placeSignTexture, radialGlow, slideTexture } from "./textures";
+import {
+  facadeTextures,
+  jsSlideTexture,
+  latticeTexture,
+  pitchSlideTexture,
+  placeSignTexture,
+  radialGlow,
+  taskBoardTexture,
+  whiteboardTexture,
+  wordmarkTexture,
+} from "./textures";
 import type { TownModels } from "./townModels";
 import { gesture, townActor } from "./townPeople";
 
@@ -86,6 +96,8 @@ export class Kit {
   private poolTexture: Texture | null = null;
   private contactShadow: MeshBasicMaterial | null = null;
   private readonly converted = new Map<Material, MeshLambertMaterial>();
+  /** Canvases with lettering, painted again once the fonts load. */
+  private readonly lettering: Texture[] = [];
   readonly random = seeded(42);
 
   constructor(readonly models?: TownModels) {}
@@ -210,6 +222,16 @@ export class Kit {
     mesh.userData.keep = true;
     parent.add(mesh);
     return mesh;
+  }
+
+  /** Keeps a lettered texture (`textures.ts`) to paint again once the fonts load. */
+  letters<T extends Texture>(texture: T): T {
+    this.lettering.push(texture);
+    return texture;
+  }
+
+  redrawLettering() {
+    for (const texture of this.lettering) (texture.userData.redraw as (() => void) | undefined)?.();
   }
 
   pick<T>(list: readonly T[]): T {
@@ -367,20 +389,57 @@ function cast(
   });
 }
 
-/** A chair centred under the seated rig, with its back facing away from the lesson. */
-function audienceChair(kit: Kit, g: Group, x: number, z: number, turn: number) {
+/** A chair centred under the seated rig, with its back facing away from the lesson, standing on `y`. */
+function audienceChair(kit: Kit, g: Group, x: number, z: number, turn: number, y = 0, frameColor = 0x48535d, seatColor = 0x71859a) {
   const chair = new Group();
-  chair.position.set(x - Math.sin(turn) * 0.19, 0, z - Math.cos(turn) * 0.19);
+  chair.position.set(x - Math.sin(turn) * 0.19, y, z - Math.cos(turn) * 0.19);
   chair.rotation.y = turn;
   g.add(chair);
-  const frame = kit.solid(0x48535d);
-  const seat = kit.solid(0x71859a);
+  const frame = kit.solid(frameColor);
+  const seat = kit.solid(seatColor);
   box(chair, seat, 0, 0, 0.64, 0.61, 0.09, 0.41);
   box(chair, seat, 0, -0.27, 0.64, 0.08, 0.38, 0.51);
   for (const dx of [-0.23, 0.23]) {
     for (const dz of [-0.24, 0.24]) box(chair, frame, dx, dz, 0.065, 0.065, 0.45);
     box(chair, frame, dx, -0.27, 0.065, 0.065, 0.57, 0.24);
   }
+}
+
+/** A posed figure on a chair placed for a seated actor at (x, z), its feet on `y`. */
+function sitter(kit: Kit, g: Group, x: number, y: number, z: number, turn: number) {
+  person(kit, g, x, z, turn, true).position.y = y;
+}
+
+/**
+ * A flat picture `w` × `h`, its middle at (x, y, z), facing +z: lit by the
+ * time of day, or always lit (`glowing`, a screen).
+ */
+function picture(kit: Kit, g: Object3D, map: Texture, x: number, y: number, z: number, w: number, h: number, glowing = false) {
+  const mesh = new Mesh(new PlaneGeometry(w, h), glowing ? kit.screen(map) : kit.track(new MeshLambertMaterial({ map })));
+  mesh.position.set(x, y, z);
+  g.add(mesh);
+  return mesh;
+}
+
+/** An open laptop on a table at height `y`, its screen facing (sin turn, cos turn), where its user sits. */
+function laptop(kit: Kit, g: Object3D, x: number, y: number, z: number, turn: number) {
+  const group = new Group();
+  group.position.set(x, y, z);
+  group.rotation.y = turn;
+  const body = kit.solid(0xb9bec6);
+  box(group, body, 0, 0, 0.42, 0.3, 0.025);
+  box(group, body, 0, -0.15, 0.42, 0.02, 0.28, 0.02);
+  box(group, kit.lit(0x2c3e5c, 0x7cc4ff, 1.3), 0, -0.135, 0.38, 0.01, 0.24, 0.04);
+  g.add(group);
+}
+
+/** A potted plant about 1.4 tall, standing on `y`. */
+function plant(kit: Kit, g: Group, x: number, z: number, y = 0) {
+  const height = kit.models?.size("pottedPlant").h;
+  const model = height ? kit.model(g, "pottedPlant", x, z, 1.4 / height, kit.random() * 6, undefined, y) : undefined;
+  if (model) return;
+  put(g, POST, kit.solid(0x2f3338), x, y, z, 0.5, 0.5, 0.5);
+  put(g, CROWN, kit.solid(0x4f8c45), x, y + 0.45, z, 0.9, 0.9, 0.9, kit.random() * 3);
 }
 
 function applaud(actor: Actor, time: number, strength: number) {
@@ -460,74 +519,133 @@ function home(kit: Kit, g: Group, anchor: Object3D, signFont: string, landmark: 
   anchor.position.set(0, 8, -11);
   return 16;
 }
-function school(kit: Kit, g: Group, anchor: Object3D) {
-  box(g, kit.solid(0xcfcabf), 0, -4.5, 26, 9, 0.06);
-  if (!kit.model(g, "shop-n", 0, -15.5, 5.6)) {
-    // Main building, three storeys, with a roof rim and plant on top.
-    box(g, kit.facade("#f2efe8", 12, 3), 0, -15, 22, 8, 7.5);
-    box(g, kit.solid(0x8a8f99), 0, -15, 22.4, 8.4, 0.4, 7.5);
-    // Glass entrance with a canopy.
-    box(g, kit.lit(0x7fb3d9, 0xffd99a, 0.9), 0, -10.2, 5, 1.6, 8.2);
-    box(g, kit.solid(0x3b4a66), 0, -8.4, 6.4, 2.4, 0.25, 3);
-    for (const x of [-2.9, 2.9]) put(g, POST, kit.solid(0xe8e8e8), x, 0, -7.4, 0.2, 3, 0.2);
+/**
+ * CADT's Innovation Center, after the photo on its card: grey floors banded
+ * in dark grey with ribbon windows, its name on a dark box across the top
+ * floor, a planter ledge with vines hanging down the front, a glass wing on
+ * the left under a wide white roof, white Khmer lattice screens on the
+ * ground floor, open columns on the right and wide steps up to it, with
+ * wooden edges, where students sit.
+ */
+function school(kit: Kit, g: Group, anchor: Object3D, sans: string) {
+  const grey = kit.solid(0xc7cacd);
+  const band = kit.solid(0x585d64);
+  const frame = kit.solid(0x3e434a);
+  const glass = kit.lit(0x617d90, 0xffe2a8, 0.9);
+  const teal = kit.lit(0x9ccfce, 0xffe2a8, 0.8);
+  const white = kit.solid(0xf3f3f0);
+  const vine = kit.solid(0x5d9a3c);
+  box(g, kit.solid(0xd3d0c8), 0, -7, 30, 14, 0.06);
+
+  // The main block: four floors, x -5 … 13.
+  box(g, grey, 4, -17.5, 18, 7, 7.5, 3);
+  box(g, kit.solid(0x5d6167), 4, -18.2, 18, 5.6, 3);
+  box(g, glass, 1, -15.3, 12, 0.2, 3);
+  for (let x = -4.5; x < 7; x += 1.5) box(g, frame, x, -15.15, 0.12, 0.12, 3);
+  for (const x of [7.6, 10.3, 12.9]) box(g, grey, x, -14.4, 0.5, 0.5, 3);
+  for (let f = 0; f < 3; f++) {
+    const y = 3 + f * 2.5;
+    box(g, band, 4, -13.85, 18.2, 0.3, 0.75, y);
+    box(g, glass, 4, -13.92, 17.6, 0.16, 1.55, y + 0.82);
+    for (let i = 0; i <= 12; i++) box(g, band, -4.8 + (i * 17.6) / 12, -13.86, 0.1, 0.2, 1.55, y + 0.82);
   }
-  // Flagpole with a flag.
-  put(g, POST, kit.solid(0xdfe3e8), -10, 0, -5, 0.14, 7.5, 0.14);
-  box(g, kit.solid(0x2f5fb3), -9, -5, 2, 0.05, 0.4, 6.9);
-  box(g, kit.solid(0xd8353a), -9, -5, 2, 0.05, 0.5, 6.4);
-  box(g, kit.solid(0x2f5fb3), -9, -5, 2, 0.05, 0.4, 6);
-  // Basketball court.
-  box(g, kit.solid(0xc8643c), 10, -5, 6.5, 7, 0.07);
-  box(g, kit.solid(0xf4f4f4), 10, -5, 6.5, 0.1, 0.08);
-  for (const z of [-1.8, -8.2]) {
-    put(g, POST, kit.solid(0x2b3445), 10, 0, z, 0.12, 2.6, 0.12);
-    box(g, kit.solid(0xf4f4f4), 10, z, 1, 0.1, 0.7, 2.4);
+  box(g, band, 4, -17.5, 18.3, 7.3, 0.35, 10.5);
+  // Its name on the dark box across the top floor, windows under it.
+  box(g, frame, 6.5, -13.5, 11, 1.8, 2.6, 8.1);
+  box(g, glass, 6.5, -12.55, 10.2, 0.1, 0.95, 8.35);
+  picture(kit, g, kit.letters(wordmarkTexture("innovation center", sans, { ground: "#3e434a", ink: "#f4f4f2", width: 768, height: 96 })), 6.5, 9.9, -12.56, 9.6, 1.2);
+
+  // The glass wing on the left under its wide white roof, lattice screens below.
+  box(g, frame, -9.5, -17.8, 9, 6.4, 9);
+  box(g, teal, -9.5, -14.45, 8.6, 0.3, 5.4, 3.3);
+  for (let i = 0; i <= 6; i++) box(g, frame, -13.8 + i * 1.43, -14.25, 0.12, 0.2, 5.4, 3.3);
+  box(g, frame, -9.5, -14.25, 8.6, 0.2, 0.12, 6);
+  box(g, frame, -9.5, -14.2, 9, 0.8, 0.35, 3);
+  box(g, glass, -9.5, -14.5, 9, 0.2, 3);
+  const lattice = kit.track(new MeshLambertMaterial({ map: latticeTexture() }));
+  for (const x of [-13, -10.8, -8.6, -6.4]) box(g, lattice, x, -13.7, 2, 0.1, 2.85, 0.08);
+  box(g, frame, -9.6, -16.4, 10.8, 10, 0.2, 9);
+  box(g, white, -9.6, -16.5, 10.8, 10.4, 0.5, 9.2);
+
+  // The planter ledge over the ground floor, shrubs on it and vines hanging down.
+  box(g, kit.solid(0x9da2a7), 3, -13.35, 20, 1.3, 0.5, 2.6);
+  for (let x = -6.6; x < 12.8; x += 0.9) put(g, CROWN, kit.solid(0x4f8c45), x, 2.95, -13.3, 0.9, 0.7, 0.9, kit.random() * 3);
+  for (let x = -6.8; x < 12.8; x += 0.3) {
+    const length = 0.5 + kit.random() * 2;
+    box(g, vine, x, -12.64, 0.13, 0.06, length, 2.6 - length);
   }
-  for (const x of [-12, -6, 5]) tree(kit, g, x, -1.6, 0.9);
-  tree(kit, g, 13, -15, 1.3);
-  tree(kit, g, -13, -15, 1.2);
-  lampPost(kit, g, -3.5, -6, 2.4);
-  lampPost(kit, g, 3.5, -6, 2.4);
-  anchor.position.set(0, 14, -15);
+  for (let x = -4.8; x < 12.8; x += 0.42) {
+    if (kit.random() < 0.4) continue;
+    const length = 0.4 + kit.random() * 1.4;
+    box(g, vine, x, -13.64, 0.12, 0.06, length, 5.5 - length);
+  }
+
+  // Wide steps up to it, wooden along each edge, a few students sitting on them.
+  const tops: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const front = -6 - i * 1.7;
+    const back = i === 3 ? -13.3 : front - 1.7;
+    const top = 0.35 * (i + 1);
+    tops.push(top);
+    box(g, kit.solid(0xc3c6c9), -5, (front + back) / 2, 16, front - back, top);
+    box(g, kit.solid(0xc8834e), -5, front - 0.25, 16, 0.4, 0.04, top);
+  }
+  for (const [x, step] of [[-9.5, 1], [-8.6, 1], [-1.5, 2]] as const) sitter(kit, g, x, tops[step - 1]! - 0.1, -6 - step * 1.7 - 0.1, 0);
+
+  // CADT's name by the road.
+  box(g, white, 9, -2.2, 6, 0.7, 1.3);
+  picture(kit, g, kit.letters(wordmarkTexture("CADT", sans, { ground: "#f3f3f0", ink: "#1d2b5c", weight: 800, width: 384, height: 96, size: 0.72 })), 9, 0.68, -1.82, 5.4, 1.1);
+  tree(kit, g, -13, -4, 1);
+  tree(kit, g, 14, -9, 1.1);
+  tree(kit, g, 3.6, -3.2, 0.8);
+  lampPost(kit, g, -2, -4.2, 2.6);
+  lampPost(kit, g, 14, -13, 2.6);
+  anchor.position.set(0, 14.5, -16);
   return 22;
 }
 
-function tutor(kit: Kit, g: Group, anchor: Object3D, monoFont: string, castMembers: CastMember[]) {
-  // The classroom, roofless so the lesson shows from above.
+/**
+ * NGEP's tutoring: the classroom where I taught JavaScript, its slide on the
+ * screen, and beside it the hall where my team (five boys and a girl)
+ * presented KOMPLEX from the stage to rows of seats rising to the back.
+ * Both roofless, so they show from above.
+ */
+function tutor(kit: Kit, g: Group, anchor: Object3D, fonts: { sans: string; mono: string }, castMembers: CastMember[]) {
   const wall = kit.solid(0xe8eef5);
-  box(g, kit.solid(0xc89b6a), -8, -10, 12, 9, 0.15);
-  box(g, wall, -8, -14.4, 12, 0.3, 2.4);
-  box(g, wall, -13.9, -10, 0.3, 9, 1);
-  box(g, wall, -2.1, -10, 0.3, 9, 1.55);
-  box(g, wall, -11, -5.6, 6, 0.3, 0.8);
-  box(g, wall, -3.5, -5.6, 3, 0.3, 0.8);
-  box(g, kit.solid(0x58463a), -8, -14.2, 5.15, 0.12, 1.48, 0.91);
-  const board = new Mesh(new PlaneGeometry(5, 1.34), kit.track(new MeshLambertMaterial({ map: classroomBoardTexture() })));
-  board.position.set(-8, 1.65, -14.134);
-  g.add(board);
-  box(g, kit.solid(0x7a5a3c), -10.65, -12.9, 1.5, 0.7, 0.8, 0.15);
-  cast(kit, g, castMembers, "man", [-7.25, 0.15, -13.7, Math.PI - 0.1], "idle", (actor) => {
-    const chalk = new Group();
-    box(chalk, kit.solid(0xf8f4df), 0, 0, 0.065, 0.16, 0.055);
-    actor.group.add(chalk);
-    return (time) => {
-      const stroke = gesture(time + 0.8, 5.9, 1.7);
-      actor.reach("R", -0.32 + Math.sin(time * 3.3) * 0.16, 1.57 + Math.sin(time * 5) * 0.06, 0.42, stroke);
-      actor.head(0.02, (1 - stroke) * 0.35);
-      actor.hold(chalk, "R");
-    };
+  box(g, kit.solid(0xc89b6a), -8.5, -10, 12, 9, 0.15);
+  box(g, wall, -8.5, -14.35, 12, 0.3, 3.3);
+  box(g, wall, -14.35, -10, 0.3, 8.4, 1);
+  box(g, wall, -2.65, -10, 0.3, 8.4, 1.55);
+  box(g, wall, -11.5, -5.65, 6, 0.3, 0.8);
+  box(g, wall, -4, -5.65, 3, 0.3, 0.8);
+  // The projector screen with the lesson.
+  box(g, kit.solid(0x2a2f38), -8.5, -14.17, 5, 0.06, 2.95, 0.33);
+  picture(kit, g, kit.letters(jsSlideTexture(fonts.sans, fonts.mono)), -8.5, 1.8, -14.1, 4.8, 2.7, true);
+  // The teacher's desk and laptop.
+  box(g, kit.solid(0x7a5a3c), -12.6, -12.6, 1.5, 0.7, 0.8, 0.15);
+  laptop(kit, g, -12.6, 0.95, -12.6, 0.4);
+  cast(kit, g, castMembers, "man", [-11.4, 0.15, -13.2, 0.35], "idle", (actor) => (time) => {
+    const point = gesture(time + 0.8, 6.5, 2.2);
+    actor.group.rotation.y = 0.35 + 1.45 * point;
+    actor.reach("R", -0.25, 1.55, 0.55, point);
+    actor.reach("L", 0.32, 1.15, 0.42, gesture(time + 3.9, 5.2) * (1 - point));
+    actor.head(0.04, 0.3 * Math.sin(time * 0.7) * (1 - point));
   });
   const timber = kit.solid(0xbd8e64);
   const metal = kit.solid(0x626971);
   const paper = kit.solid(0xf3efdc);
-  for (const [column, x] of [-11.6, -8, -4.4].entries()) {
-    for (const [row, z] of [-10.6, -8.45].entries()) {
+  for (const [column, x] of [-12, -8.5, -5].entries()) {
+    for (const [row, z] of [-10.4, -8.25].entries()) {
       box(g, timber, x, z, 1.54, 0.76, 0.11, 0.74);
       for (const side of [-1, 1]) box(g, metal, x + side * 0.63, z, 0.08, 0.55, 0.6, 0.15);
       box(g, timber, x, z + 0.69, 0.65, 0.55, 0.07, 0.55);
       box(g, metal, x, z + 0.7, 0.53, 0.48, 0.4, 0.15);
       box(g, timber, x, z + 0.94, 0.65, 0.08, 0.42, 0.6);
-      box(g, paper, x + 0.15, z + 0.23, 0.39, 0.24, 0.025, 0.85, -0.13);
+      if (row === 1 && column === 1) {
+        laptop(kit, g, x, 0.85, z + 0.05, Math.PI);
+      } else {
+        box(g, paper, x + 0.15, z + 0.23, 0.39, 0.24, 0.025, 0.85, -0.13);
+      }
       if (row === 0 && column !== 2) {
         cast(kit, g, castMembers, column === 0 ? "woman" : "man", [x, 0.15, z + 0.44, Math.PI], "sitting", (actor) => {
           const pen = new Group();
@@ -548,134 +666,232 @@ function tutor(kit: Kit, g: Group, anchor: Object3D, monoFont: string, castMembe
           actor.head(-raised * 0.1, 0.13);
         });
       } else {
-        person(kit, g, x, z + 0.65, Math.PI, true).position.y = 0.15;
+        sitter(kit, g, x, 0.15, z + 0.44, Math.PI);
       }
     }
   }
-  // The presentation stage beside it, with a screen, lights and an audience.
-  box(g, kit.solid(0x2b3550), 7, -11, 11, 6, 0.7);
-  box(g, kit.lit(0x52c2ff, 0x52c2ff, 1.5), 7, -7.98, 11, 0.08, 0.12, 0.3);
-  const screen = new Mesh(new PlaneGeometry(8, 4.5), kit.screen(slideTexture(monoFont)));
-  screen.position.set(7, 3.6, -13.7);
-  g.add(screen);
-  box(g, kit.solid(0x1d2433), 7, -13.85, 8.4, 0.2, 4.9, 1.15);
-  for (const x of [1.8, 12.2]) {
-    put(g, POST, kit.solid(0x3b4250), x, 0, -13.6, 0.2, 5.5, 0.2);
-    put(g, BALL, kit.lit(0xfff3d6, 0xfff0c8, 2.5), x, 5.4, -13.2, 0.5, 0.5, 0.5);
+
+  // The hall: a stage with the screen, and rows of seats rising to the back.
+  const hallWall = kit.solid(0xe4e1da);
+  box(g, kit.solid(0x46506a), 7.6, -9.6, 14.2, 13.2, 0.15);
+  box(g, hallWall, 7.6, -16.05, 14.2, 0.3, 5.8);
+  for (const x of [0.65, 14.55]) box(g, hallWall, x, -9.6, 0.3, 12.6, 1.3);
+  box(g, hallWall, 3.55, -3.15, 6.1, 0.3, 0.9);
+  box(g, hallWall, 11.65, -3.15, 6.1, 0.3, 0.9);
+  box(g, kit.solid(0x2b3550), 7.6, -14.1, 13.6, 3.6, 0.65);
+  box(g, kit.lit(0x52c2ff, 0x52c2ff, 1.5), 7.6, -12.27, 13.6, 0.08, 0.12, 0.35);
+  box(g, kit.solid(0x1d2433), 7.6, -15.82, 8.6, 0.16, 5, 0.95);
+  picture(kit, g, kit.letters(pitchSlideTexture(fonts.sans)), 7.6, 3.45, -15.7, 8.2, 4.61, true);
+  for (const x of [1.4, 13.8]) {
+    put(g, POST, kit.solid(0x3b4250), x, 0.65, -15.4, 0.2, 5, 0.2);
+    put(g, BALL, kit.lit(0xfff3d6, 0xfff0c8, 2.5), x, 5.5, -15, 0.5, 0.5, 0.5);
   }
-  const lectern = kit.solid(0x625044);
-  box(g, lectern, 10.3, -10.4, 0.77, 0.48, 0.13, 1.7);
-  box(g, lectern, 10.3, -10.4, 0.35, 0.31, 1, 0.7);
-  box(g, lectern, 10.3, -10.4, 0.7, 0.46, 0.1, 0.7);
-  cast(kit, g, castMembers, "woman", [8.4, 0.7, -10.8, -0.2], "idle", (actor) => (time) => {
-    const point = gesture(time + 1.7, 8.8, 1.2);
-    actor.group.rotation.y = -0.18 - 1.46 * point;
-    actor.reach("R", -0.39, 1.73, 0.46, point);
-    actor.reach("L", 0.39, 1.34, 0.55, gesture(time + 0.9, 4.4) * (1 - point));
-    actor.head(0.08 * Math.sin(time * 1.2), 0.23 * Math.sin(time * 0.8) * (1 - point));
+  // The team on stage, me with the microphone.
+  const team = ["man", "man", "man", "woman", "man", "man"] as const;
+  team.forEach((model, i) => {
+    const x = 3 + i * 1.85;
+    const turn = (7.6 - x) * 0.05;
+    cast(kit, g, castMembers, model, [x, 0.65, -13.4, turn], "idle", (actor) => {
+      if (i === 2) {
+        const mic = new Group();
+        put(mic, POST, kit.solid(0x22262d), 0, -0.05, 0, 0.05, 0.2, 0.05);
+        put(mic, BALL, kit.solid(0x50565f), 0, 0.15, 0, 0.08, 0.08, 0.08);
+        actor.group.add(mic);
+        return (time) => {
+          actor.reach("R", -0.1, 1.5, 0.22);
+          actor.hold(mic, "R");
+          actor.reach("L", 0.34 + Math.sin(time * 2.3) * 0.06, 1.2 + Math.sin(time * 1.7) * 0.08, 0.45, gesture(time, 4.6, 1.6));
+          actor.head(0.05 * Math.sin(time * 1.3), 0.25 * Math.sin(time * 0.6));
+        };
+      }
+      return (time) => {
+        const t = time + i * 1.7;
+        if (i === 0 || i === 5) {
+          actor.reach("R", -0.06, 1.0, 0.24, 0.85);
+          actor.reach("L", 0.06, 1.0, 0.24, 0.85);
+        }
+        // The others glance at the speaker now and then.
+        actor.head(0.04 * Math.sin(t), (x < 6.7 ? -1 : 1) * 0.35 * gesture(t, 7.4, 2));
+      };
+    });
   });
-  for (const [row, z] of [-5.95, -4.12].entries()) {
-    for (let i = 0; i < 5; i++) {
-      const x = 3 + i * 2 + (row % 2) * 0.6;
-      const turn = Math.atan2(8.4 - x, -10.8 - z);
-      audienceChair(kit, g, x, z, turn);
-      const model = (row + i) % 2 === 0 ? "man" : "woman";
-      cast(kit, g, castMembers, model, [x, 0, z, turn], "sitting", (actor) => (time) => {
+  // Four rows of seats, each a step higher, the audience facing the stage.
+  const empty = new Set(["1:5", "2:3", "3:1", "3:4"]);
+  const lively = new Set(["0:1", "0:4", "1:2", "2:0"]);
+  for (let row = 0; row < 4; row++) {
+    const z = -10.4 + row * 1.7;
+    const floor = 0.15 + row * 0.38;
+    if (row > 0) {
+      const back = z - 0.85;
+      const front = row === 3 ? -3.3 : z + 0.85;
+      box(g, kit.solid(0x5a6478), 7.6, (back + front) / 2, 13.2, front - back, floor);
+      // A light nosing along each step, so the tiers read from above.
+      box(g, kit.solid(0xaab3c4), 7.6, back + 0.08, 13.2, 0.16, 0.03, floor);
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = 2.2 + i * 2.05 + (row % 2) * 0.5;
+      const turn = Math.PI + (x - 7.6) * 0.03;
+      audienceChair(kit, g, x, z, turn, floor);
+      const key = `${row}:${i}`;
+      if (empty.has(key)) continue;
+      if (!lively.has(key)) {
+        sitter(kit, g, x, floor, z, turn);
+        continue;
+      }
+      cast(kit, g, castMembers, (row + i) % 2 === 0 ? "man" : "woman", [x, floor, z, turn], "sitting", (actor) => (time) => {
         const t = time + i * 0.17 - row * 0.2 + 0.8;
         const strength = gesture(t, 8.8, 1.4);
-        if ((row + i) % 3 !== 1) applaud(actor, t, strength);
+        applaud(actor, t, strength);
         actor.head(0.08 * Math.sin(time * 2 + i) - 0.07 * strength, 0.13 * Math.sin(time + row + i));
       });
     }
   }
-  kit.pool(g, 7, -11, 12, "#ffe7b0", 0.75);
-  anchor.position.set(0, 7.5, -10);
-  return 16;
+  kit.pool(g, 7.6, -13.6, 12, "#ffe7b0", 0.7);
+  anchor.position.set(0, 8, -10);
+  return 17;
 }
 
-function office(kit: Kit, g: Group, anchor: Object3D) {
-  // Gravel approach through a torii gate to an office under a wide tiled roof.
-  box(g, kit.solid(0xd9d2c3), 0, -5, 3, 10, 0.06);
-  if (!kit.model(g, "shop-j", 0, -15.5, 6.4)) {
-    box(g, kit.facade("#f5f1ea", 9, 3, 0.7), 0, -15, 14, 9, 7.2);
-    put(g, PYRAMID, kit.solid(0x3b4250), 0, 7.2, -15, 18, 1.8, 13);
-    put(g, PYRAMID, kit.solid(0x2c3240), 0, 8.4, -15, 9, 1.6, 6);
-    box(g, kit.solid(0x6b4a33), 0, -10.48, 2, 0.1, 2.4);
+/**
+ * NEXT MAKE: a small office, roofless so it shows from above: six of us
+ * with our laptops at four tables, a whiteboard and the task board on the
+ * back wall, plants, a sofa by the door and a bookcase.
+ */
+function office(kit: Kit, g: Group, anchor: Object3D, sans: string, castMembers: CastMember[]) {
+  const wall = kit.solid(0xf2f3f5);
+  box(g, kit.solid(0xcfd4da), 0, -9.25, 14, 9.5, 0.15);
+  box(g, wall, 0, -13.85, 14, 0.3, 3);
+  for (const x of [-6.85, 6.85]) box(g, wall, x, -9.25, 0.3, 8.9, 2.2);
+  box(g, wall, -3.5, -4.65, 7, 0.3, 0.9);
+  box(g, wall, 4.3, -4.65, 5.4, 0.3, 0.9);
+  picture(kit, g, kit.letters(wordmarkTexture("NEXT MAKE", sans, { ground: "#f2f3f5", ink: "#1f2a3a", weight: 700, width: 512, height: 96 })), -0.5, 2.7, -13.67, 2.7, 0.5);
+  // The boards: a whiteboard and the task board.
+  const frame = kit.solid(0xb8bec6);
+  for (const [x, texture] of [[-3.6, whiteboardTexture(sans)], [0.9, taskBoardTexture(sans)]] as const) {
+    box(g, frame, x, -13.68, 3.1, 0.04, 1.65, 0.75);
+    picture(kit, g, kit.letters(texture), x, 1.575, -13.63, 2.9, 1.45);
   }
-  const red = kit.solid(0xc8352e);
-  for (const x of [-2.3, 2.3]) put(g, POST, red, x, 0, -3.5, 0.45, 4, 0.45);
-  box(g, kit.solid(0x22262e), 0, -3.5, 7.2, 0.6, 0.3, 4.3);
-  box(g, red, 0, -3.5, 6.6, 0.55, 0.45, 3.85);
-  box(g, red, 0, -3.5, 5.6, 0.35, 0.3, 3.1);
-  // Zen garden and stone lanterns.
-  box(g, kit.solid(0xe9e3d3), -9, -5, 7, 6, 0.08);
-  for (const [x, z, s] of [[-10.5, -6, 1], [-7.5, -4, 0.7], [-8.5, -6.8, 0.5]] as const)
-    put(g, CROWN, kit.solid(0x7d7f84), x, 0, z, s * 1.4, s, s * 1.2);
-  for (const x of [-3.2, 3.2]) {
-    box(g, kit.solid(0x9a9a96), x, -8, 0.5, 0.5, 1.1);
-    box(g, kit.lit(0xe8e2d0, 0xffc978, 2), x, -8, 0.6, 0.6, 0.45, 1.1);
-    put(g, PYRAMID, kit.solid(0x7d7f84), x, 1.55, -8, 0.9, 0.4, 0.9);
-    kit.pool(g, x, -8, 3);
+  box(g, frame, -3.6, -13.6, 2.7, 0.14, 0.05, 0.78);
+
+  // Four tables, two of us at each of the back ones and one at each front one, all with laptops.
+  const top = kit.solid(0xe8dcc6);
+  const leg = kit.solid(0x5b6169);
+  const tables = [
+    { x: -3.2, z: -10.4, seats: [-0.5, 0.5] },
+    { x: 1.4, z: -10.4, seats: [-0.5, 0.5] },
+    { x: -3.2, z: -7.4, seats: [0] },
+    { x: 1.4, z: -7.4, seats: [0] },
+  ];
+  const people: ("man" | "woman")[] = ["man", "woman", "man", "man", "man", "woman"];
+  let i = 0;
+  for (const table of tables) {
+    box(g, top, table.x, table.z, 1.9, 0.9, 0.05, 0.8);
+    for (const dx of [-0.85, 0.85]) {
+      for (const dz of [-0.35, 0.35]) box(g, leg, table.x + dx, table.z + dz, 0.06, 0.06, 0.65, 0.15);
+    }
+    for (const dx of table.seats) {
+      const x = table.x + dx;
+      const z = table.z - 0.51;
+      const seat = i++;
+      laptop(kit, g, x, 0.85, table.z - 0.15, Math.PI);
+      audienceChair(kit, g, x, z, 0, 0.15, 0x2b2f36, 0x3d4450);
+      cast(kit, g, castMembers, people[seat]!, [x, 0.15, z, 0], "sitting", (actor) => (time) => {
+        const t = time + seat * 1.3;
+        // Typing, and now and then turning to talk to the next table.
+        const chat = seat === 1 || seat === 4 ? gesture(t, 9.5, 2.2) : 0;
+        const typing = 1 - chat;
+        actor.reach("R", -0.15 + Math.sin(t * 9) * 0.025, 0.76, 0.32, typing);
+        actor.reach("L", 0.15 + Math.sin(t * 8 + 1) * 0.025, 0.76, 0.32, typing);
+        actor.head(0.12 * typing, 0.06 * Math.sin(t * 0.5) + 0.6 * chat);
+      });
+    }
   }
-  // Cherry trees in blossom.
-  const pink = [0xf4b6c8, 0xf7c5d4, 0xeea3bb];
-  tree(kit, g, 8, -4.5, 1.2, pink[0]);
-  tree(kit, g, 11.5, -8, 1, pink[1]);
-  tree(kit, g, -12, -12, 1.1, pink[2]);
-  tree(kit, g, 11, -16, 1.3, pink[0]);
-  anchor.position.set(0, 11, -15);
-  return 20;
+
+  // Plants, a sofa by the door, and a bookcase.
+  for (const [x, z] of [[-6.2, -13.1], [6.2, -13.1], [6.1, -5.4]] as const) plant(kit, g, x, z, 0.15);
+  const orange = kit.solid(0xe8873a);
+  box(g, orange, -4.6, -5.4, 2.6, 0.9, 0.42, 0.15);
+  box(g, orange, -4.6, -5.0, 2.6, 0.22, 0.85, 0.15);
+  box(g, kit.solid(0xdedad2), -4.6, -6.5, 1.2, 0.6, 0.4, 0.15);
+  box(g, kit.solid(0x8a6a4a), 4.9, -13.45, 2, 0.5, 2.1, 0.15);
+  const books = [0x3d6f9c, 0xc94f3d, 0xf2c14e, 0x5cb87a, 0x9b6fd6];
+  for (let shelf = 0; shelf < 3; shelf++) {
+    for (let b = 0; b < 5; b++) box(g, kit.solid(books[(b + shelf) % 5]!), 4.2 + b * 0.32, -13.3, 0.24, 0.3, 0.42, 0.5 + shelf * 0.6);
+  }
+  kit.pool(g, 0, -9.3, 12, "#fff1d6", 0.2);
+  tree(kit, g, -10, -8, 1.1);
+  tree(kit, g, 10.5, -11, 1.2);
+  lampPost(kit, g, 9, -4, 2.4);
+  anchor.position.set(0, 6.5, -9);
+  return 15;
 }
 
-function mentor(kit: Kit, g: Group, anchor: Object3D, castMembers: CastMember[]) {
-  // A round courtyard where a mentor teaches a circle of students.
-  put(g, DISC, kit.solid(0xd8d2c4), 0, 0, -10, 15, 0.1, 15);
-  put(g, DISC, kit.solid(0x7fae5a), 0, 0.02, -10, 8, 0.1, 8);
-  box(g, kit.solid(0x625e51), 0, -14.3, 2.78, 0.13, 1.55, 0.88);
-  const board = new Mesh(new PlaneGeometry(2.6, 1.37), kit.track(new MeshLambertMaterial({ map: classroomBoardTexture() })));
-  board.position.set(0, 1.66, -14.21);
-  g.add(board);
-  for (const x of [-1.1, 1.1]) put(g, POST, kit.solid(0x6b4a33), x, 0, -14.4, 0.1, 2.3, 0.1);
-  cast(kit, g, castMembers, "man", [-1.95, 0.1, -13.25, 0.2], "idle", (actor) => (time) => {
-    const point = gesture(time + 0.8, 7.3, 1.65);
-    actor.group.rotation.y = 0.18 + point * 1.69;
-    actor.reach("L", 0.29, 1.65, 0.54, point);
-    actor.reach("R", -0.4, 1.28, 0.51, gesture(time + 3.5, 6) * (1 - point));
-    actor.head(0.11 * Math.sin(time * 1.35), 0.31 * Math.sin(time * 0.75) * (1 - point));
-  });
-  for (let i = 0; i < 8; i++) {
-    const angle = Math.PI * (0.12 + (0.76 * i) / 7);
-    const x = Math.cos(angle) * 4.6;
-    const z = -10.5 + Math.sin(angle) * 3.4;
-    const turn = Math.atan2(-1.95 - x, -13.25 - z);
-    audienceChair(kit, g, x, z, turn);
-    cast(kit, g, castMembers, i % 2 === 0 ? "woman" : "man", [x, 0, z, turn], "sitting", (actor) => {
-      const takingNotes = i === 1 || i === 4 || i === 6;
-      if (takingNotes) box(actor.group, kit.solid(0xece5d3), 0, 0.24, 0.35, 0.27, 0.03, 0.69);
-      return (time) => {
-        const t = time + i * 1.05 + 0.85;
-        const motion = gesture(t, 6.9, 1.45);
-        if (takingNotes) {
-          actor.reach("R", -0.13 + Math.sin(t * 6) * 0.07, 0.73, 0.25, 0.55 + motion * 0.45);
-          actor.head(0.28 * motion, 0.07 * Math.sin(t));
-        } else {
-          if (i === 2 || i === 5) actor.reach("R", -0.31, 1.68, -0.1, motion);
-          if (i === 3 || i === 7) actor.reach("L", 0.27, 1.09, 0.33, motion);
-          actor.head(-0.1 * motion, 0.2 * Math.sin(t * 1.25));
-        }
-      };
+/**
+ * NGEP's mentoring: my team round a table with their laptops, me standing
+ * at its end giving advice, and turning now and then to the whiteboard,
+ * where the app they are building is sketched out.
+ */
+function mentor(kit: Kit, g: Group, anchor: Object3D, sans: string, castMembers: CastMember[]) {
+  box(g, kit.solid(0xd6d0c4), 1, -10, 11, 9, 0.12);
+  box(g, kit.solid(0xe9e5dc), 1, -14.35, 11, 0.3, 2.9);
+  for (const x of [-4.35, 6.35]) box(g, kit.solid(0xe9e5dc), x, -9.85, 0.3, 8.7, 1);
+  box(g, kit.solid(0xb8bec6), 0.8, -14.18, 4, 0.04, 2.1, 0.55);
+  picture(kit, g, kit.letters(whiteboardTexture(sans)), 0.8, 1.6, -14.14, 3.8, 1.9);
+  box(g, kit.solid(0xb8bec6), 0.8, -14.1, 3.6, 0.14, 0.05, 0.6);
+
+  // The round table.
+  const table = { x: 1.4, z: -9.2 };
+  put(g, DISC, kit.solid(0xe2d3b8), table.x, 0.8, table.z, 2.6, 0.06, 2.6);
+  put(g, POST, kit.solid(0x4a4f57), table.x, 0.12, table.z, 0.16, 0.7, 0.16);
+  put(g, DISC, kit.solid(0x4a4f57), table.x, 0.12, table.z, 0.8, 0.04, 0.8);
+  const students: [number, "man" | "woman"][] = [[-1, "woman"], [-0.1, "man"], [0.85, "man"], [1.85, "woman"], [2.8, "man"]];
+  students.forEach(([angle, model], i) => {
+    const x = table.x + Math.sin(angle) * 1.4;
+    const z = table.z + Math.cos(angle) * 1.4;
+    const turn = angle + Math.PI;
+    audienceChair(kit, g, x, z, turn, 0.12);
+    laptop(kit, g, table.x + Math.sin(angle) * 0.85, 0.86, table.z + Math.cos(angle) * 0.85, angle);
+    cast(kit, g, castMembers, model, [x, 0.12, z, turn], "sitting", (actor) => (time) => {
+      const t = time + i * 1.6 + 0.4;
+      if (i === 1 || i === 4) {
+        // Typing up the advice.
+        const typing = 0.7 + 0.3 * gesture(t, 6.1, 2);
+        actor.reach("R", -0.14 + Math.sin(t * 9) * 0.025, 0.76, 0.3, typing);
+        actor.reach("L", 0.14 + Math.sin(t * 8) * 0.025, 0.76, 0.3, typing);
+        actor.head(0.15, 0.05 * Math.sin(t));
+      } else if (i === 2) {
+        // A question now and then.
+        const asking = gesture(t, 9.4, 1.4);
+        actor.reach("R", -0.3, 1.62, 0.05, asking);
+        actor.head(-0.08 * asking, 0.1 * Math.sin(t * 0.6));
+      } else {
+        // Listening and nodding.
+        actor.head(0.12 * Math.max(0, Math.sin(t * 2.4)) * gesture(t, 5, 1.5), 0.18 * Math.sin(t * 0.5));
+      }
     });
-  }
-  for (const x of [-9.5, 9.5]) box(g, kit.solid(0x8a6a4a), x, -6, 3, 0.8, 0.5);
+  });
+  // Me, at the table's end between it and the board.
+  cast(kit, g, castMembers, "man", [-0.7, 0.12, -10.2, 1.14], "idle", (actor) => (time) => {
+    const board = gesture(time + 4, 11, 2.4);
+    const talk = 1 - board;
+    actor.group.rotation.y = 1.14 + 1.71 * board;
+    actor.reach("R", -0.28, 1.62, 0.55, board);
+    actor.reach("R", -0.3 + Math.sin(time * 2.1) * 0.08, 1.15 + Math.sin(time * 1.6) * 0.08, 0.42, gesture(time, 3.4, 1.2) * talk);
+    actor.reach("L", 0.3 + Math.sin(time * 1.8) * 0.08, 1.12 + Math.sin(time * 2.3) * 0.07, 0.42, gesture(time + 1.7, 3.4, 1.2) * talk);
+    actor.head(0.06 * Math.sin(time * 1.4), 0.3 * Math.sin(time * 0.55) * talk);
+  });
+  plant(kit, g, -3.6, -13.6, 0.12);
+  plant(kit, g, 5.6, -13.6, 0.12);
+  plant(kit, g, 5.6, -6, 0.12);
+
   // A library behind.
   box(g, kit.facade("#e6dccb", 10, 2), 0, -22, 18, 6, 4.6);
   box(g, kit.solid(0x7a8394), 0, -22, 18.6, 6.6, 0.4, 4.6);
   tree(kit, g, -11, -14, 1.4);
   tree(kit, g, 11, -13, 1.3);
-  tree(kit, g, 7, -3, 1);
-  lampPost(kit, g, -7, -10, 2.6);
-  lampPost(kit, g, 7, -10, 2.6);
-  anchor.position.set(0, 7, -11);
+  tree(kit, g, -9.5, -4, 1);
+  lampPost(kit, g, -8.5, -6, 2.6);
+  lampPost(kit, g, 9.5, -6, 2.6);
+  anchor.position.set(0, 7, -10);
   return 25;
 }
 
@@ -815,16 +1031,16 @@ export function buildLandmark(kind: LandmarkKind, kit: Kit, fonts: { sans: strin
       depth = home(kit, group, anchor, fonts.sans, extras);
       break;
     case "school":
-      depth = school(kit, group, anchor);
+      depth = school(kit, group, anchor, fonts.sans);
       break;
     case "tutor":
-      depth = tutor(kit, group, anchor, fonts.mono, castMembers);
+      depth = tutor(kit, group, anchor, fonts, castMembers);
       break;
     case "office":
-      depth = office(kit, group, anchor);
+      depth = office(kit, group, anchor, fonts.sans, castMembers);
       break;
     case "mentor":
-      depth = mentor(kit, group, anchor, castMembers);
+      depth = mentor(kit, group, anchor, fonts.sans, castMembers);
       break;
     case "party":
       depth = party(kit, group, anchor, castMembers);

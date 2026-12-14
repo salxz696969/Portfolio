@@ -1,5 +1,5 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
-import { rgba, scenePalette } from "./palette";
+import { rgba } from "./palette";
 import { ROAD_PLACES } from "./townLayout";
 
 function canvasTexture(
@@ -82,43 +82,190 @@ export function routeTexture() {
   return texture;
 }
 
-/** The presentation screen: a title slide with a few bars. */
-export function slideTexture(monoFont: string) {
-  const { accent, bgDeep } = scenePalette();
-  return canvasTexture(320, 180, (c) => {
-    c.fillStyle = bgDeep;
-    c.fillRect(0, 0, 320, 180);
-    c.fillStyle = accent;
-    c.font = `600 30px ${monoFont}`;
-    c.textBaseline = "top";
-    c.fillText("~/talk", 24, 22);
-    c.fillStyle = rgba(accent, 0.5);
-    [180, 230, 140].forEach((w, i) => c.fillRect(24, 76 + i * 26, w, 12));
-    c.fillStyle = rgba(accent, 0.85);
-    c.fillRect(250, 80, 46, 70);
+/**
+ * A canvas texture with lettering, which paints itself again once the fonts
+ * load (`userData.redraw`, called through `Kit.redrawLettering`).
+ */
+function letteredTexture(width: number, height: number, paint: (c: CanvasRenderingContext2D) => void) {
+  const texture = canvasTexture(width, height, paint);
+  texture.userData.redraw = () => {
+    const c = (texture.image as HTMLCanvasElement).getContext("2d")!;
+    c.clearRect(0, 0, width, height);
+    paint(c);
+    texture.needsUpdate = true;
+  };
+  return texture;
+}
+
+/** One line of lettering on a plain ground: a building's name, a sign. */
+export function wordmarkTexture(
+  text: string,
+  font: string,
+  { ground, ink, weight = 600, width = 512, height = 96, size = 0.62 }: { ground: string; ink: string; weight?: number; width?: number; height?: number; size?: number },
+) {
+  return letteredTexture(width, height, (c) => {
+    c.fillStyle = ground;
+    c.fillRect(0, 0, width, height);
+    c.fillStyle = ink;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = `${weight} ${Math.round(height * size)}px ${font}`;
+    c.fillText(text, width / 2, height / 2 + height * 0.03, width * 0.92);
   });
 }
 
-/** Chalk diagrams visible from above the roofless classroom. */
-export function classroomBoardTexture() {
-  return canvasTexture(320, 96, (c) => {
-    c.fillStyle = "#355955";
-    c.fillRect(0, 0, 320, 96);
-    c.strokeStyle = "#e2e8d9";
-    c.lineWidth = 2.5;
+/** The tutoring slide: a JavaScript lesson, code and all. */
+export function jsSlideTexture(sans: string, mono: string) {
+  return letteredTexture(512, 288, (c) => {
+    c.fillStyle = "#1e2230";
+    c.fillRect(0, 0, 512, 288);
+    // The JS badge and the lesson's title.
+    c.fillStyle = "#f7df1e";
+    c.fillRect(28, 24, 58, 58);
+    c.fillStyle = "#1e2230";
+    c.font = `700 30px ${sans}`;
+    c.textAlign = "right";
+    c.textBaseline = "alphabetic";
+    c.fillText("JS", 80, 74);
+    c.textAlign = "left";
+    c.fillStyle = "#ffffff";
+    c.font = `700 32px ${sans}`;
+    c.fillText("JavaScript: functions", 102, 64);
+    c.fillStyle = "#2a3042";
+    c.fillRect(28, 104, 456, 156);
+    const lines: [string, string][][] = [
+      [["const ", "#c792ea"], ["greet", "#82aaff"], [" = (", "#e6e6e6"], ["name", "#f78c6c"], [") => {", "#e6e6e6"]],
+      [["  return ", "#c792ea"], ["`Hello, ${name}!`", "#c3e88d"], [";", "#e6e6e6"]],
+      [["};", "#e6e6e6"]],
+      [["console", "#e6e6e6"], [".log(", "#e6e6e6"], ["greet", "#82aaff"], ["(", "#e6e6e6"], ['"CADT"', "#c3e88d"], ["));", "#e6e6e6"]],
+    ];
+    c.font = `500 21px ${mono}`;
+    lines.forEach((line, row) => {
+      let x = 46;
+      for (const [text, colour] of line) {
+        c.fillStyle = colour;
+        c.fillText(text, x, 140 + row * 34);
+        x += c.measureText(text).width;
+      }
+    });
+  });
+}
+
+/** The team's pitch on the hall's screen: KOMPLEX, the project that came second. */
+export function pitchSlideTexture(sans: string) {
+  return letteredTexture(512, 288, (c) => {
+    const ground = c.createLinearGradient(0, 0, 512, 288);
+    ground.addColorStop(0, "#151129");
+    ground.addColorStop(1, "#2b2160");
+    c.fillStyle = ground;
+    c.fillRect(0, 0, 512, 288);
+    // The K logo.
+    c.fillStyle = "#ffffff";
     c.beginPath();
-    c.moveTo(32, 74);
-    c.lineTo(66, 21);
-    c.lineTo(119, 74);
-    c.closePath();
-    c.moveTo(89, 74);
-    c.quadraticCurveTo(89, 58, 108, 62);
-    c.moveTo(153, 18);
-    c.lineTo(153, 74);
-    c.lineTo(296, 74);
-    c.moveTo(160, 66);
-    c.bezierCurveTo(202, 65, 209, 31, 279, 23);
-    c.stroke();
+    c.roundRect(206, 44, 100, 100, 20);
+    c.fill();
+    c.fillStyle = "#2b2160";
+    c.font = `800 74px ${sans}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText("K", 256, 98);
+    c.fillStyle = "#ffffff";
+    c.font = `800 48px ${sans}`;
+    c.fillText("KOMPLEX", 256, 190);
+    c.fillStyle = "#b7aef5";
+    c.font = `500 20px ${sans}`;
+    c.fillText("STEM lessons for Cambodian students", 256, 236);
+  });
+}
+
+/** The mentor's whiteboard: the app the team is building, boxes and arrows in marker. */
+export function whiteboardTexture(sans: string) {
+  return letteredTexture(384, 192, (c) => {
+    c.fillStyle = "#fbfbf8";
+    c.fillRect(0, 0, 384, 192);
+    c.lineWidth = 4;
+    c.lineJoin = "round";
+    c.font = `600 22px ${sans}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const node = (x: number, label: string, colour: string) => {
+      c.strokeStyle = colour;
+      c.fillStyle = colour;
+      c.strokeRect(x - 46, 40, 92, 50);
+      c.fillText(label, x, 66);
+    };
+    const arrow = (from: number, to: number) => {
+      c.strokeStyle = "#333a44";
+      c.beginPath();
+      c.moveTo(from, 65);
+      c.lineTo(to, 65);
+      c.moveTo(to - 10, 57);
+      c.lineTo(to, 65);
+      c.lineTo(to - 10, 73);
+      c.stroke();
+    };
+    node(66, "App", "#2f6fd6");
+    node(192, "API", "#d23c3c");
+    node(318, "DB", "#2c9a5a");
+    arrow(114, 144);
+    arrow(240, 270);
+    // A short checklist underneath.
+    c.textAlign = "left";
+    c.fillStyle = "#333a44";
+    c.font = `500 18px ${sans}`;
+    ["✓ plan the screens", "✓ split the tasks", "→ demo on Friday"].forEach((line, i) => c.fillText(line, 28 + i * 118, 140 + (i % 2) * 26, 118));
+  });
+}
+
+/** A task board: To do, Doing and Done, with sticky notes. */
+export function taskBoardTexture(sans: string) {
+  return letteredTexture(384, 192, (c) => {
+    c.fillStyle = "#fbfbf8";
+    c.fillRect(0, 0, 384, 192);
+    c.fillStyle = "#333a44";
+    c.font = `600 18px ${sans}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const notes = ["#ffd66b", "#9fd4ff", "#ffb3c7", "#b8e994"];
+    ["To do", "Doing", "Done"].forEach((title, column) => {
+      const x = 16 + column * 120;
+      c.fillStyle = "#333a44";
+      c.fillText(title, x + 56, 22);
+      if (column) c.fillRect(x - 6, 12, 3, 168);
+      for (let i = 0; i < 4 - column; i++) {
+        c.fillStyle = notes[(i + column) % notes.length]!;
+        c.fillRect(x + (i % 2) * 56, 42 + Math.floor(i / 2) * 64, 48, 48);
+      }
+    });
+  });
+}
+
+/**
+ * The white screens across the Innovation Center's ground floor: a
+ * Khmer-style lattice of lozenges with a flower in each.
+ */
+export function latticeTexture() {
+  return canvasTexture(128, 256, (c) => {
+    c.fillStyle = "#7f868d";
+    c.fillRect(0, 0, 128, 256);
+    c.strokeStyle = "#fbfbf9";
+    c.fillStyle = "#fbfbf9";
+    c.lineWidth = 9;
+    for (let row = 0; row < 4; row++) {
+      const y = row * 64 + 32;
+      c.beginPath();
+      c.moveTo(64, y - 34);
+      c.lineTo(98, y);
+      c.lineTo(64, y + 34);
+      c.lineTo(30, y);
+      c.closePath();
+      c.stroke();
+      c.beginPath();
+      c.arc(64, y, 9, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillRect(0, 0, 10, 256);
+    c.fillRect(118, 0, 10, 256);
   });
 }
 
