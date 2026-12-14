@@ -12,7 +12,6 @@ export const km: Dictionary = {
     location: "ភ្នំពេញ ប្រទេសកម្ពុជា",
   },
   nav: {
-    skip: "រំលងទៅមាតិកា",
     sections: "ផ្នែកនានា",
     about: "អំពីខ្ញុំ",
     stack: "បច្ចេកវិទ្យា",

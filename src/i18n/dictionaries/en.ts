@@ -12,7 +12,6 @@ export const en: Dictionary = {
     location: "Phnom Penh, Cambodia",
   },
   nav: {
-    skip: "Skip to content",
     sections: "Sections",
     about: "About",
     stack: "Stack",

@@ -854,7 +854,7 @@ export class Tour {
       else window.scrollTo({ top, behavior: "instant" });
       this.jumped = true;
     }
-    // From the keyboard (the skip link), move focus there as the browser would.
+    // From the keyboard, move focus there as the browser would.
     if (event.detail === 0) {
       if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
       target.focus({ preventScroll: true });

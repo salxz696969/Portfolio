@@ -13,7 +13,6 @@ export const ja: Dictionary = {
     location: "カンボジア・プノンペン",
   },
   nav: {
-    skip: "本文へスキップ",
     sections: "セクション",
     about: "自己紹介",
     stack: "スタック",

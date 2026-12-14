@@ -35,12 +35,6 @@ export function Portfolio() {
 
   return (
     <OverlayProvider dict={dict}>
-      <a
-        className="fixed -top-20 left-4 z-50 rounded-[10px] bg-accent px-4 py-2.5 font-semibold text-accent-ink focus:top-4"
-        href="#about"
-      >
-        {dict.nav.skip}
-      </a>
       <Tour
         copy={tourCopy}
         faceUrl={profile.facePath}

@@ -43,7 +43,6 @@ export interface Dictionary {
     location: string;
   };
   nav: {
-    skip: string;
     sections: string;
     about: string;
     stack: string;
