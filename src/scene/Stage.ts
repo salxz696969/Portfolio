@@ -332,6 +332,50 @@ export class Stage {
     await Promise.all(work);
   }
 
+  /**
+   * Draws `roots` once, everything in them shown and nothing culled, into a
+   * single pixel of the main canvas or the top one: their buffers are
+   * uploaded and their materials bound now, while the page loads, rather
+   * than on the first frame that shows them (the map's first frame took
+   * 50 to 80 ms on a laptop). The next frame clears the pixel.
+   */
+  warm(roots: Object3D[], canvas: "main" | "top") {
+    const top = canvas === "top" ? this.top : null;
+    if (canvas === "top" && !top) return;
+    const renderer = top ? top.renderer : this.renderer;
+    const saved: { node: Object3D; visible: boolean; culled: boolean }[] = [];
+    for (const root of roots) {
+      root.traverse((node) => {
+        saved.push({ node, visible: node.visible, culled: node.frustumCulled });
+        node.visible = true;
+        node.frustumCulled = false;
+      });
+    }
+    this.scene.updateMatrixWorld();
+    this.camera.layers.set(top ? TOP_LAYER : 0);
+    if (top) this.scene.environment = top.environment;
+    renderer.setScissor(0, 0, 1, 1);
+    renderer.setScissorTest(true);
+    renderer.render(this.scene, this.camera);
+    renderer.setScissorTest(false);
+    this.scene.environment = this.environment;
+    this.camera.layers.set(0);
+    for (const { node, visible, culled } of saved) {
+      node.visible = visible;
+      node.frustumCulled = culled;
+    }
+  }
+
+  /**
+   * Parts with nothing on `TOP_LAYER` (the map): hidden for the top canvas's
+   * pass, which would otherwise walk all of them every frame to draw none.
+   */
+  private readonly mainOnly: Object3D[] = [];
+
+  drawOnMainOnly(...parts: Object3D[]) {
+    this.mainOnly.push(...parts);
+  }
+
   render() {
     const camera = this.camera;
     camera.layers.set(0);
@@ -340,7 +384,10 @@ export class Stage {
     if (!top) return;
     camera.layers.set(TOP_LAYER);
     this.scene.environment = top.environment;
+    const hidden = this.mainOnly.filter((part) => part.visible);
+    for (const part of hidden) part.visible = false;
     top.renderer.render(this.scene, camera);
+    for (const part of hidden) part.visible = true;
     this.scene.environment = this.environment;
     camera.layers.set(0);
   }

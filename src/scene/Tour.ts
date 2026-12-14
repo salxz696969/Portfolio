@@ -633,6 +633,7 @@ export class Tour {
       for (const part of [this.robot.root, this.deck.touchScreen, this.car.group]) {
         part.traverse((node) => node.layers.set(TOP_LAYER));
       }
+      this.stage.drawOnMainOnly(this.map.group);
     }
     this.map.setPresence(0);
     this.car.group.visible = false;
@@ -687,11 +688,15 @@ export class Tour {
     // that variant too, so it doesn't stall the first drive.
     this.map.setSolid(true);
     await this.stage.compileMain(this.map.group);
+    this.stage.warm([this.map.group], "main");
     this.map.setSolid(false);
     await this.stage.prepare(
       [this.map.group, this.deck.group],
       [this.robot.root, this.deck.touchScreen, this.car.group],
     );
+    // Drawn once now, while the robot loads in, so their first real frames don't stall.
+    this.stage.warm([this.map.group, this.deck.group], "main");
+    this.stage.warm([this.robot.root, this.deck.touchScreen, this.car.group], "top");
     // In-page links are handled here (`onLinkClick`), not by Lenis's anchor
     // handler, and only once startup is done. Keep native scrolling for
     // visitors who prefer reduced motion.
@@ -1575,7 +1580,10 @@ export class Tour {
     // It waits at home for the robot and, once you scroll past, drives off out of town.
     const departing = leaving ? (1 - presence) ** 2 * 48 : 0;
     const carTarget = distance + departing;
-    if (this.snapNow) {
+    // Out of sight, the car and the camera are simply where they should be:
+    // easing there unseen after a jump kept the whole scene busy for seconds.
+    const snap = this.snapNow || presence <= 0.001;
+    if (snap) {
       this.carRoad.x = carTarget;
       this.carRoad.v = 0;
       this.eyeRoad.x = distance;
@@ -1596,7 +1604,7 @@ export class Tour {
     this.carHeading = car.heading;
     this.car.group.visible = presence > 0.001;
     this.car.update(dt, this.carSpeed, time, turn);
-    this.followCar(this.eyeRoad.x, dt);
+    this.followCar(this.eyeRoad.x, dt, snap);
 
     this.trafficTime = advanceTraffic(this.trafficTime, this.car.group.visible ? dt : 0, this.carS);
     this.map.setPresence(presence);
@@ -1620,12 +1628,12 @@ export class Tour {
    * into the turns. The camera itself never moves sideways: the robot and
    * the ring are placed in camera space.
    */
-  private followCar(distance: number, dt: number) {
+  private followCar(distance: number, dt: number, snap: boolean) {
     const { x, z } = sampleDrive(this.path, distance, this.eyePoint);
     const target = shotAt(distance, this.shot);
     const turn = roadTurn(this.path, distance);
     const eye = this.eye;
-    if (this.snapNow) {
+    if (snap) {
       for (const key of ["yaw", "tilt", "far", "zoom"] as const) {
         eye[key].x = target[key];
         eye[key].v = 0;
@@ -1650,7 +1658,7 @@ export class Tour {
     };
     const yaw = eye.turn.x - Math.PI / 2 + shot.yaw;
     // Banking into the turn, as a camera car's camera does.
-    const yawRate = dt > 0 && !this.snapNow ? (yaw - this.eyeYaw) / dt : 0;
+    const yawRate = dt > 0 && !snap ? (yaw - this.eyeYaw) / dt : 0;
     this.eyeYaw = yaw;
     const bank = this.reducedMotion ? 0 : clamp(-yawRate * BANK, -MAX_BANK, MAX_BANK);
     this.view.roll = damp(this.view.roll, bank, 3, dt);

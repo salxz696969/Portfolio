@@ -265,7 +265,7 @@ export class TownMap {
   private presence = 1;
   private night = 0;
   /** Depth-only copies of the map's meshes, drawn while it fades (`buildDepthPass`). */
-  private readonly depthPass: Mesh[] = [];
+  private readonly depthPass: { copy: Mesh; mesh: Mesh }[] = [];
   private fading = false;
   /** Oncoming cars, moved by `update`. */
   private readonly movers: Movers[] = [];
@@ -376,10 +376,10 @@ export class TownMap {
       } else {
         copy = new Mesh(mesh.geometry, material);
       }
-      copy.visible = false;
       copy.renderOrder = -5;
-      mesh.add(copy);
-      this.depthPass.push(copy);
+      // Attached only while the map fades (`setPresence`): kept on, they were
+      // half the map's nodes, walked every frame for nothing.
+      this.depthPass.push({ copy, mesh });
     }
   }
 
@@ -1330,7 +1330,10 @@ export class TownMap {
     const fading = presence < 0.999;
     if (fading !== this.fading) {
       this.fading = fading;
-      for (const copy of this.depthPass) copy.visible = fading;
+      for (const { copy, mesh } of this.depthPass) {
+        if (fading) mesh.add(copy);
+        else copy.removeFromParent();
+      }
       this.setSolid(!fading);
     }
     this.applyPools();
@@ -1405,5 +1408,7 @@ export class TownMap {
 
   dispose() {
     disposeTree(this.group);
+    // Detached unless the map was fading; they share one material and the meshes' geometry.
+    (this.depthPass[0]?.copy.material as Material | undefined)?.dispose();
   }
 }

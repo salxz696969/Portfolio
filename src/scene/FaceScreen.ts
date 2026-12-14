@@ -22,7 +22,8 @@ export class FaceScreen {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly scanlines: HTMLCanvasElement;
   private readonly style: FaceStyle;
-  private face: HTMLImageElement | null = null;
+  /** The profile photo, already fitted to the display (`fitPhoto`). */
+  private face: HTMLCanvasElement | null = null;
   private aboutPortrait = false;
   private modeTime = 0;
   private glitch = 0;
@@ -58,10 +59,18 @@ export class FaceScreen {
     s.fillStyle = "rgba(0, 0, 0, 0.16)";
     for (let y = 0; y < H; y += 3) s.fillRect(0, y, W, 1);
 
+    // Decoded off the main thread and shrunk once to its size on the display:
+    // the full photo, scaled down 30 times a second, stalled the first frame
+    // it showed and kept phones busy after.
     const img = new Image();
-    img.decoding = "async";
-    img.onload = () => (this.face = img);
     img.src = faceUrl;
+    img
+      .decode()
+      .then(() => {
+        this.face = fitPhoto(img);
+        this.sinceDraw = 1;
+      })
+      .catch(() => undefined);
 
     this.draw(0);
   }
@@ -240,11 +249,7 @@ export class FaceScreen {
       c.beginPath();
       c.rect(0, 0, W, wipeY);
       c.clip();
-      const padding = 12;
-      const scale = Math.min((W - padding * 2) / photo.naturalWidth, (H - padding * 2) / photo.naturalHeight);
-      const width = photo.naturalWidth * scale;
-      const height = photo.naturalHeight * scale;
-      c.drawImage(photo, (W - width) / 2, (H - height) / 2, width, height);
+      c.drawImage(photo, 0, 0);
       c.restore();
     }
     if (reveal < 1) {
@@ -287,6 +292,21 @@ export class FaceScreen {
     c.fillStyle = rgba(lit(), 0.08 * this.glitch);
     c.fillRect(0, 0, W, H);
   }
+}
+
+/** The photo centred on a clear display-sized canvas, a little in from the edges. */
+function fitPhoto(photo: HTMLImageElement) {
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const c = canvas.getContext("2d")!;
+  c.imageSmoothingQuality = "high";
+  const padding = 12;
+  const scale = Math.min((W - padding * 2) / photo.naturalWidth, (H - padding * 2) / photo.naturalHeight);
+  const width = photo.naturalWidth * scale;
+  const height = photo.naturalHeight * scale;
+  c.drawImage(photo, (W - width) / 2, (H - height) / 2, width, height);
+  return canvas;
 }
 
 /** The simple face's display: a dark radial glow and a dot grid in the accent. */
