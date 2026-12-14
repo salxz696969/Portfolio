@@ -1174,7 +1174,17 @@ export class Tour {
     this.lastScroll = scroll;
     if (moving) this.busyUntil = time + BUSY_SECONDS;
     const since = this.lastFrame < 0 ? 0 : time - this.lastFrame;
-    if (this.lastFrame >= 0 && since < (time < this.busyUntil ? BUSY_INTERVAL : IDLE_INTERVAL)) return;
+    if (this.lastFrame >= 0 && since < (time < this.busyUntil ? BUSY_INTERVAL : IDLE_INTERVAL)) {
+      // The scene skips this one, but the page has scrolled: keep the
+      // projects' line with it (the same sections as below).
+      const s = this.stations;
+      const driving = scroll > s.carIn && scroll < s.carOut && !this.viewer;
+      if (!this.trip && !driving && window.scrollY !== this.pageScroll) {
+        this.pageScroll = window.scrollY;
+        this.updateRail(this.pageScroll);
+      }
+      return;
+    }
     this.lastFrame = time;
     // A trip that never reported its end (interrupted) ends here.
     if (this.trip && time > this.trip.start + this.trip.seconds + 0.3) this.endTrip();
@@ -1342,6 +1352,41 @@ export class Tour {
   }
 
   /**
+   * The projects' line, lit down to where the robot waits. A station lights
+   * once the lit part reaches it; --reach (how far past it the lit part runs)
+   * lets the CSS light the line's green stretch round it down to the same
+   * point. It runs on every tick, also the ones `frame` skips: the page
+   * scrolls on every screen refresh, so the lit end has to keep up with it or
+   * it shakes. Cheap: no layout reads, and styles are only written when they change.
+   */
+  private updateRail(scroll: number) {
+    const layout = this.projectLayout;
+    const railTop = layout.rail.top - scroll;
+    const railBottom = layout.rail.bottom - scroll;
+    const robotY = this.stage.height * RAIL_SCREEN_Y;
+    const lastTick = layout.ticks.at(-1);
+    const tail = this.stage.height * RAIL_TAIL;
+    const endY = lastTick !== undefined ? Math.min(lastTick - scroll + tail, railBottom) : railBottom;
+    const litY = Math.min(robotY, endY);
+    this.dom.ticks.forEach((tick, i) => {
+      const reach = clamp(Math.round(litY - ((layout.ticks[i] ?? 0) - scroll)), -400, 400);
+      if (this.tickReach[i] === reach) return;
+      this.tickReach[i] = reach;
+      tick.toggleAttribute("data-done", reach > 0);
+      tick.style.setProperty("--reach", `${reach}px`);
+    });
+    const railEnd = Math.round(Math.max(0, endY - railTop));
+    const railLit = Math.round(Math.max(0, litY - railTop));
+    const railVars = `${railEnd} ${railLit}`;
+    if (railVars !== this.railVars) {
+      this.railVars = railVars;
+      const style = this.dom.anchors.rail.style;
+      style.setProperty("--rail-end", `${railEnd}px`);
+      style.setProperty("--rail-lit", `${railLit}px`);
+    }
+  }
+
+  /**
    * The projects scroll past the robot, which waits mid-screen: on wide
    * screens in the gap between the line and the text of the project in
    * front, on narrow ones on the line. Which project it is at comes from where
@@ -1366,33 +1411,8 @@ export class Tour {
       this.frontProject = front;
       items.forEach((item, i) => item.toggleAttribute("data-active", i === front));
     }
-    // A station lights once the line's lit part (down to robotY) reaches it;
-    // --reach (how far past it the lit part runs) lets the CSS light the
-    // line's green stretch round it down to the same point.
-    // Styles are only written when they change, after all the reading.
-    const railElement = this.dom.anchors.rail;
-    const railTop = layout.rail.top - scroll;
-    const railBottom = layout.rail.bottom - scroll;
+    this.updateRail(scroll);
     const rail = { left: layout.rail.left, width: layout.rail.width };
-    const lastTick = layout.ticks.at(-1);
-    const tail = this.stage.height * RAIL_TAIL;
-    const endY = lastTick !== undefined ? Math.min(lastTick - scroll + tail, railBottom) : railBottom;
-    const litY = Math.min(robotY, endY);
-    this.dom.ticks.forEach((tick, i) => {
-      const reach = clamp(Math.round(litY - ((layout.ticks[i] ?? 0) - scroll)), -400, 400);
-      if (this.tickReach[i] === reach) return;
-      this.tickReach[i] = reach;
-      tick.toggleAttribute("data-done", reach > 0);
-      tick.style.setProperty("--reach", `${reach}px`);
-    });
-    const railEnd = Math.round(Math.max(0, endY - railTop));
-    const railLit = Math.round(Math.max(0, litY - railTop));
-    const railVars = `${railEnd} ${railLit}`;
-    if (railVars !== this.railVars) {
-      this.railVars = railVars;
-      railElement.style.setProperty("--rail-end", `${railEnd}px`);
-      railElement.style.setProperty("--rail-lit", `${railLit}px`);
-    }
 
     // On narrow screens the line runs down the left edge with everything to
     // its right: the robot stays on the line, turned to the right.
