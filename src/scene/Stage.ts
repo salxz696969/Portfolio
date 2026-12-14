@@ -131,6 +131,10 @@ export class Stage {
     this.environment = roomEnvironment(this.renderer);
     this.scene.environment = this.environment;
     this.scene.fog = this.fog;
+    // `Tour.frame` updates the matrices once before `render`; left on, each of
+    // the two renderers would walk the whole scene again (3,000 nodes, most of
+    // them the map), every frame.
+    this.scene.matrixWorldAutoUpdate = false;
     this.top = createTop();
 
     this.camera.position.set(0, 0, 10);

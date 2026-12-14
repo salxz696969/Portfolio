@@ -1267,6 +1267,15 @@ export class Tour {
     this.robot.screen.setAboutPortrait(portrait);
     this.updateRobot(dt, time, segment.index, segment.t, trip ? tripShare : null);
 
+    // The map and the car are nearly all of the scene's nodes (about 2,900 of
+    // 3,000): away from the road, with both hidden, they leave the scene, so
+    // its matrices aren't worked out every frame for nothing. (A world
+    // position asked of them, like the seat's, is still worked out on demand.)
+    const worldShown = this.map.group.visible || this.car.group.visible;
+    if (worldShown !== (this.world.parent !== null)) {
+      if (worldShown) this.stage.scene.add(this.world);
+      else this.world.removeFromParent();
+    }
     this.stage.scene.updateMatrixWorld();
     // The cards and the bubble may read layout: before the handle's size changes it.
     this.updateCards(presence, dt);
