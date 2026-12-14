@@ -12,6 +12,7 @@ import {
   MeshLambertMaterial,
   PlaneGeometry,
   Quaternion,
+  RepeatWrapping,
   SRGBColorSpace,
   Vector3,
   type Material,
@@ -26,16 +27,18 @@ import { seeded } from "./townLayout";
  * server `?ground=` and `?trees=` pick them (e.g. `?ground=meadow&trees=canopy`);
  * otherwise the defaults below.
  *
- * Ground: `flat` one green; `patchy` the same plane shaded with soft patches,
- * dry spots and speckle in its shader (no extra geometry), and rows in the
- * paddies; `meadow` patchy plus instanced grass tufts along the road; `lush`
- * denser, taller tufts with flowers.
+ * Ground: `flat` one green; `turf` the same plane painted as grass in its
+ * shader: a tiling canvas of grass clumps sampled twice from the world
+ * position (two scales and angles, so it never shows a repeat), under broad
+ * light, dark and dry patches; rows of rice in the paddies. No extra geometry.
+ * `verge`: turf plus low, dense grass along the pavements' edges, coloured
+ * like the ground so it blends in.
  *
  * Trees: `kenney` the packed models; `canopy` wide tropical crowns of faceted
  * clumps (rain tree, mango); `round` soft, smooth-shaded balls; `leafy`
- * crossed leaf cards round a branching trunk, the most natural from afar.
+ * crossed leaf cards round a branching trunk.
  */
-export const GROUND_STYLES = ["flat", "patchy", "meadow", "lush"] as const;
+export const GROUND_STYLES = ["flat", "turf", "verge"] as const;
 export const TREE_STYLES = ["kenney", "canopy", "round", "leafy"] as const;
 export type GroundStyle = (typeof GROUND_STYLES)[number];
 export type TreeStyle = (typeof TREE_STYLES)[number];
@@ -44,7 +47,7 @@ export interface Looks {
   trees: TreeStyle;
 }
 
-const DEFAULT_LOOKS: Looks = { ground: "flat", trees: "kenney" };
+const DEFAULT_LOOKS: Looks = { ground: "flat", trees: "canopy" };
 
 export function chosenLooks(): Looks {
   if (process.env.NODE_ENV === "production" || typeof location === "undefined") return DEFAULT_LOOKS;
@@ -76,16 +79,122 @@ const NOISE = /* glsl */ `
   }
 `;
 
+/** World units one tile of the grass canvas covers. */
+const TURF_TILE = 6;
+
+let turfCache: { map: CanvasTexture; mean: Vector3 } | null = null;
 /**
- * Shades `material` (already `Kit.track`ed) as grass or rice paddies: soft
- * light and dark patches at two scales, a few dry yellow spots, fine speckle
- * up close, and for paddies, rows of rice across each plot. All in the
- * fragment shader, from the world position: no texture, no extra geometry.
+ * A tiling canvas of grass seen from above: soft blotches, then clumps of
+ * short blades (dark at the root, lighter at the tip) drawn top to bottom so
+ * nearer clumps overlap, and a few pale specks. Its mean colour (linear) is
+ * kept so the shader can tint by it and leave the material's colour as the
+ * average.
+ */
+function turf() {
+  if (turfCache) return turfCache;
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext("2d")!;
+  const random = seeded(53);
+  c.fillStyle = "#567f3e";
+  c.fillRect(0, 0, size, size);
+  /** Draws at (x, y) and at its copies across the edges, so the tile wraps. */
+  const wrapped = (x: number, y: number, reach: number, draw: (x: number, y: number) => void) => {
+    for (const dx of [-size, 0, size]) {
+      for (const dy of [-size, 0, size]) {
+        if (x + dx < -reach || x + dx > size + reach || y + dy < -reach || y + dy > size + reach) continue;
+        draw(x + dx, y + dy);
+      }
+    }
+  };
+  for (let i = 0; i < 70; i++) {
+    const r = 20 + random() * 50;
+    const light = random() < 0.5;
+    wrapped(random() * size, random() * size, r, (x, y) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, light ? "rgba(150,190,95,0.28)" : "rgba(35,70,30,0.3)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = g;
+      c.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+  }
+  const roots = ["#2c4f24", "#34592a", "#3b6330"];
+  const tips = ["#6f9c4c", "#7daa55", "#8bb75e", "#9cc266", "#5f8f45"];
+  const clumps: { x: number; y: number }[] = [];
+  for (let i = 0; i < 1500; i++) clumps.push({ x: random() * size, y: random() * size });
+  clumps.sort((a, b) => a.y - b.y);
+  c.lineCap = "round";
+  for (const clump of clumps) {
+    const blades = 5 + Math.floor(random() * 8);
+    const tip = tips[Math.floor(random() * tips.length)]!;
+    const root = roots[Math.floor(random() * roots.length)]!;
+    wrapped(clump.x, clump.y, 24, (x, y) => {
+      for (let b = 0; b < blades; b++) {
+        const bx = x + (random() - 0.5) * 12;
+        const by = y + (random() - 0.5) * 5;
+        const angle = -Math.PI / 2 + (random() - 0.5) * 1.3;
+        const length = 7 + random() * 11;
+        const mx = bx + Math.cos(angle) * length * 0.45;
+        const my = by + Math.sin(angle) * length * 0.45;
+        c.lineWidth = 2.4;
+        c.strokeStyle = root;
+        c.beginPath();
+        c.moveTo(bx, by);
+        c.lineTo(mx, my);
+        c.stroke();
+        c.lineWidth = 1.8;
+        c.strokeStyle = tip;
+        c.beginPath();
+        c.moveTo(mx, my);
+        c.lineTo(bx + Math.cos(angle) * length, by + Math.sin(angle) * length);
+        c.stroke();
+      }
+    });
+  }
+  for (let i = 0; i < 140; i++) {
+    c.fillStyle = random() < 0.6 ? "#e9e3b0" : "#f4f1e6";
+    c.beginPath();
+    c.arc(random() * size, random() * size, 1.2 + random(), 0, Math.PI * 2);
+    c.fill();
+  }
+  // The mean in linear colour, as the shader samples it.
+  const linear = (v: number) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  const table = Array.from({ length: 256 }, (_, v) => linear(v));
+  const data = c.getImageData(0, 0, size, size).data;
+  const mean = new Vector3();
+  for (let i = 0; i < data.length; i += 4) {
+    mean.x += table[data[i]!]!;
+    mean.y += table[data[i + 1]!]!;
+    mean.z += table[data[i + 2]!]!;
+  }
+  mean.divideScalar(size * size);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.anisotropy = 4;
+  turfCache = { map, mean };
+  return turfCache;
+}
+
+/**
+ * Shades `material` (already `Kit.track`ed) as grass or rice paddies. Grass:
+ * the turf canvas (`turf`) at two scales and angles from the world position,
+ * under broad light, dark and dry patches. Paddies: rows of rice across each
+ * plot and soft patches. No extra geometry.
  */
 export function shadeGround(material: MeshLambertMaterial, kind: "grass" | "paddy") {
   const fade = material.onBeforeCompile;
+  const grass = kind === "grass" ? turf() : null;
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer) => {
     fade.call(material, shader, renderer);
+    if (grass) {
+      shader.uniforms.turfMap = { value: grass.map };
+      shader.uniforms.turfMean = { value: grass.mean };
+    }
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\nvarying vec3 vGroundPos;\nvarying vec2 vPlot;`)
       .replace(
@@ -99,7 +208,8 @@ export function shadeGround(material: MeshLambertMaterial, kind: "grass" | "padd
         #endif
         vGroundPos = (modelMatrix * groundWorld).xyz;`,
       );
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${NOISE}`).replace(
+    const turfUniforms = grass ? "uniform sampler2D turfMap;\nuniform vec3 turfMean;" : "";
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${NOISE}\n${turfUniforms}`).replace(
       "#include <color_fragment>",
       `#include <color_fragment>
       {
@@ -110,10 +220,11 @@ export function shadeGround(material: MeshLambertMaterial, kind: "grass" | "padd
         vec3 c = diffuseColor.rgb;
         ${
           kind === "grass"
-            ? `c *= mix(0.8, 1.14, broad * 0.6 + mid * 0.4);
-               c = mix(c, c * vec3(1.32, 1.14, 0.62), smoothstep(0.66, 0.86, groundNoise(p * 0.05 + 41.0)) * 0.8);
-               c = mix(c, c * vec3(0.78, 0.9, 0.78), smoothstep(0.6, 0.9, mid) * 0.5);
-               c *= 0.93 + 0.14 * fine;`
+            ? `vec3 near = texture2D(turfMap, p / ${TURF_TILE.toFixed(1)}).rgb;
+               vec3 far = texture2D(turfMap, mat2(0.8, -0.6, 0.6, 0.8) * p / ${(TURF_TILE * 2.3).toFixed(2)} + 0.37).rgb;
+               c *= mix(near, far, 0.3) / turfMean;
+               c *= mix(0.86, 1.1, broad * 0.6 + mid * 0.4);
+               c = mix(c, c * vec3(1.22, 1.1, 0.7), smoothstep(0.7, 0.9, groundNoise(p * 0.05 + 41.0)) * 0.6);`
             : `float green = step(diffuseColor.r, diffuseColor.g);
                float row = abs(fract(vPlot.y / 0.7) - 0.5) * 2.0;
                c *= mix(1.0, mix(0.72, 1.08, smoothstep(0.25, 0.6, row)), green);
@@ -137,8 +248,8 @@ export function tuftGeometry(seed: number, blades: number, flower?: Color): Buff
   const random = seeded(seed);
   const positions: number[] = [];
   const colors: number[] = [];
-  const root = new Color(0x4f7a37);
-  const tip = new Color(0xb9d77a);
+  const root = new Color(0x34592a);
+  const tip = new Color(0x7daa55);
   const push = (x: number, y: number, z: number, c: Color) => {
     positions.push(x, y, z);
     colors.push(c.r, c.g, c.b);

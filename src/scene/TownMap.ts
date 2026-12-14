@@ -932,18 +932,18 @@ export class TownMap {
     }
     const paddy = kit.track(new MeshLambertMaterial());
     fields.addTo(this.group, SHAPES.BOX, kit.looks.ground === "flat" ? paddy : shadeGround(paddy, "paddy"));
-    if (kit.looks.ground === "meadow" || kit.looks.ground === "lush") this.buildTufts(path, taken, fieldPlots, kit.looks.ground === "lush");
+    if (kit.looks.ground === "verge") this.buildVerge(path, taken, fieldPlots);
     walls.addTo(this.group, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
     roofs.addTo(this.group, SHAPES.PYRAMID, kit.track(new MeshLambertMaterial()));
   }
 
   /**
-   * Grass tufts on the verges (the `meadow` and `lush` looks, `foliage.ts`):
-   * scattered each side of the road, thicker near it, clear of the road, the
+   * Low grass along the pavements' edges (the `verge` look, `foliage.ts`),
+   * thick at the kerb and thinning within a few metres, clear of the road, the
    * paddies, the river, the city and everything placed. A few tuft shapes,
    * each one instanced mesh per stretch of road; half as many on touch screens.
    */
-  private buildTufts(path: RoadPath, taken: Footprint[], plots: FieldPlot[], lush: boolean) {
+  private buildVerge(path: RoadPath, taken: Footprint[], plots: FieldPlot[]) {
     const kit = this.kit;
     const random = seeded(77);
     const edge = STREET / 2 + PAVEMENT;
@@ -956,7 +956,7 @@ export class TownMap {
     const road = new DiscGrid();
     for (let s = path.start; s < end; s += 2) {
       sampleRoad(path, s, point);
-      road.add(point.x, point.z, edge + 0.3);
+      road.add(point.x, point.z, edge + 0.05);
     }
     const cell = 16;
     const plotCells = new Map<string, FieldPlot[]>();
@@ -979,16 +979,14 @@ export class TownMap {
         return Math.abs(dx * cos - dz * sin) < p.hw && Math.abs(dx * sin + dz * cos) < p.hd;
       }) ?? false;
 
-    const plain = lush ? [tuftGeometry(1, 9), tuftGeometry(2, 11), tuftGeometry(3, 8)] : [tuftGeometry(1, 7), tuftGeometry(2, 8), tuftGeometry(3, 6)];
-    const flowered = lush ? [0xf4f1e8, 0xf2c94c, 0xe58fb0].map((c, i) => tuftGeometry(10 + i, 8, new Color(c))) : [];
-    const shapes = [...plain, ...flowered];
+    const shapes = [tuftGeometry(1, 7), tuftGeometry(2, 8), tuftGeometry(3, 6)];
     const batches = shapes.map(() => new Batch());
     const tints = [0xffffff, 0xeef5dc, 0xf7f0d2, 0xdbe8cf].map((c) => new Color(c));
 
     const coarse = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
-    const step = lush ? 1.6 : 2.2;
-    const perSide = (lush ? 4 : 3) / (coarse ? 2 : 1);
-    const reach = lush ? 20 : 15;
+    const step = 0.9;
+    const perSide = 3 / (coarse ? 2 : 1);
+    const reach = 3.5;
     for (let s = path.start; s < end; s += step) {
       sampleRoad(path, s, point);
       const zone = zoneAt(s);
@@ -1000,15 +998,16 @@ export class TownMap {
         const rz = Math.sin(point.heading) * side;
         for (let n = 0; n < perSide; n++) {
           if (n + 1 > perSide && random() > perSide % 1) break;
-          const out = edge + 0.4 + reach * random() ** 1.6;
+          const out = edge + 0.15 + reach * random() ** 2.2;
           const along = (random() - 0.5) * step;
           const x = point.x + rx * out + ax * along;
           const z = point.z + rz * out + az * along;
           if (road.hits(x, z) || blocked.hits(x, z, 0.3) || overRiver(x, z, 0.5) || insideCity(x, z, 0.5) || onPlot(x, z)) continue;
-          const shape = flowered.length && random() < 0.25 ? plain.length + Math.floor(random() * flowered.length) : Math.floor(random() * plain.length);
-          const size = (lush ? 0.85 : 0.6) * (0.7 + random() * 0.6);
-          const wide = size * (0.9 + random() * 0.4);
-          batches[shape]!.add(x, 0, z, wide, size, wide, tints[Math.floor(random() * tints.length)]!, random() * 6, false);
+          // Shorter away from the kerb.
+          const fade = 1 - (out - edge) / (reach + 0.5);
+          const tall = (0.28 + random() * 0.17) * (0.6 + 0.4 * fade);
+          const wide = 0.8 + random() * 0.4;
+          batches[Math.floor(random() * shapes.length)]!.add(x, 0, z, wide, tall, wide, tints[Math.floor(random() * tints.length)]!, random() * 6, false);
         }
       }
     }
