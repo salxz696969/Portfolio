@@ -457,7 +457,7 @@ export class TownMap {
       const z = roadZ - 80 + random() * 130;
       if (Math.abs(z - roadZ) < 8) continue;
       const x = RIVER_WEST + 2 + random() * (width - 4);
-      boxes.add(x, water, z, 0.2 + random() * 0.25, 0.01, 3 + random() * 6, 0x6f9eaa);
+      boxes.add(x, water, z, 0.2 + random() * 0.25, 0.04, 3 + random() * 6, 0x6f9eaa);
     }
     // Stone embankments, their kerbs a little above the grass.
     for (const side of [-1, 1]) {
@@ -1006,11 +1006,13 @@ export class TownMap {
       ferry.position.set((RIVER_WEST + RIVER_EAST) / 2, -RIVER_DEPTH, lane);
       const boxes = new Batch(Infinity);
       // The hull: blue, a red band at the waterline, a white sheer strake, a grey deck with lane lines.
-      boxes.add(0, -0.7, 0, L, 1.24, B, hull);
-      boxes.add(0, -0.14, 0, L + 0.04, 0.16, B + 0.04, 0xa8402f);
-      boxes.add(0, 0.38, 0, L + 0.06, 0.14, B + 0.06, white);
+      // No two faces share a plane, or they flicker as the camera moves: the
+      // hull's top sits under the deck plate, and the bands stand well clear of its sides.
+      boxes.add(0, -0.7, 0, L, 1.18, B, hull);
+      boxes.add(0, -0.14, 0, L + 0.12, 0.16, B + 0.12, 0xa8402f);
+      boxes.add(0, 0.36, 0, L + 0.16, 0.2, B + 0.16, white);
       boxes.add(0, 0.5, 0, L - 0.1, 0.04, B - 0.2, 0x7d8288);
-      for (const z of [-1.1, 1.1]) boxes.add(0, deck, z, L - 1.6, 0.012, 0.08, 0xe9e4d8);
+      for (const z of [-1.1, 1.1]) boxes.add(0, deck, z, L - 1.6, 0.03, 0.08, 0xe9e4d8);
       // Bulwarks along both sides, open at the ends for the ramps, with life rings.
       for (const side of [-1, 1]) {
         boxes.add(0, deck, side * (B / 2 - 0.08), L - 0.5, 0.72, 0.16, white);
@@ -1301,7 +1303,10 @@ export class TownMap {
     this.places = { ...places };
     this.landmarks[0]?.sign?.rename(places.home, font);
     this.citySign?.rename(places.city, font);
-    if (force) for (const sign of this.fixedSigns) sign.rename("", font);
+    if (force) {
+      for (const sign of this.fixedSigns) sign.rename("", font);
+      this.kit.redrawLettering();
+    }
   }
 
   dispose() {
