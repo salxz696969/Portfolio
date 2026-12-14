@@ -53,7 +53,7 @@ export function CustomColorPicker({
   }
 
   return (
-    <div className="grid origin-top animate-[var(--popup-enter,none)] gap-3 px-[7px] pt-2 pb-1.5">
+    <div className="grid gap-3 px-[7px] pt-2 pb-1.5">
       <div className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-2">
         <span className="size-11 rounded-xl border border-line" style={{ backgroundColor: color }} aria-hidden="true" />
         <div className="min-w-0">

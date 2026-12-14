@@ -235,10 +235,10 @@ export function Nav({ dict }: { dict: Dictionary }) {
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
-          {/* Phones keep the name, the CV and a settings menu; the colours and the
-              language move into that menu. */}
-          <AppearancePicker dict={dict} className="max-phone:hidden" />
-          <div className="max-phone:hidden">{languageSwitch()}</div>
+          {/* Phones and tablets keep the name, the CV and a settings menu; the
+              colours and the language move into that menu. */}
+          <AppearancePicker dict={dict} className="max-lg:hidden" />
+          <div className="max-lg:hidden">{languageSwitch()}</div>
           <button
             type="button"
             className="btn btn-small btn-primary"
@@ -253,7 +253,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
           </button>
           <HeaderMenu
             dict={dict}
-            className="phone:hidden"
+            className="lg:hidden"
             language={languageSwitch(true)}
           />
         </div>

@@ -912,18 +912,47 @@ html[data-drive] {
   }
 }
 
-/* Pop-ups' entrance (panels, menus, the custom colour editor): a short fade
-   while growing from 95%, no overshoot. */
-@media (prefers-reduced-motion: no-preference) {
-  :root {
-    --popup-enter: popup-in 200ms cubic-bezier(0.2, 0, 0, 1);
+/* Pop-ups (panels, menus, modals): they pop in from their origin, growing
+   from 85% with a slight overshoot, and shrink away faster on close
+   (ui/usePresence.ts keeps them mounted until --popup-exit ends). Reduced
+   motion shortens both to nothing (below), which still ends them. */
+:root {
+  --popup-enter: popup-in 240ms cubic-bezier(0.3, 1.35, 0.5, 1);
+  --popup-exit: popup-out 120ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  /* The appearance pop-up (nav/AppearancePicker): twice as fast. */
+  --popup-enter-quick: popup-in 120ms cubic-bezier(0.3, 1.35, 0.5, 1);
+  --popup-exit-quick: popup-out 60ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  /* The modals' dimmed backdrop fades with them. */
+  --backdrop-enter: fade-in 200ms ease-out;
+  --backdrop-exit: fade-out 120ms ease-in forwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
   }
 }
 
 @keyframes popup-in {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.85);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes popup-out {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
   }
 }
 

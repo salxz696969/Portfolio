@@ -14,6 +14,8 @@ import {
   setTheme,
   subscribeTheme,
 } from "@/lib/theme";
+import { Collapse } from "@/components/ui/Collapse";
+import { usePresence } from "@/components/ui/usePresence";
 import { CustomColorPicker } from "./CustomColorPicker";
 
 /** The panel's least distance from the window's edges, in px. */
@@ -24,7 +26,7 @@ const EDGE = 16;
  * across the screen under the bar.
  */
 const PANEL =
-  "absolute top-[calc(100%_+_8px)] right-0 max-h-[calc(100svh_-_var(--nav-h)_-_16px)] w-[288px] origin-top-right animate-[var(--popup-enter,none)] overflow-y-auto rounded-xl px-3.5 pt-3.5 pb-2.5 glass [--appearance-fill:var(--bg-raise)] max-phone:fixed max-phone:top-[calc(var(--nav-h)_-_8px)] max-phone:right-3 max-phone:left-3 max-phone:w-auto max-phone:origin-top";
+  "absolute top-[calc(100%_+_8px)] right-0 max-h-[calc(100svh_-_var(--nav-h)_-_16px)] w-[288px] origin-top-right animate-[var(--popup-enter-quick,none)] data-closing:pointer-events-none data-closing:animate-[var(--popup-exit-quick,none)] overflow-y-auto rounded-xl px-3.5 pt-3.5 pb-2.5 glass [--appearance-fill:var(--bg-raise)] max-phone:fixed max-phone:top-[calc(var(--nav-h)_-_8px)] max-phone:right-3 max-phone:left-3 max-phone:w-auto max-phone:origin-top";
 const HEADING = "mb-2 text-[13px] font-medium text-muted";
 const GRID = "mb-3 grid gap-1.5 last:mb-1";
 /** A choice: its sample over its name, filled on hover (--choice-fill). */
@@ -67,6 +69,7 @@ export const ACCENT_SWATCH: Record<(typeof ACCENTS)[number], string> = {
 export function AppearancePicker({ dict, className }: { dict: Dictionary; className?: string }) {
   const copy = dict.nav.appearance;
   const [open, setOpen] = useState(false);
+  const presence = usePresence(open);
   const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -132,8 +135,17 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
       >
         <Palette className="btn-glyph" />
       </button>
-      {open && (
-        <div ref={panel} id={panelId} className={PANEL} role="group" aria-label={copy.button}>
+      {presence.mounted && (
+        <div
+          ref={panel}
+          id={panelId}
+          className={PANEL}
+          role="group"
+          aria-label={copy.button}
+          data-closing={presence.closing || undefined}
+          inert={presence.closing}
+          onAnimationEnd={presence.onAnimationEnd}
+        >
           <p className={HEADING}>{copy.mode}</p>
           <div className={`${GRID} grid-cols-[repeat(2,1fr)]`}>
             {(["dark", "light"] as const).map((mode) => (
@@ -180,7 +192,9 @@ export function AppearancePicker({ dict, className }: { dict: Dictionary; classN
               <span className={`${NAME} text-[11px]`}>{copy.accents.custom}</span>
             </button>
           </div>
-          {accent === "custom" && customColor && <CustomColorPicker color={customColor} labels={copy.customColor} />}
+          <Collapse show={accent === "custom" && Boolean(customColor)}>
+            {customColor && <CustomColorPicker color={customColor} labels={copy.customColor} />}
+          </Collapse>
         </div>
       )}
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { usePresence } from "@/components/ui/usePresence";
 
 interface ModalProps {
   open: boolean;
@@ -40,28 +41,37 @@ const LOOK = {
 export function Modal({ open, onClose, label, closeLabel, look = "glass", children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const style = LOOK[look];
+  // Stays open while the panel and backdrop animate out (--popup-exit).
+  const presence = usePresence(open);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+    if (!presence.mounted && dialog.open) dialog.close();
+  }, [open, presence.mounted]);
 
   return (
     <dialog
       ref={ref}
-      className={`m-0 h-dvh max-h-none w-screen max-w-none overflow-auto overscroll-contain border-0 bg-transparent p-4 text-fg open:grid open:place-items-center max-sm:p-2 ${style.dialog}`}
+      className={`m-0 h-dvh max-h-none w-screen max-w-none overflow-auto overscroll-contain border-0 bg-transparent p-4 text-fg open:grid open:place-items-center max-sm:p-2 backdrop:animate-[var(--backdrop-enter,none)] data-closing:pointer-events-none data-closing:backdrop:animate-[var(--backdrop-exit,none)] ${style.dialog}`}
       aria-label={label}
       data-lenis-prevent
+      data-closing={presence.closing || undefined}
       onClose={onClose}
+      // Escape: animate out like the close button, instead of the browser's instant close.
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      {open && (
+      {presence.mounted && (
         <div
-          className={`relative flex max-h-[calc(100dvh_-_32px)] animate-[var(--popup-enter,none)] flex-col overflow-hidden max-sm:max-h-[calc(100dvh_-_16px)] ${style.panel}`}
+          className={`relative flex max-h-[calc(100dvh_-_32px)] animate-[var(--popup-enter,none)] flex-col overflow-hidden in-data-closing:animate-[var(--popup-exit,none)] max-sm:max-h-[calc(100dvh_-_16px)] ${style.panel}`}
+          onAnimationEnd={presence.onAnimationEnd}
         >
           {/* A 30px circle with a bigger invisible target round it. */}
           <button
