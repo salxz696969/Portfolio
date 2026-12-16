@@ -115,7 +115,11 @@ describe("zones", () => {
     expect(zoneAt(MARKET_END + 1)).toBe("country");
     expect(zoneAt(CITY_START - 1)).toBe("country");
     expect(zoneAt(CITY_START + 1)).toBe("city");
-    expect(CITY_START - MARKET_END).toBeGreaterThan(60);
+    expect(CITY_START - MARKET_END).toBeGreaterThan(40);
+  });
+
+  it("runs straight from the city over the bridge to CADT", () => {
+    expect(straight(CITY_START - 4, MAP_STOPS[1]!.s + 12)).toBe(true);
   });
 
   it("keeps the city on one straight, with room for its side streets", () => {

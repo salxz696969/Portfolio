@@ -61,6 +61,8 @@ export interface DrivePlan {
 
 /** Road between the entries of a plan's `cost`. */
 const STEP = 0.5;
+/** The least scrolling a unit of road may take, so the plan's cost always rises. */
+const MIN_PACE = 0.1;
 
 export interface DrivePlanOptions {
   /** Road distance of each landmark, in driving order. */
@@ -70,7 +72,7 @@ export interface DrivePlanOptions {
   lookAhead: number;
   /** How far past the last landmark the drive ends. */
   tail: number;
-  /** How many times the scrolling a unit of road at `s` takes (1 or more); 1 everywhere by default. */
+  /** How many times the scrolling a unit of road at `s` takes (under 1 is quicker); 1 everywhere by default. */
   slow?: (s: number) => number;
 }
 
@@ -84,7 +86,7 @@ export function planDrive({ signs, start = 0, lookAhead, tail, slow }: DrivePlan
   for (let i = 1; i <= n; i++) {
     const from = start + (i - 1) * STEP;
     const to = Math.min(end, start + i * STEP);
-    cost[i] = cost[i - 1]! + Math.max(1, slow((from + to) / 2)) * (to - from);
+    cost[i] = cost[i - 1]! + Math.max(MIN_PACE, slow((from + to) / 2)) * (to - from);
   }
   return { stops, waypoints, span: cost[n]!, cost };
 }

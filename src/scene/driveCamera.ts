@@ -1,6 +1,6 @@
 import { lerp, locate, smoothstep } from "./math";
 import { newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
-import { BRIDGE_EAST, BRIDGE_WEST, CORNER_RADIUS, CITY_END, CITY_START, MAP_STOPS, NR3_START, RIVER_EAST, RIVER_WEST } from "./townLayout";
+import { BRIDGE_EAST, BRIDGE_WEST, CORNER_RADIUS, CITY_START, MAP_STOPS, NR3_START, RIVER_EAST, RIVER_WEST } from "./townLayout";
 
 /**
  * The drive's camera, which changes its angle along the road like a car
@@ -71,12 +71,11 @@ function shots(): Key[] {
     key(-40, { yaw: 0.5, tilt: 0.74, far: 1, zoom: 1 }), // pulling out of home, over the market's roofs
     key(22, { yaw: 0.05, tilt: 0.58, far: 0.66, zoom: 1 }), // in close among the stalls, from in front
     key(NR3_START - 4, { yaw: 0.35, tilt: 0.98, far: 1.55, zoom: 1 }), // up and away over the junction onto National Road 3
-    key(NR3_START + 40, CLOSE_CHASE), // down low behind the car
-    key(NR3_START + 90, LONG_LENS), // long lens from the side, through the rice fields
+    key(NR3_START + 20, CLOSE_CHASE), // down low behind the car
+    key(NR3_START + 44, LONG_LENS), // long lens from the side, through the rice fields
     key(CITY_START - 4, { yaw: 0.15, tilt: 0.7, far: 1.2, zoom: 1.1 }),
     key(CITY_START + 28, { yaw: 0.45, tilt: 1.05, far: 1.6, zoom: 1.05 }), // Phnom Penh, craned high over the roofs
-    key(CITY_END + 14, { yaw: 0.65, tilt: 0.6, far: 0.72, zoom: 1 }), // in close round the bend to the river
-    key(BRIDGE_WEST + 10, { yaw: 0.85, tilt: 0.53, far: 0.75, zoom: 1 }), // low behind the car, up the ramp
+    key(BRIDGE_WEST + 10, { yaw: 0.85, tilt: 0.53, far: 0.75, zoom: 1 }), // out of the city, low behind the car up the ramp
     key(RIVER - 2, { yaw: -0.45, tilt: 0.72, far: 1.65, zoom: 1.05 }), // pulled right out from downstream: the height, the ferries below
     key(BRIDGE_EAST + 6, { yaw: 0.4, tilt: 0.66, far: 1.1, zoom: 1 }),
   ];
@@ -156,6 +155,27 @@ export function roadSlowness(path: RoadPath, s: number): number {
   const bend = sum / weights;
   const bridge = smoothstep(RIVER_WEST - 14, RIVER_WEST, s) * (1 - smoothstep(RIVER_EAST, RIVER_EAST + 14, s));
   return 1 + BEND_SLOW * bend + BRIDGE_SLOW * bridge + STOP_SLOW * nearStop(s);
+}
+
+/**
+ * The lead-in, from home to the first experience stop (the market, the rice
+ * fields, Phnom Penh and the bridge), takes `LEAD_PACE` of the scrolling the
+ * rest of the road would, so visitors reach the experience quickly while the
+ * whole route still plays out. It eases back to full over `LEAD_EASE` before
+ * the first stop's own slowdown begins, so the stops keep their pacing.
+ */
+export const LEAD_PACE = 0.4;
+const LEAD_EASE = 40;
+const LEAD_END = (STOPS[0] ?? 0) - STOP_BEFORE - STOP_EASE;
+
+/** The share of the scrolling a unit of road takes in the lead-in: `LEAD_PACE` before the first stop, 1 from it on. */
+export function leadInPace(s: number): number {
+  return lerp(LEAD_PACE, 1, smoothstep(LEAD_END - LEAD_EASE, LEAD_END, s));
+}
+
+/** How many times the scrolling a unit of road takes at `s`, lead-in included (`planDrive`'s `slow`). */
+export function drivePace(path: RoadPath, s: number): number {
+  return roadSlowness(path, s) * leadInPace(s);
 }
 
 /**
