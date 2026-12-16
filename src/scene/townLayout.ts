@@ -3,9 +3,9 @@ import { cornerRoad, nearestDistance, newRoadPoint, sampleRoad, type RoadPath } 
 /**
  * The experience map, after the real drive from home to CADT, shortened:
  * out of the house on a lane in Angk Ta Saom, past its market, right onto
- * National Road 3 through the Takeo rice fields, into Phnom Penh, a left and
- * a right to the Chroy Changvar bridge over the Tonle Sap, then left up
- * National Road 6 to CADT, and on past each later stop. Pure data, no three.js.
+ * National Road 3 through the Takeo rice fields, into Phnom Penh, straight
+ * on over the Chroy Changvar bridge across the Tonle Sap to CADT on National
+ * Road 6, and on past each later stop. Pure data, no three.js.
  *
  * Ground-plane coordinates as in `roadPath.ts`: -z is north (heading 0), +x is
  * east (heading π/2). Every stretch of road heads between north-east and
@@ -48,16 +48,13 @@ export const ROUTE_START = -120;
  */
 const ROUTE_LEGS: readonly { heading: number; length: number }[] = [
   { heading: 90, length: 172 }, // 0: the lane past home and Angk Ta Saom market
-  { heading: 125, length: 62 }, // 1: right onto National Road 3
-  { heading: 95, length: 56 }, // 2: NR3 bends north towards the city
-  { heading: 130, length: 86 }, // 3: Phnom Penh
-  { heading: 62, length: 40 }, // 4: left, towards the river
-  { heading: 135, length: 156 }, // 5: right, over the Chroy Changvar bridge
-  { heading: 62, length: 80 }, // 6: left up National Road 6 to CADT
-  { heading: 105, length: 60 }, // 7
-  { heading: 70, length: 70 }, // 8
-  { heading: 110, length: 64 }, // 9
-  { heading: 75, length: 190 }, // 10: the last stop, then just enough road to fill the screen
+  { heading: 125, length: 34 }, // 1: right onto National Road 3
+  { heading: 95, length: 26 }, // 2: NR3 bends north towards the city
+  { heading: 130, length: 250 }, // 3: Phnom Penh, straight on over the Chroy Changvar bridge to CADT
+  { heading: 105, length: 60 }, // 4
+  { heading: 70, length: 70 }, // 5
+  { heading: 110, length: 64 }, // 6
+  { heading: 75, length: 190 }, // 7: the last stop, then just enough road to fill the screen
 ];
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
@@ -140,7 +137,7 @@ export const CITY_FRAME = new RoadFrame(CITY_START);
  * whole map, square to the bridge, its water `RIVER_DEPTH` below the bank.
  * `RIVER_WEST` and `RIVER_EAST` are its banks as road distances.
  */
-const RIVER_MIDDLE = legDistance(5, 78);
+const RIVER_MIDDLE = legDistance(3, 134);
 export const RIVER_WIDTH = 40;
 export const RIVER_WEST = RIVER_MIDDLE - RIVER_WIDTH / 2;
 export const RIVER_EAST = RIVER_MIDDLE + RIVER_WIDTH / 2;
@@ -234,11 +231,11 @@ function stop(kind: LandmarkKind, s: number): MapStop {
 /** Home first (no card), then one stop per experience, oldest first; all on the left. */
 export const MAP_STOPS: readonly MapStop[] = [
   stop("home", 0),
-  stop("school", legDistance(6, 42)),
-  stop("tutor", legDistance(7, 30)),
-  stop("office", legDistance(8, 35)),
-  stop("mentor", legDistance(9, 32)),
-  stop("party", legDistance(10, 36)),
+  stop("school", legDistance(3, 220)),
+  stop("tutor", legDistance(4, 30)),
+  stop("office", legDistance(5, 35)),
+  stop("mentor", legDistance(6, 32)),
+  stop("party", legDistance(7, 36)),
 ];
 
 /** The garage opening and the car's spot on the path, relative to the front pavement. */
@@ -259,7 +256,7 @@ export const ZONES: readonly { from: number; zone: Zone }[] = [
   { from: MARKET_END, zone: "country" },
   { from: CITY_START, zone: "city" },
   { from: CITY_END, zone: "outskirts" },
-  { from: legDistance(7, 8), zone: "town" },
+  { from: legDistance(4, 8), zone: "town" },
 ];
 
 /** The zone at road distance `s`. */

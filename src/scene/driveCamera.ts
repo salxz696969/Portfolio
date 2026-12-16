@@ -1,6 +1,6 @@
 import { lerp, locate, smoothstep } from "./math";
 import { newRoadPoint, sampleRoad, type RoadPath } from "./roadPath";
-import { BRIDGE_EAST, BRIDGE_WEST, CORNER_RADIUS, CITY_END, CITY_START, MAP_STOPS, NR3_START, RIVER_EAST, RIVER_WEST } from "./townLayout";
+import { BRIDGE_EAST, BRIDGE_WEST, CORNER_RADIUS, CITY_START, MAP_STOPS, NR3_START, RIVER_EAST, RIVER_WEST } from "./townLayout";
 
 /**
  * The drive's camera, which changes its angle along the road like a car
@@ -71,12 +71,11 @@ function shots(): Key[] {
     key(-40, { yaw: 0.5, tilt: 0.74, far: 1, zoom: 1 }), // pulling out of home, over the market's roofs
     key(22, { yaw: 0.05, tilt: 0.58, far: 0.66, zoom: 1 }), // in close among the stalls, from in front
     key(NR3_START - 4, { yaw: 0.35, tilt: 0.98, far: 1.55, zoom: 1 }), // up and away over the junction onto National Road 3
-    key(NR3_START + 40, CLOSE_CHASE), // down low behind the car
-    key(NR3_START + 90, LONG_LENS), // long lens from the side, through the rice fields
+    key(NR3_START + 20, CLOSE_CHASE), // down low behind the car
+    key(NR3_START + 44, LONG_LENS), // long lens from the side, through the rice fields
     key(CITY_START - 4, { yaw: 0.15, tilt: 0.7, far: 1.2, zoom: 1.1 }),
     key(CITY_START + 28, { yaw: 0.45, tilt: 1.05, far: 1.6, zoom: 1.05 }), // Phnom Penh, craned high over the roofs
-    key(CITY_END + 14, { yaw: 0.65, tilt: 0.6, far: 0.72, zoom: 1 }), // in close round the bend to the river
-    key(BRIDGE_WEST + 10, { yaw: 0.85, tilt: 0.53, far: 0.75, zoom: 1 }), // low behind the car, up the ramp
+    key(BRIDGE_WEST + 10, { yaw: 0.85, tilt: 0.53, far: 0.75, zoom: 1 }), // out of the city, low behind the car up the ramp
     key(RIVER - 2, { yaw: -0.45, tilt: 0.72, far: 1.65, zoom: 1.05 }), // pulled right out from downstream: the height, the ferries below
     key(BRIDGE_EAST + 6, { yaw: 0.4, tilt: 0.66, far: 1.1, zoom: 1 }),
   ];
