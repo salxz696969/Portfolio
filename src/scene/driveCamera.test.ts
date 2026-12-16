@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BEND_SLOW, BRIDGE_SLOW, MAX_YAW, STOP_AFTER, STOP_BEFORE, STOP_SLOW, MIN_TILT, SHOTS, STANDARD, roadSlowness, roadTurn, shotAt } from "./driveCamera";
+import { BEND_SLOW, BRIDGE_SLOW, LEAD_PACE, MAX_YAW, STOP_AFTER, STOP_BEFORE, STOP_SLOW, MIN_TILT, SHOTS, STANDARD, drivePace, leadInPace, roadSlowness, roadTurn, shotAt } from "./driveCamera";
 import { newRoadPoint, pathEnd, sampleRoad } from "./roadPath";
 import { MAP_STOPS, NR3_START, RIVER_EAST, RIVER_WEST, ROAD, ROUTE_START } from "./townLayout";
 
@@ -60,6 +60,23 @@ describe("drive camera", () => {
       expect(slow).toBeLessThanOrEqual(1 + BEND_SLOW + BRIDGE_SLOW + STOP_SLOW);
       expect(Math.abs(slow - previous)).toBeLessThan(0.08);
       previous = slow;
+    }
+  });
+
+  it("hurries the lead-in to the first stop and paces the stops as before", () => {
+    const first = MAP_STOPS[1]!.s;
+    expect(leadInPace(0)).toBeCloseTo(LEAD_PACE, 6);
+    expect(leadInPace(NR3_START)).toBeCloseTo(LEAD_PACE, 6);
+    expect(drivePace(ROAD, (RIVER_WEST + RIVER_EAST) / 2)).toBeCloseTo((1 + BRIDGE_SLOW) * LEAD_PACE, 2);
+    for (const stop of MAP_STOPS.slice(1)) {
+      for (const ds of [-STOP_BEFORE - 10, 0, STOP_AFTER]) expect(drivePace(ROAD, stop.s + ds)).toBe(roadSlowness(ROAD, stop.s + ds));
+    }
+    let previous = leadInPace(ROUTE_START);
+    for (let s = ROUTE_START; s < first; s += 0.5) {
+      const pace = leadInPace(s);
+      expect(pace).toBeGreaterThanOrEqual(previous);
+      expect(pace - previous).toBeLessThan(0.03);
+      previous = pace;
     }
   });
 

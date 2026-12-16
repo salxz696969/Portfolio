@@ -11,7 +11,7 @@ import { DRIVE_START, advanceTraffic, distanceAt, planDrive, progressAtStop, sam
 import { leadForSpeed, type PaceZone } from "./pacing";
 import { ScrollPacer } from "./ScrollPacer";
 import { ROAD, ROAD_PLACES, roadHeight } from "./townLayout";
-import { MAX_YAW, MIN_TILT, roadSlowness, roadTurn, shotAt, STANDARD } from "./driveCamera";
+import { MAX_YAW, MIN_TILT, drivePace, roadTurn, shotAt, STANDARD } from "./driveCamera";
 import { TownMap, onRoadSurface } from "./TownMap";
 import { TownModels } from "./townModels";
 import { newRoadPoint, type RoadPath } from "./roadPath";
@@ -597,13 +597,14 @@ export class Tour {
     const signs = Array.from({ length: Math.min(this.map.stops, this.dom.cards.length) }, (_, i) =>
       this.map.signDistance(i),
     );
-    // The car brakes into the bends and slows over the river (`roadSlowness`).
+    // The car brakes into the bends and slows over the river, and the lead-in
+    // to the first stop goes quicker (`drivePace`).
     this.plan = planDrive({
       signs,
       start: DRIVE_START,
       lookAhead: LOOK_AHEAD,
       tail: DRIVE_TAIL,
-      slow: (s) => roadSlowness(this.path, s),
+      slow: (s) => drivePace(this.path, s),
     });
     // Home and the school in the morning, the tutoring and the office in the
     // afternoon, the mentoring in the evening and the last internship at night.

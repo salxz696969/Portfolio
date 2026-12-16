@@ -159,6 +159,27 @@ export function roadSlowness(path: RoadPath, s: number): number {
 }
 
 /**
+ * The lead-in, from home to the first experience stop (the market, the rice
+ * fields, Phnom Penh and the bridge), takes `LEAD_PACE` of the scrolling the
+ * rest of the road would, so visitors reach the experience quickly while the
+ * whole route still plays out. It eases back to full over `LEAD_EASE` before
+ * the first stop's own slowdown begins, so the stops keep their pacing.
+ */
+export const LEAD_PACE = 0.4;
+const LEAD_EASE = 40;
+const LEAD_END = (STOPS[0] ?? 0) - STOP_BEFORE - STOP_EASE;
+
+/** The share of the scrolling a unit of road takes in the lead-in: `LEAD_PACE` before the first stop, 1 from it on. */
+export function leadInPace(s: number): number {
+  return lerp(LEAD_PACE, 1, smoothstep(LEAD_END - LEAD_EASE, LEAD_END, s));
+}
+
+/** How many times the scrolling a unit of road takes at `s`, lead-in included (`planDrive`'s `slow`). */
+export function drivePace(path: RoadPath, s: number): number {
+  return roadSlowness(path, s) * leadInPace(s);
+}
+
+/**
  * The road's heading round road distance `s`, a weighted average over
  * `reach` either side (heaviest at `s`, fading to nothing at the ends), so
  * the camera starts turning well before a bend and comes out of it in one
