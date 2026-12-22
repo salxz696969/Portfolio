@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -25,6 +26,16 @@ interface LocaleContextValue {
   setLocale: (locale: Locale) => void;
 }
 
+/** Adds the Japanese font to the page; without it (offline) the device's own is used. */
+async function loadJapaneseFont() {
+  try {
+    const { japanese } = await import("./japaneseFont");
+    document.documentElement.classList.add(japanese.variable);
+  } catch {
+    // The language still switches.
+  }
+}
+
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 /**
@@ -38,11 +49,20 @@ export function LocaleProvider({ children, keepTitle = false }: { children: Reac
   // False until the visitor's preference has been applied (the first render must match the static HTML).
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional post-hydration sync
-    setLocaleState(preferredLocale());
+  /** The language asked for last, in case another is picked while the Japanese font loads. */
+  const wanted = useRef<Locale>(defaultLocale);
+  const show = useCallback(async (next: Locale) => {
+    wanted.current = next;
+    // The font first, so the text and the scene's canvases are drawn in it.
+    if (next === "ja") await loadJapaneseFont();
+    if (wanted.current !== next) return;
+    setLocaleState(next);
     setReady(true);
   }, []);
+
+  useEffect(() => {
+    void show(preferredLocale());
+  }, [show]);
 
   useEffect(() => {
     if (!ready) return;
@@ -54,13 +74,13 @@ export function LocaleProvider({ children, keepTitle = false }: { children: Reac
   }, [locale, ready, keepTitle]);
 
   const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
+    void show(next);
     try {
       localStorage.setItem(LOCALE_STORAGE_KEY, next);
     } catch {
       // Private mode or storage disabled: the choice just won't be remembered.
     }
-  }, []);
+  }, [show]);
 
   const value = useMemo(
     () => ({ locale, dict: getDictionary(locale), setLocale }),

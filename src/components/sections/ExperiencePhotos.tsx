@@ -1,13 +1,14 @@
 "use client";
 
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 /** How long each photo shows before the next slides in. */
 const STEP_MS = 3500;
 
 /**
  * The photos at the top of an experience card. With more than one, they slide
- * on by themselves (not with reduced motion) and the dots pick one. Unlike the
+ * on by themselves (not with reduced motion, nor while the map hides the card)
+ * and the dots pick one. Unlike the
  * project galleries, they send no `tour:gallery-step`: the robot is driving.
  *
  * They run edge to edge across the top of the card (a 16:9 tile beside the
@@ -25,15 +26,21 @@ export function ExperiencePhotos({
 }) {
   const [slot, setSlot] = useState(0);
   const many = images.length > 1;
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!many || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setInterval(() => setSlot((s) => (s + 1) % images.length), STEP_MS);
+    const timer = setInterval(() => {
+      // The tour hides the cards except at their stops: sliding them all the
+      // time kept the page laying out and painting wherever you were.
+      const root = rootRef.current;
+      if (root && getComputedStyle(root).visibility !== "hidden") setSlot((s) => (s + 1) % images.length);
+    }, STEP_MS);
     return () => clearInterval(timer);
   }, [many, images.length, slot]);
 
   return (
-    <div className="relative aspect-video overflow-hidden rounded-t-[20px] bg-surface-sunk tour:self-center tour:rounded-xl max-sm:tour:rounded-[10px]">
+    <div ref={rootRef} className="relative aspect-video overflow-hidden rounded-t-[20px] bg-surface-sunk tour:self-center tour:rounded-xl max-sm:tour:rounded-[10px]">
       <div
         className="flex h-full [transform:translate3d(calc(var(--slot,0)*-100%),0,0)] transition-transform duration-600 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
         style={{ "--slot": slot } as CSSProperties}

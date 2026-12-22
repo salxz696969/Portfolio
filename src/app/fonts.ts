@@ -1,4 +1,3 @@
-import { Noto_Sans_JP } from "next/font/google";
 import localFont from "next/font/local";
 
 export const quicksand = localFont({
@@ -41,12 +40,4 @@ export const khmer = localFont({
   adjustFontFallback: false,
 });
 
-// Japanese text falls through to Noto Sans JP. Google splits it into many
-// small unicode-range files, so a page only downloads the characters it shows.
-export const japanese = Noto_Sans_JP({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-ja",
-  display: "swap",
-  preload: false,
-});
+// Japanese text falls through to Noto Sans JP, loaded with the language (i18n/japaneseFont.ts).

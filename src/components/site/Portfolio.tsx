@@ -17,6 +17,7 @@ import { Projects } from "@/components/sections/Projects";
 import { Stack } from "@/components/sections/Stack";
 import { SocialDock } from "@/components/social/SocialDock";
 import { Tour } from "@/components/tour/Tour";
+import { CursorBlink } from "@/components/ui/CursorBlink";
 import { Tooltips } from "@/components/ui/Tooltips";
 
 /** The one-page portfolio in the current language. */
@@ -57,6 +58,7 @@ export function Portfolio() {
         <Contact dict={dict} />
       </main>
       <Tooltips />
+      <CursorBlink />
       {process.env.NODE_ENV === "development" && (
         <Suspense>
           <GlassTuner />

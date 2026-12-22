@@ -210,7 +210,7 @@ export function Nav({ dict }: { dict: Dictionary }) {
                   {parts[active] && <span className="text-(--cap-icon) max-[720px]:hidden">/{parts[active]}</span>}
                 </span>
               )}
-              <span className="animate-blink text-(--cap-current)">_</span>
+              <span className="text-(--cap-current) cursor-off:opacity-0">_</span>
             </a>
             {/* The terminal version: an icon in the capsule, with its tooltip. */}
             <a

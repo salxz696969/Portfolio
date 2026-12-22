@@ -223,25 +223,14 @@
 
 .tick[data-done]::after {
   color: rgb(var(--term));
-  animation: term-cursor 1.1s steps(1, end) infinite;
+  background-size: 2px 1.2em;
 }
 
-@keyframes term-cursor {
-  0% {
-    background-size: 2px 1.2em;
-  }
-
-  50% {
-    background-size: 0 0;
-  }
+/* Blinking (ui/CursorBlink.tsx). */
+:global(html[data-cursor-off]) .tick[data-done]::after {
+  background-size: 0 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tick[data-done]::after {
-    animation: none;
-    background-size: 2px 1.2em;
-  }
-}
 .project[data-side="left"] .tick::after {
   left: calc(100% + 10px);
 }

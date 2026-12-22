@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Mail from "lucide-react/icons/mail";
 import { profile, type SocialId } from "@/content/profile";
 import type { Dictionary } from "@/i18n";
@@ -25,6 +26,18 @@ const FALLBACK_FACE = [
 
 export function Hero({ dict }: { dict: Dictionary }) {
   const openOverlay = useOpenOverlay();
+  // The scroll hint's wheel rolls only while it is on screen: left running, it
+  // kept the whole page producing frames in every other section.
+  const wheelRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const wheel = wheelRef.current;
+    if (!wheel?.parentElement) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      wheel.toggleAttribute("data-rolling", Boolean(entry?.isIntersecting)),
+    );
+    observer.observe(wheel.parentElement);
+    return () => observer.disconnect();
+  }, []);
   return (
     <section
       id="home"
@@ -89,7 +102,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
           className="flex h-[31px] w-5 justify-center rounded-[11px] border-[1.5px] border-current pt-1.5"
           aria-hidden="true"
         >
-          <span className="h-1.5 w-[3px] animate-wheel rounded-[2px] bg-accent" />
+          <span ref={wheelRef} className="h-1.5 w-[3px] rounded-[2px] bg-accent data-rolling:animate-wheel" />
         </span>
         {dict.hero.scroll}
       </a>

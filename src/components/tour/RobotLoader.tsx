@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import LoaderCircle from "lucide-react/icons/loader-circle";
 import type { Dictionary } from "@/i18n";
 import { loadingProgress, useTourLoading } from "./loading";
@@ -16,13 +17,19 @@ const EAR = "absolute top-[31%] h-[32%] w-[4.5cqi] rounded-[1.2cqi] bg-(--metal)
  */
 export function RobotLoader({ dict }: { dict: Dictionary }) {
   const loading = useTourLoading();
+  // Gone once it has faded out: invisible, its bobbing still cost every frame.
+  const [gone, setGone] = useState(false);
   const text = dict.hero.loading;
   const progress = loadingProgress(loading);
   const models =
     loading.models === null ? "…" : loading.models >= 1 ? text.ok : `${Math.round(loading.models * 100)}%`;
 
+  if (gone) return null;
   return (
     <div
+      onTransitionEnd={(event) => {
+        if (loading.ready && event.target === event.currentTarget && event.propertyName === "opacity") setGone(true);
+      }}
       className="@container absolute top-1/2 left-1/2 hidden w-[min(230px,60%)] -translate-1/2 transition-[opacity,translate,scale] duration-450 [--metal:#9aa6b7] [--rim:#b7c1cf] [--shell:#e8edf4] tour:block data-done:pointer-events-none data-done:scale-92 data-done:opacity-0"
       data-done={loading.ready || undefined}
       role="status"
