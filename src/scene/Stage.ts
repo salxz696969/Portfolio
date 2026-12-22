@@ -376,11 +376,27 @@ export class Stage {
     this.mainOnly.push(...parts);
   }
 
-  render() {
+  /** Whether the main canvas is out of the page, with nothing to draw (`render`). */
+  private mainIdle = false;
+
+  /**
+   * Draws the frame. `main`: whether anything stands on the main canvas (the
+   * map, the tech stack). Without it (the hero, the projects, the contact
+   * section) that full-screen canvas is hidden and not drawn: clearing and
+   * compositing it cost a phone as much as the robot.
+   */
+  render(main = true) {
     const camera = this.camera;
-    camera.layers.set(0);
-    this.renderer.render(this.scene, camera);
     const top = this.top;
+    const idle = top !== null && !main;
+    if (idle !== this.mainIdle) {
+      this.mainIdle = idle;
+      this.canvas.style.visibility = idle ? "hidden" : "";
+    }
+    if (!idle) {
+      camera.layers.set(0);
+      this.renderer.render(this.scene, camera);
+    }
     if (!top) return;
     camera.layers.set(TOP_LAYER);
     this.scene.environment = top.environment;

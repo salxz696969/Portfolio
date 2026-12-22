@@ -161,6 +161,19 @@ export class Kit {
     return material;
   }
 
+  /** A copy of a tracked material, which fades and lights up at night along with it. */
+  twin(material: Material): Material {
+    const copy = material.clone();
+    // `clone` leaves these two behind.
+    copy.onBeforeCompile = material.onBeforeCompile;
+    copy.customProgramCacheKey = material.customProgramCacheKey;
+    if (this.materials.includes(material)) this.materials.push(copy);
+    if (this.pools.includes(material as MeshBasicMaterial)) this.pools.push(copy as MeshBasicMaterial);
+    const glow = this.nightGlow.find((lit) => lit.material === material);
+    if (glow) this.nightGlow.push({ material: copy as MeshLambertMaterial, strength: glow.strength });
+    return copy;
+  }
+
   /** Plain matte colour. */
   solid(color: number): MeshLambertMaterial {
     let material = this.solids.get(color);

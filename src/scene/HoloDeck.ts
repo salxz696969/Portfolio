@@ -163,6 +163,7 @@ export class HoloDeck {
           transparent: true,
           depthWrite: false,
           side: DoubleSide,
+          forceSinglePass: true,
           toneMapped: false,
         }),
       );
@@ -209,6 +210,7 @@ export class HoloDeck {
         transparent: true,
         depthWrite: false,
         side: DoubleSide,
+        forceSinglePass: true,
         toneMapped: false,
       }),
     );
@@ -232,6 +234,7 @@ export class HoloDeck {
         opacity: 0.3,
         depthWrite: false,
         side: DoubleSide,
+        forceSinglePass: true,
         blending: glow > 0.5 ? AdditiveBlending : NormalBlending,
         toneMapped: false,
       }),
@@ -445,6 +448,7 @@ export class HoloDeck {
       transparent: true,
       depthWrite: false,
       side: DoubleSide,
+      forceSinglePass: true,
       toneMapped: false,
     });
     const glass = new Mesh(this.pad.geometry, glassMaterial);

@@ -3,8 +3,10 @@ import {
   Box2,
   BufferGeometry,
   Color,
+  Box3,
   DynamicDrawUsage,
   Float32BufferAttribute,
+  Frustum,
   Group,
   InstancedMesh,
   type Material,
@@ -12,9 +14,12 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  type Object3D,
+  type PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
   SkinnedMesh,
+  Sphere,
   Vector2,
   Vector3,
 } from "three";
@@ -76,6 +81,14 @@ const PARKED = STREET / 2 - 0.9;
 /** A ferry's ramps: raised while it sails, and resting on the landing (radians up from level). */
 const RAMP_RAISED = 1.15;
 const RAMP_DOWN = 0.05;
+/** Room round a landmark's bounds for its people's gestures (`cull`). */
+const LANDMARK_MARGIN = 2;
+/** A walker's bounding sphere: its middle's height, and its radius with room for a stride (`cull`). */
+const WALKER_MIDDLE = 1;
+const WALKER_RADIUS = 1.8;
+/** How a mesh is drawn, which three.js builds into its material's shader (`separateMaterials`). */
+const drawKind = (mesh: Mesh) =>
+  mesh instanceof SkinnedMesh ? "skinned" : mesh instanceof InstancedMesh ? (mesh.instanceColor ? "tinted" : "instanced") : "plain";
 /** Things that move: a model's instanced meshes, and where each copy is at a time. */
 interface Movers {
   meshes: InstancedMesh[];
@@ -260,6 +273,11 @@ export class TownMap {
 
   private readonly kit: Kit;
   private readonly landmarks: Landmark[] = [];
+  /** Each landmark's bounds in the map's own frame (`cull`). */
+  private readonly landmarkBounds: Sphere[] = [];
+  /** What the camera sees, in the map's own frame; null until the first `cull`. */
+  private view: Frustum | null = null;
+  private readonly viewMatrix = new Matrix4();
   /** Road distance of each landmark, home first. */
   private readonly distances: number[] = [];
   private presence = 1;
@@ -270,6 +288,7 @@ export class TownMap {
   /** Oncoming cars, moved by `update`. */
   private readonly movers: Movers[] = [];
   private trafficSample: number | undefined;
+  private readonly walkers: Group[] = [];
   private readonly updateWalkers: (time: number, distance: number) => void;
   private readonly scratch = new Matrix4();
   /** Car ferries crossing the river, moved by `update`: each one's hull and its two ramps (west, east). */
@@ -304,6 +323,11 @@ export class TownMap {
       landmark.group.rotation.y = Math.atan2(-rx, -rz);
       this.group.add(landmark.group);
       this.landmarks.push(landmark);
+      // The rigged people's bounds are read from their joints.
+      landmark.group.updateMatrixWorld(true);
+      const bounds = new Box3().setFromObject(landmark.group).getBoundingSphere(new Sphere());
+      bounds.radius += LANDMARK_MARGIN;
+      this.landmarkBounds.push(bounds);
       taken.push({
         x: point.x + rx * (edge + landmark.depth / 2),
         z: point.z + rz * (edge + landmark.depth / 2),
@@ -317,9 +341,29 @@ export class TownMap {
     this.buildMovers(path);
     this.updateWalkers = this.buildWalkers(path);
     this.buildFerries();
+    this.separateMaterials();
     this.buildDepthPass();
     this.applyPools();
     this.update(0, 0, true, 0);
+  }
+
+  /**
+   * Gives each kind of mesh (plain, instanced, rigged) its own copy of a
+   * material they share: drawing one after the other with the same material
+   * made three.js look its shader up again each time, many times a frame.
+   */
+  private separateMaterials() {
+    const twins = new Map<Material, Map<string, Material>>();
+    this.group.traverse((node) => {
+      if (!(node instanceof Mesh) || Array.isArray(node.material)) return;
+      const material: Material = node.material;
+      const kind = drawKind(node);
+      let kinds = twins.get(material);
+      if (!kinds) twins.set(material, (kinds = new Map([[kind, material]])));
+      let own = kinds.get(kind);
+      if (!own) kinds.set(kind, (own = this.kit.twin(material)));
+      node.material = own;
+    });
   }
 
   /**
@@ -333,23 +377,28 @@ export class TownMap {
    * which fades out with distance over the horizon haze, is left out of it.
    */
   private buildDepthPass() {
-    const material = new MeshBasicMaterial({
-      colorWrite: false,
-      // Drawn with the see-through meshes, so it can come after the haze.
-      transparent: true,
-      // A hair behind, so the coloured pass always passes its own depth.
-      polygonOffset: true,
-      polygonOffsetFactor: 1,
-      polygonOffsetUnits: 1,
-    });
-    material.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <fog_fragment>",
-        `#ifdef USE_FOG
-          if (vFogDepth > ${FADE_START.toFixed(1)}) discard;
-        #endif`,
-      );
+    const depthOnly = () => {
+      const material = new MeshBasicMaterial({
+        colorWrite: false,
+        // Drawn with the see-through meshes, so it can come after the haze.
+        transparent: true,
+        // A hair behind, so the coloured pass always passes its own depth.
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
+      });
+      material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <fog_fragment>",
+          `#ifdef USE_FOG
+            if (vFogDepth > ${FADE_START.toFixed(1)}) discard;
+          #endif`,
+        );
+      };
+      return material;
     };
+    // One per kind of mesh, as in `separateMaterials`.
+    const depth = { plain: depthOnly(), instanced: depthOnly(), skinned: depthOnly() };
 
     const meshes: Mesh[] = [];
     this.group.traverse((node) => {
@@ -362,19 +411,19 @@ export class TownMap {
     for (const mesh of meshes) {
       let copy: Mesh;
       if (mesh instanceof InstancedMesh) {
-        const instanced = new InstancedMesh(mesh.geometry, material, 0);
+        const instanced = new InstancedMesh(mesh.geometry, depth.instanced, 0);
         instanced.count = mesh.count;
         instanced.instanceMatrix = mesh.instanceMatrix;
         instanced.boundingSphere = mesh.boundingSphere;
         instanced.frustumCulled = mesh.frustumCulled;
         copy = instanced;
       } else if (mesh instanceof SkinnedMesh) {
-        const skinned = new SkinnedMesh(mesh.geometry, material);
+        const skinned = new SkinnedMesh(mesh.geometry, depth.skinned);
         skinned.bind(mesh.skeleton, mesh.bindMatrix);
         skinned.frustumCulled = false;
         copy = skinned;
       } else {
-        copy = new Mesh(mesh.geometry, material);
+        copy = new Mesh(mesh.geometry, depth.plain);
       }
       copy.renderOrder = -5;
       // Attached only while the map fades (`setPresence`): kept on, they were
@@ -1179,6 +1228,7 @@ export class TownMap {
         if (!actor) break;
         actor.group.visible = false;
         this.group.add(actor.group);
+        this.walkers.push(actor.group);
         people.push(actor);
       }
       return people;
@@ -1211,6 +1261,7 @@ export class TownMap {
       }
     }
     const used: [number, number] = [0, 0];
+    const body = new Sphere(new Vector3(), WALKER_RADIUS);
     return (time: number, distance: number) => {
       used.fill(0);
       let visible = 0;
@@ -1231,19 +1282,49 @@ export class TownMap {
         const across = radius * Math.cos(turn);
         sampleRoad(path, s + (back ? stretch - along : along), point);
         const out = offset + (back ? across : -across);
+        body.center.set(point.x + Math.cos(point.heading) * out, WALKER_MIDDLE, point.z + Math.sin(point.heading) * out);
+        if (this.view && !this.view.intersectsSphere(body)) {
+          this.show(actor.group, false);
+          continue;
+        }
         actor.group.position.set(point.x + Math.cos(point.heading) * out, 0.018, point.z + Math.sin(point.heading) * out);
         actor.group.rotation.y = Math.PI - point.heading - (back ? Math.PI : 0) - turn;
-        actor.group.visible = true;
+        this.show(actor.group, true);
         actor.sample(travelled * actor.cycle / actor.stride);
         const { x, z } = actor.group.position;
         shadows.setMatrixAt(visible++, this.scratch.makeTranslation(x, 0.014, z));
       }
       for (const [i, pool] of pools.entries()) {
-        for (let j = used[i]!; j < pool.length; j++) pool[j]!.group.visible = false;
+        for (let j = used[i]!; j < pool.length; j++) this.show(pool[j]!.group, false);
       }
       shadows.count = visible;
       shadows.instanceMatrix.needsUpdate = true;
     };
+  }
+
+  /**
+   * Takes what the camera can't see out of the map: the landmarks, and the
+   * people walking (`update`, which must run after it). three.js skips drawing
+   * most of what is out of view by itself, but not the rigged people, and it
+   * still works out the matrices of every part and joint (most of the map's
+   * nodes) each frame. Expects the camera and the map's parent to be in place.
+   */
+  cull(camera: PerspectiveCamera) {
+    if (!this.group.visible) return;
+    this.group.updateWorldMatrix(true, false);
+    this.viewMatrix
+      .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      .multiply(this.group.matrixWorld);
+    this.view = (this.view ?? new Frustum()).setFromProjectionMatrix(this.viewMatrix);
+    this.landmarks.forEach(({ group }, i) => this.show(group, this.view!.intersectsSphere(this.landmarkBounds[i]!)));
+  }
+
+  /** Puts a part of the map in or takes it out; before the first `cull` it only hides it, so loading can warm it up. */
+  private show(part: Object3D, shown: boolean) {
+    part.visible = shown;
+    if (!this.view || shown === (part.parent !== null)) return;
+    if (shown) this.group.add(part);
+    else part.removeFromParent();
   }
 
   /** Moves the traffic and updates figures near the current stretch of road. */
@@ -1273,8 +1354,8 @@ export class TownMap {
       ramps[1].rotation.z = lerp(RAMP_RAISED, RAMP_DOWN, ferry.east);
     }
     this.updateWalkers(peopleTime, distance);
-    this.landmarks.forEach(({ animate }, index) => {
-      animate?.(Math.abs(distance - this.distances[index]!) < 58 ? peopleTime : undefined);
+    this.landmarks.forEach(({ group, animate }, index) => {
+      if (group.parent) animate?.(Math.abs(distance - this.distances[index]!) < 58 ? peopleTime : undefined);
     });
   }
   /** Street lamps on the far pavement, left of the car, glowing at night. */
@@ -1407,8 +1488,11 @@ export class TownMap {
   }
 
   dispose() {
+    // Back in the map, so they are disposed with it.
+    for (const { group } of this.landmarks) this.group.add(group);
+    for (const walker of this.walkers) this.group.add(walker);
     disposeTree(this.group);
-    // Detached unless the map was fading; they share one material and the meshes' geometry.
-    (this.depthPass[0]?.copy.material as Material | undefined)?.dispose();
+    // Detached unless the map was fading; they share a few materials and the meshes' geometry.
+    for (const { copy } of this.depthPass) (copy.material as Material).dispose();
   }
 }

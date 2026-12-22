@@ -1234,6 +1234,11 @@ export class Tour {
     // it goes with the map instead of floating over the page.
     if (fade < 0.5) this.car.group.visible = false;
     this.updateCamera(presence, fade);
+    // Once the camera is in place: only what it sees is moved and drawn.
+    if (!trip) {
+      this.map.cull(this.stage.camera);
+      this.map.update(time, this.eyeRoad.x, !this.reducedMotion, this.trafficTime);
+    }
     if (trip) {
       // Held still while the page speeds past.
     } else if (scroll > s.carIn && scroll < s.carOut && !this.viewer) {
@@ -1287,7 +1292,7 @@ export class Tour {
     this.updateCards(presence, dt);
     this.updateBubble(segment.index, segment.t);
     this.placeDragHandle();
-    this.stage.render();
+    this.stage.render(this.map.group.visible || this.deck.group.visible);
   };
 
   private updateCamera(presence: number, fade: number) {
@@ -1609,7 +1614,6 @@ export class Tour {
 
     this.trafficTime = advanceTraffic(this.trafficTime, this.car.group.visible ? dt : 0, this.carS);
     this.map.setPresence(presence);
-    this.map.update(time, this.eyeRoad.x, !this.reducedMotion, this.trafficTime);
 
     // The day goes by along the drive; the page's own light comes back as it leaves.
     daylightAt(this.daylightKeys, this.carS, this.light);

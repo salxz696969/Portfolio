@@ -256,6 +256,9 @@ export class ModelRobot implements TourRobot {
         depthWrite: false,
         toneMapped: false,
         side: DoubleSide,
+        // One colour, so the order of its faces can't show: drawn in two passes
+        // (three.js's default), it looked its shader up again twice a frame.
+        forceSinglePass: true,
       });
     this.hoverField.position.y = bottom - 0.03;
     for (let i = 0; i < 3; i++) {
