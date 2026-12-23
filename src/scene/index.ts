@@ -72,7 +72,6 @@ export async function createTour(
       sizes.reduce((total, size) => total + pick(size), 0);
     onModelProgress(known ? Math.min(1, sum((s) => s.loaded) / sum((s) => s.total)) : null);
   };
-  const logos = preloadStackLogos(rest.copy.stack.flatMap((group) => group.items));
   const [robotModel, carModel] = await Promise.all([
     tryLoad(modelUrl, loadRobotModel, "Robot", track(modelUrl)),
     tryLoad(carModelUrl, loadCarModel, "Car", track(carModelUrl)),
@@ -83,7 +82,7 @@ export async function createTour(
   const tour = new Tour({ ...rest, robotModel, carModel });
   try {
     await tour.prepare();
-    void logos.then(() => tour.redrawStack());
+    void preloadStackLogos(rest.copy.stack.flatMap((group) => group.items)).then(() => tour.redrawStack());
     town
       .then((model) => tour.addTown(model))
       .catch((error: unknown) => console.warn("The town map could not be built.", error));

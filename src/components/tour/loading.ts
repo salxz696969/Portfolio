@@ -15,9 +15,11 @@ export interface TourLoading {
   models: number | null;
   /** The scene is built and the robot is flying in. */
   ready: boolean;
+  /** The robot is in, or isn't coming: pictures further down the page can load. */
+  settled: boolean;
 }
 
-const INITIAL: TourLoading = { engine: false, models: null, ready: false };
+const INITIAL: TourLoading = { engine: false, models: null, ready: false, settled: false };
 
 let state = INITIAL;
 const listeners = new Set<() => void>();
@@ -46,7 +48,7 @@ export function useTourLoading(): TourLoading {
 }
 
 /** Overall progress, 0 to 1: the engine is a tenth, the models most of the rest. */
-export function loadingProgress({ engine, models, ready }: TourLoading): number {
+export function loadingProgress({ engine, models, ready }: Omit<TourLoading, "settled">): number {
   if (ready) return 1;
   return (engine ? 0.1 : 0.03) + 0.82 * (models ?? 0);
 }

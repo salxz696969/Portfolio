@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef } from "react";
 import type { FaceStyle, TourCopy, TourHandle } from "@/scene";
 import { DEFAULT_PALETTE, mixHex, paletteById, type Palette } from "@/scene/palette";
@@ -21,6 +22,9 @@ interface TourProps {
 }
 
 const DECK_DESIGN: DeckDesign = "drum";
+
+/** Renders nothing: it puts a preload for the scene's code in the page's HTML (`engine.ts`). */
+const EnginePreload = dynamic(() => import("./engine"), { loading: () => null });
 
 /**
  * The robot's speech bubble: a pill on the accent glass, blurred once shown
@@ -108,6 +112,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
     // No robot, no scrolling: without WebGL the page stays on its first
     // screen (for now there is no version of the page without the robot).
     if (document.documentElement.dataset.tour !== "on") {
+      setTourLoading({ settled: true });
       return () => document.removeEventListener("click", holdLinks, true);
     }
 
@@ -137,7 +142,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
       title.addEventListener("animationend", () => resolve(), { once: true });
       setTimeout(resolve, 1200);
     });
-    Promise.all([import("@/scene"), heroShown])
+    Promise.all([import("./engine"), heroShown])
       .then(async ([{ createTour }]) => {
         if (cancelled) return;
         setTourLoading({ engine: true });
@@ -164,7 +169,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
         }
         handleRef.current = handle;
         handle.setTheme(currentTheme());
-        setTourLoading({ models: 1, ready: true });
+        setTourLoading({ models: 1, ready: true, settled: true });
         unlockScroll();
         // The language changed while the model loaded.
         if (copyRef.current !== startCopy) handle.setCopy(copyRef.current);
@@ -174,6 +179,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
         // The page stays locked on its first screen: no robot, no scrolling.
         console.error("Robot tour could not start; the page stays on its first screen.", error);
         document.documentElement.dataset.tour = "off";
+        setTourLoading({ settled: true });
       });
 
     return () => {
@@ -187,6 +193,7 @@ export function Tour({ copy, faceUrl, modelUrl, carModelUrl, faceStyle }: TourPr
 
   return (
     <>
+      <EnginePreload />
       <div ref={spaceRef} className={styles.space} aria-hidden="true" />
       <div ref={stageRef} className="pointer-events-none fixed inset-0 h-lvh z-(--z-stage) [&_canvas]:block [&_canvas]:size-full" aria-hidden="true" />
       <div className="pointer-events-none fixed inset-0 z-(--z-overlay)" aria-hidden="true">

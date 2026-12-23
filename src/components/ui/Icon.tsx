@@ -9,6 +9,7 @@ import {
   TerminalWindow,
   TreeStructure,
 } from "@/components/ui/icons";
+import { useTourLoading } from "@/components/tour/loading";
 import { getIcon } from "@/lib/icons";
 
 /**
@@ -35,6 +36,15 @@ export function logoColor(name: string): string | undefined {
   if (Object.hasOwn(SYMBOLS, name)) return undefined;
   const icon = getIcon(name);
   return icon.lightMark ? "var(--mark-light)" : icon.color;
+}
+
+/**
+ * A logo's published artwork, asked for once the robot is in: all of them are
+ * below the first screen, and two dozen requests at once slowed the robot down.
+ */
+function Artwork({ href }: { href: string }) {
+  const { settled } = useTourLoading();
+  return <image href={settled ? href : undefined} width="24" height="24" />;
 }
 
 interface IconProps {
@@ -73,7 +83,7 @@ export function Icon({ name, size = 20, brand = false, inline = false, className
         focusable="false"
         data-light-mark={icon.stackLightMark ? "" : undefined}
       >
-        <image href={icon.stackAsset} width="24" height="24" />
+        <Artwork href={icon.stackAsset} />
       </svg>
     );
   }
