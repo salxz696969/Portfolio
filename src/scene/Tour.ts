@@ -2198,8 +2198,8 @@ export class Tour {
     const { width, height } = this.stage;
     const margin = 12;
     const w = this.bubbleWidth;
-    // Tablets keep the compact rail down the left edge (16-64px, Nav.module.css).
-    const start = width > 520 && width <= 900 ? 64 + margin : margin;
+    // Tablets keep the compact rail down the left edge (16-88px, Nav.module.css).
+    const start = width > 520 && width <= 900 ? 88 + margin : margin;
     if (width < 760 || this.coarsePointer.matches) {
       const gap = 8;
       const navBottom = this.navHeight + gap;

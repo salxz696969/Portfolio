@@ -32,7 +32,7 @@
 }
 
 /* Wider than the page's other sections, for bigger screenshots: on the left
-   still clear of the section rail with its hover names (--gutter), on the
+   still clear of the section rail with its names (--gutter), on the
    right only clear of the social links. Centred once it hits its widest. */
 @media (min-width: 901px) {
   :global(html[data-tour="on"]) .stage {

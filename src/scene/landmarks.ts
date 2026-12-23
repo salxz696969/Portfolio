@@ -48,6 +48,9 @@ export const PERSON_SCALE = 0.54;
  * A landmark is built in its own frame: the origin is on the kerb in front of
  * it, +z points across the road (its front faces the street) and it stands in
  * -z, within about 15 units either side and 28 units deep.
+ *
+ * Walls stand on their floor slab, never down through it to the ground: two
+ * colours sharing a face flicker as the camera moves (`landmarks.test.ts`).
  */
 
 /** Shared geometries: unit shapes, scaled per mesh. */
@@ -583,7 +586,7 @@ function school(kit: Kit, g: Group, anchor: Object3D, sans: string) {
     const y = 3 + f * 2.5;
     box(g, band, 4, -13.85, 18.2, 0.3, 0.75, y);
     box(g, glass, 4, -13.92, 17.6, 0.16, 1.55, y + 0.82);
-    for (let i = 0; i <= 12; i++) box(g, band, -4.8 + (i * 17.6) / 12, -13.86, 0.1, 0.2, 1.55, y + 0.82);
+    for (let i = 0; i <= 12; i++) box(g, band, -4.8 + (i * 17.6) / 12, -13.86, 0.1, 0.2, 1.68, y + 0.82);
   }
   box(g, band, 4, -17.5, 18.3, 7.3, 0.35, 10.5);
   // Its name on the dark box across the top floor, windows under it.
@@ -594,8 +597,8 @@ function school(kit: Kit, g: Group, anchor: Object3D, sans: string) {
   // The glass wing on the left under its wide white roof, lattice screens below.
   box(g, frame, -9.5, -17.8, 9, 6.4, 9);
   box(g, teal, -9.5, -14.45, 8.6, 0.3, 5.4, 3.3);
-  for (let i = 0; i <= 6; i++) box(g, frame, -13.8 + i * 1.43, -14.25, 0.12, 0.2, 5.4, 3.3);
-  box(g, frame, -9.5, -14.25, 8.6, 0.2, 0.12, 6);
+  for (let i = 0; i <= 6; i++) box(g, frame, -13.8 + i * 1.43, -14.25, 0.12, 0.2, 5.7, 3.3);
+  box(g, frame, -9.5, -14.25, 8.5, 0.18, 0.12, 6);
   box(g, frame, -9.5, -14.2, 9, 0.8, 0.35, 3);
   box(g, glass, -9.5, -14.5, 9, 0.2, 3);
   const lattice = kit.track(new MeshLambertMaterial({ map: latticeTexture() }));
@@ -649,11 +652,11 @@ function school(kit: Kit, g: Group, anchor: Object3D, sans: string) {
 function tutor(kit: Kit, g: Group, anchor: Object3D, fonts: { sans: string; mono: string }, castMembers: CastMember[]) {
   const wall = kit.solid(0xe8eef5);
   box(g, kit.solid(0xc89b6a), -8.5, -10, 12, 9, 0.15);
-  box(g, wall, -8.5, -14.35, 12, 0.3, 3.3);
-  box(g, wall, -14.35, -10, 0.3, 8.4, 1);
-  box(g, wall, -2.65, -10, 0.3, 8.4, 1.55);
-  box(g, wall, -11.5, -5.65, 6, 0.3, 0.8);
-  box(g, wall, -4, -5.65, 3, 0.3, 0.8);
+  box(g, wall, -8.5, -14.35, 12, 0.3, 3.15, 0.15);
+  box(g, wall, -14.35, -10, 0.3, 8.4, 0.85, 0.15);
+  box(g, wall, -2.65, -10, 0.3, 8.4, 1.4, 0.15);
+  box(g, wall, -11.5, -5.65, 6, 0.3, 0.65, 0.15);
+  box(g, wall, -4, -5.65, 3, 0.3, 0.65, 0.15);
   // The projector screen with the lesson.
   box(g, kit.solid(0x2a2f38), -8.5, -14.17, 5, 0.06, 2.95, 0.33);
   picture(kit, g, kit.letters(jsSlideTexture(fonts.sans, fonts.mono)), -8.5, 1.8, -14.1, 4.8, 2.7, true);
@@ -710,10 +713,10 @@ function tutor(kit: Kit, g: Group, anchor: Object3D, fonts: { sans: string; mono
   // The hall: a stage with the screen, and rows of seats rising to the back.
   const hallWall = kit.solid(0xe4e1da);
   box(g, kit.solid(0x46506a), 7.6, -9.6, 14.2, 13.2, 0.15);
-  box(g, hallWall, 7.6, -16.05, 14.2, 0.3, 5.8);
-  for (const x of [0.65, 14.55]) box(g, hallWall, x, -9.6, 0.3, 12.6, 1.3);
-  box(g, hallWall, 3.55, -3.15, 6.1, 0.3, 0.9);
-  box(g, hallWall, 11.65, -3.15, 6.1, 0.3, 0.9);
+  box(g, hallWall, 7.6, -16.05, 14.2, 0.3, 5.65, 0.15);
+  for (const x of [0.65, 14.55]) box(g, hallWall, x, -9.6, 0.3, 12.6, 1.15, 0.15);
+  box(g, hallWall, 3.55, -3.15, 6.1, 0.3, 0.75, 0.15);
+  box(g, hallWall, 11.65, -3.15, 6.1, 0.3, 0.75, 0.15);
   box(g, kit.solid(0x2b3550), 7.6, -14.1, 13.6, 3.6, 0.65);
   box(g, kit.lit(0x52c2ff, 0x52c2ff, 1.5), 7.6, -12.27, 13.6, 0.08, 0.12, 0.35);
   box(g, kit.solid(0x1d2433), 7.6, -15.82, 8.6, 0.16, 5, 0.95);
@@ -795,10 +798,10 @@ function tutor(kit: Kit, g: Group, anchor: Object3D, fonts: { sans: string; mono
 function office(kit: Kit, g: Group, anchor: Object3D, sans: string, castMembers: CastMember[]) {
   const wall = kit.solid(0xf2f3f5);
   box(g, kit.solid(0xcfd4da), 0, -9.25, 14, 9.5, 0.15);
-  box(g, wall, 0, -13.85, 14, 0.3, 3);
-  for (const x of [-6.85, 6.85]) box(g, wall, x, -9.25, 0.3, 8.9, 2.2);
-  box(g, wall, -3.5, -4.65, 7, 0.3, 0.9);
-  box(g, wall, 4.3, -4.65, 5.4, 0.3, 0.9);
+  box(g, wall, 0, -13.85, 14, 0.3, 2.85, 0.15);
+  for (const x of [-6.85, 6.85]) box(g, wall, x, -9.25, 0.3, 8.9, 2.05, 0.15);
+  box(g, wall, -3.5, -4.65, 7, 0.3, 0.75, 0.15);
+  box(g, wall, 4.3, -4.65, 5.4, 0.3, 0.75, 0.15);
   picture(kit, g, kit.letters(wordmarkTexture("NEXT MAKE", sans, { ground: "#f2f3f5", ink: "#1f2a3a", weight: 700, width: 512, height: 96 })), -0.5, 2.7, -13.67, 2.7, 0.5);
   // The boards: a whiteboard and the task board.
   const frame = kit.solid(0xb8bec6);
@@ -868,8 +871,8 @@ function office(kit: Kit, g: Group, anchor: Object3D, sans: string, castMembers:
  */
 function mentor(kit: Kit, g: Group, anchor: Object3D, sans: string, castMembers: CastMember[]) {
   box(g, kit.solid(0xd6d0c4), 1, -10, 11, 9, 0.12);
-  box(g, kit.solid(0xe9e5dc), 1, -14.35, 11, 0.3, 2.9);
-  for (const x of [-4.35, 6.35]) box(g, kit.solid(0xe9e5dc), x, -9.85, 0.3, 8.7, 1);
+  box(g, kit.solid(0xe9e5dc), 1, -14.35, 11, 0.3, 2.78, 0.12);
+  for (const x of [-4.35, 6.35]) box(g, kit.solid(0xe9e5dc), x, -9.85, 0.3, 8.7, 0.88, 0.12);
   box(g, kit.solid(0xb8bec6), 0.8, -14.18, 4, 0.04, 2.1, 0.55);
   picture(kit, g, kit.letters(whiteboardTexture(sans)), 0.8, 1.6, -14.14, 3.8, 1.9);
   box(g, kit.solid(0xb8bec6), 0.8, -14.1, 3.6, 0.14, 0.05, 0.6);

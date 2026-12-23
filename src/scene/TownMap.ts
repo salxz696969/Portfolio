@@ -5,6 +5,7 @@ import {
   Color,
   Box3,
   DynamicDrawUsage,
+  ExtrudeGeometry,
   Float32BufferAttribute,
   Frustum,
   Group,
@@ -18,6 +19,7 @@ import {
   type PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
+  Shape,
   SkinnedMesh,
   Sphere,
   Vector2,
@@ -176,6 +178,26 @@ function sweptBox(x0: number, x1: number, z0: number, z1: number, bottom: (x: nu
   geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
   geometry.setIndex(index);
   return geometry;
+}
+
+/**
+ * Paving beside the road, in `frame`'s coordinates, from road distance `s0`
+ * to `s1`: its near edge follows the road's left side, `edge` from the middle,
+ * round any bend, and its far edge is straight, at `back` (negative: left).
+ */
+function apron(path: RoadPath, frame: RoadFrame, s0: number, s1: number, edge: number, back: number): BufferGeometry {
+  const shape = new Shape();
+  const point = newRoadPoint();
+  const steps = Math.ceil(s1 - s0);
+  // Drawn flat, then laid down: the shape's y is the distance left of the frame's road.
+  for (let i = 0; i <= steps; i++) {
+    sampleRoad(path, s0 + ((s1 - s0) * i) / steps, point);
+    const { along, right } = frame.toLocal(point.x - Math.cos(point.heading) * edge, point.z - Math.sin(point.heading) * edge);
+    if (i === 0) shape.moveTo(along, -back).lineTo(along, -right);
+    else shape.lineTo(along, -right);
+    if (i === steps) shape.lineTo(along, -back);
+  }
+  return new ExtrudeGeometry(shape, { depth: 0.07, bevelEnabled: false }).rotateX(-Math.PI / 2);
 }
 
 /** Where between `from` (level ground) and `to` (the bridge's top) the road reaches `height`. */
@@ -545,7 +567,7 @@ export class TownMap {
     for (const side of [-1, 1]) {
       const x = side < 0 ? RIVER_WEST - 0.4 : RIVER_EAST + 0.4;
       boxes.add(x, water - 0.1, (north + south) / 2, 0.8, RIVER_DEPTH + 0.02, south - north, 0x8f8a7f);
-      boxes.add(x + side * -0.1, -0.12, (north + south) / 2, 1, 0.09, south - north, 0xc9c3b6);
+      boxes.add(x + side * -0.1, -0.12, (north + south) / 2, 1.04, 0.09, south - north, 0xc9c3b6);
     }
 
     // The road climbs on earth ramps between retaining walls until it is
@@ -746,7 +768,6 @@ export class TownMap {
     const station = new Batch(Infinity);
     const lit = new Batch(Infinity);
     const cz = -edge - 7;
-    station.add(at, -0.01, cz, 18, 0.07, 12, PAVING);
     for (const dx of [-3.4, 3.4]) for (const dz of [-2.2, 2.2]) station.add(at + dx, 0, cz + dz, 0.4, 4.4, 0.4, 0xf2f0ea);
     station.add(at, 4.4, cz, 10, 0.5, 7, 0xf2f0ea);
     lit.add(at, 4.35, cz, 10.1, 0.22, 7.1, 0xd8434b);
@@ -759,6 +780,10 @@ export class TownMap {
     lit.add(at + 9, 2, cz - 0.45, 5.4, 0.9, 0.12, 0x9fc6e0);
     station.add(at + 9, 3.1, cz - 3, 6.4, 0.25, 5.4, 0xd8434b);
     const group = this.framed(frame);
+    // The forecourt runs up to the pavement, which bends towards it here.
+    const forecourt = new Mesh(apron(path, frame, at - 9, at + 12.6, edge, cz - 6), kit.solid(PAVING));
+    forecourt.position.y = -0.01;
+    group.add(forecourt);
     station.addTo(group, SHAPES.BOX, kit.track(new MeshLambertMaterial()));
     lit.addTo(group, SHAPES.BOX, kit.lit(0xffffff, 0xfff3d6, 1.4));
     const { x: fx, z: fz } = frame.toWorld(at + 3, cz - 1);

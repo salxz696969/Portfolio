@@ -32,6 +32,12 @@ export interface ScreenPoint {
 /** Layer of what is drawn on the top canvas, over every element of the page (the robot, outside the car). */
 export const TOP_LAYER = 1;
 
+/**
+ * The near plane. Nothing comes nearer than the robot (about 10 units off),
+ * and depth is ten times finer than from 0.1: seen from the drive's far
+ * shots, paint and shadows a hundredth of a unit over the road flickered.
+ */
+const NEAR = 1;
 const FOV = 35;
 /** tan(half the vertical field of view) at zoom 1. */
 export const TAN_HALF_FOV = Math.tan(((FOV / 2) * Math.PI) / 180);
@@ -95,7 +101,7 @@ export class Stage {
   readonly renderer: WebGLRenderer;
   private readonly top: { canvas: HTMLCanvasElement; renderer: WebGLRenderer; environment: Texture } | null;
   readonly scene = new Scene();
-  readonly camera = new PerspectiveCamera(FOV, 1, 0.1, 220);
+  readonly camera = new PerspectiveCamera(FOV, 1, NEAR, 220);
   width = 1;
   height = 1;
 

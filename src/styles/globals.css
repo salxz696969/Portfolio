@@ -958,11 +958,11 @@ html[data-drive] {
   }
 }
 
-/* Room on the left for the section rail (Nav.module.css) with its hover
-   names, above 900px: they reach 145px, so content starts 20px past that. */
+/* Room on the left for the section rail (Nav.module.css), above 900px. Its
+   names grow with the screen, so the room does too. */
 @media (min-width: 901px) {
   :root {
-    --gutter: 165px;
+    --gutter: clamp(180px, 13vw, 212px);
   }
 }
 
@@ -975,11 +975,11 @@ html[data-drive] {
   }
 }
 
-/* Tablets keep the rail, compact (icons only, 16-64px; Nav.module.css):
+/* Tablets keep the rail, compact (icons over names, 16-88px; Nav.module.css):
    content starts 16px past it. */
 @media (min-width: 521px) and (max-width: 900px) {
   :root {
-    --gutter-start: 80px;
+    --gutter-start: 104px;
   }
 }
 
