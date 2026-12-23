@@ -42,39 +42,9 @@ export function leadAt(zone: PaceZone, y: number): number {
 /** Two scroll offsets closer than this (px) count as the same place. */
 export const PACE_EPSILON = 2;
 
-/** The zone `y` is between the first and last stops of (edges included), or null. */
-export function zoneAt(zones: readonly PaceZone[], y: number): PaceZone | null {
-  for (const zone of zones) {
-    if (y >= zone.stops[0]! - PACE_EPSILON && y <= zone.stops.at(-1)! + PACE_EPSILON) return zone;
-  }
-  return null;
-}
-
 /** The zone whose speed limit covers `y` (`from` … `to`), or null. */
 export function limitAt(zones: readonly PaceZone[], y: number): PaceZone | null {
   return zones.find((zone) => y >= zone.from - PACE_EPSILON && y <= zone.to + PACE_EPSILON) ?? null;
-}
-
-/** The next stop past `y` in `direction` (±1) in the same zone, or null at the zone's end or between zones. */
-export function stepTarget(zones: readonly PaceZone[], y: number, direction: number): number | null {
-  const zone = zoneAt(zones, y);
-  if (!zone || direction === 0) return null;
-  const { stops } = zone;
-  if (direction > 0) return stops.find((stop) => stop > y + PACE_EPSILON) ?? null;
-  for (let i = stops.length - 1; i >= 0; i--) if (stops[i]! < y - PACE_EPSILON) return stops[i]!;
-  return null;
-}
-
-/** Moving from `from` (between zones) to `to`: the first zone edge crossed, or null. */
-export function entryStop(zones: readonly PaceZone[], from: number, to: number): number | null {
-  if (zoneAt(zones, from) || from === to) return null;
-  let best: number | null = null;
-  for (const zone of zones) {
-    const edge = to > from ? zone.stops[0]! : zone.stops.at(-1)!;
-    const crossed = to > from ? edge > from && edge <= to : edge < from && edge >= to;
-    if (crossed && (best === null || Math.abs(edge - from) < Math.abs(best - from))) best = edge;
-  }
-  return best;
 }
 
 /**
@@ -95,12 +65,4 @@ export function capTarget(zones: readonly PaceZone[], current: number, target: n
     if (target < current && other.to < current && other.to >= capped) capped = Math.max(capped, other.to - other.lead);
   }
   return capped;
-}
-
-/** A flick (a phone's swipe let go) carries on at most to the next stop, or into a zone only as far as its edge. */
-export function flingTarget(zones: readonly PaceZone[], current: number, target: number): number {
-  const direction = Math.sign(target - current);
-  const next = stepTarget(zones, current, direction);
-  if (next !== null) return direction > 0 ? Math.min(target, next) : Math.max(target, next);
-  return entryStop(zones, current, target) ?? target;
 }

@@ -17,6 +17,9 @@ export function buildMetadata(): Metadata {
     description: dict.meta.description,
     authors: [{ name: "Sao Visal", url: siteUrl }],
     alternates: { canonical: "/" },
+    // The site has its own dark mode: Dark Reader, which would repaint the
+    // light one badly, leaves a page with this tag alone.
+    other: { "darkreader-lock": "true" },
     ...(process.env.NODE_ENV === "development" && {
       icons: { icon: "/dev-robot-icon.png", apple: "/dev-robot-icon.png" },
     }),

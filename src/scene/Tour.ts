@@ -706,8 +706,8 @@ export class Tour {
     if (!this.reducedMotion) {
       this.lenis = new Lenis({
         lerp: LENIS_LERP,
-        // The pacer holds wheel and touch input to the speed limit (`pacing.ts`);
-        // Lenis handles touch too, so a phone's swipes can be limited.
+        // Lenis handles touch too, so the page and the scene move in the same
+        // frame. The pacer holds only the wheel to the speed limit (`pacing.ts`).
         syncTouch: true,
         virtualScroll: this.pacer.onInput,
       });
