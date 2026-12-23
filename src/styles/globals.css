@@ -959,10 +959,10 @@ html[data-drive] {
 }
 
 /* Room on the left for the section rail (Nav.module.css), above 900px. Its
-   names grow with the screen, so the room does too. */
+   names grow on screens over 1600px, so the room does too. */
 @media (min-width: 901px) {
   :root {
-    --gutter: clamp(180px, 13vw, 212px);
+    --gutter: clamp(165px, 10.3vw, 190px);
   }
 }
 
