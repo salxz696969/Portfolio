@@ -24,7 +24,7 @@ pnpm make:thumbs # write the 800px copies (<name>-800w.webp) of the project scre
 
 **Phones first**: the slow parts of this site on a phone have been the scene's per-frame work. Keep it cheap: `Tour.frame` runs at most 60 fps and 30 fps once the page is still (`BUSY_SECONDS`); a frame reads no layout it can work out from the scroll (the projects' boxes are measured on refresh, `measureProjects`) and writes a style only when it changes; canvases drawn for textures copy what doesn't change from a cached canvas (`FaceScreen.layer`, the tablets' glass and thumbnails in `HoloDeck.ts`); the map draws solid once fully in (`TownMap.setSolid`); the scene's matrices are updated once a frame (`Tour.frame`), the hidden map and car leave the scene, and the top canvas skips the map (`Stage.drawOnMainOnly`); everything is drawn once during loading (`Stage.warm`) so no first frame stalls on uploads; no `backdrop-filter` on something the scene moves every frame on touch screens; landmarks and walkers the camera can't see leave the map (`TownMap.cull`, before `TownMap.update`); the main canvas is hidden and not drawn when neither the map nor the tech stack shows (`Stage.render`); no endless CSS animation that runs off screen or blinks (each keeps the page at 60 fps for good): the terminal cursors share one timer (`ui/CursorBlink.tsx`, the `cursor-off:` variant).
 
-Never run `pnpm build` on the laptop (full frontend builds freeze it). CI builds every push; the VPS builds the release.
+Never run `pnpm build` on the laptop (full frontend builds freeze it). CI builds every push; Vercel builds the release.
 
 ## Stack
 
@@ -38,7 +38,8 @@ src/components/      one component per section; site/Portfolio.tsx composes them
 src/content/         facts shared by all languages (links, stack, experience stops)
 src/i18n/            Dictionary type, en.ts / km.ts (all wording), LocaleProvider
 src/scene/           the 3D tour engine, framework-free TypeScript
-deploy/              nginx config for the image, VPS scripts and systemd units
+vercel.json          Vercel build command, security and cache headers
+deploy/              the previous VPS host's nginx config, scripts and systemd units (unused)
 ```
 
 ## Languages
@@ -66,7 +67,7 @@ deploy/              nginx config for the image, VPS scripts and systemd units
 - Robot face: `scene/FaceScreen.ts` draws the eyes (or, in the "photo" style, `public/profile.jpg`) on a canvas texture.
 - Robot body: `scene/ModelRobot.ts` drives the rigged Robotz model (`public/models/robot.glb`) by blending poses sampled from its pose clip, with the face canvas on its `face_screen` material. `createTour()` loads the model first; if it's missing or unusable the tour uses the built-in `scene/Robot.ts`. Both implement `TourRobot`, the only robot API `Tour` uses.
 - Car: `scene/Car.ts` loads Kenney's Car Kit sports hatchback (`public/car/`, CC0, so it is in git). It cuts the roof off in the body's shader (open top, so the robot shows from the side), repaints the paint and trim cells of Kenney's palette texture blue and navy, and adds a right-hand-drive cabin whose steering wheel turns with the road. The robot's hands reach it through `ARM_REACH` in `ModelRobot.ts`; move the two together. Without the model the built-in open-top car is used.
-- The model is licensed (Fab Standard License) and **not in git** (`public/models/` is ignored; the repo is public). Rebuild it with Blender as in `scripts/robot-model/README.md`, and never commit it. Production gets it from `/opt/saovisal-portfolio/private-assets/` on the VPS, which `deploy.sh` copies into `public/` before each build. It is meshopt-compressed (`scripts/robot-model/compress-glb.mjs`), and the boot script in `site/Document.tsx` starts downloading both models before three.js loads.
+- The model is licensed (Fab Standard License) and **not in git** (`public/models/` is ignored; the repo is public). Rebuild it with Blender as in `scripts/robot-model/README.md`, and never commit it. Vercel's build downloads it from Vercel Blob (`ROBOT_MODEL_URL`) into `public/models/` with `scripts/robot-model/fetch-model.mjs`, so the site serves it from its own domain; without it the build fails and the live site stays. It is meshopt-compressed (`scripts/robot-model/compress-glb.mjs`), and the boot script in `site/Document.tsx` starts downloading both models before three.js loads.
 
 ## Content
 
@@ -76,8 +77,8 @@ Edit text in `src/i18n/dictionaries/{en,km}.ts`; add a stack item in `src/conten
 
 In this repository, a request to push without a branch name means push the requested changes to `main`.
 
-The site runs on the VPS (`camcyber-ai-vps`, `/opt/saovisal-portfolio`); Vercel is no longer used. GitHub Actions (`.github/workflows/ci-cd.yml`): every push runs typecheck, lint, tests and `next build`; pushes to `main` then SSH to the VPS with a key that is locked to `deploy.sh --github`. `deploy.sh` fetches the commit from GitHub, builds the Docker image (static export served by unprivileged nginx), smoke-tests it on loopback and rolls back on failure. To deploy by hand: `ssh camcyber-ai-vps /opt/saovisal-portfolio/deploy.sh <full sha>`.
+The site runs on Vercel (project `saovisal-portfolio`, Hobby plan), whose GitHub integration builds `main` for `saovisal.me` and other branches as previews. GitHub Actions (`.github/workflows/ci-cd.yml`) runs typecheck, lint, tests and `next build` on every push, separately: it does not hold back a Vercel deployment, so run `pnpm check` before pushing. To go back a release, use `vercel rollback`.
 
-`deploy.sh`, `ingress-sync.sh` and `compose.yml` run from `/opt/saovisal-portfolio`, not from the release, so after changing anything in `deploy/vps/`, copy it to the server by hand.
+`vercel.json` holds the build command and the security and cache headers. DNS is with Namecheap: the root `A` record points at Vercel, and `www` follows it (Vercel redirects it to the root).
 
-The VPS is shared with other production services. The site's container joins the existing reverse proxy's network; `ingress-sync.sh` installs a conf.d vhost into that proxy (checked with `nginx -t`, rolled back on failure) and a timer re-installs it. Server-specific names live only in `/opt/saovisal-portfolio/.env` (see `deploy/vps/env.example`); keep them out of the repo, which is public. Never edit or restart the other stacks' containers from this project.
+`deploy/` and the `Dockerfile` are from the previous host, a VPS shared with other production services. Never edit or restart the other stacks' containers from this project.

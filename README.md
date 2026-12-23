@@ -26,8 +26,6 @@ Text lives in `src/i18n/dictionaries/`; the stack and experience lists live in `
 
 ## Deploy
 
-Pushing to `main` runs CI and then deploys to my VPS (see `.github/workflows/ci-cd.yml` and `deploy/vps/`). The image is a static export served by unprivileged nginx. DNS is with Namecheap.
+Vercel builds `main` for [saovisal.me](https://saovisal.me) and other branches as previews; `vercel.json` holds the build command and headers. GitHub Actions runs typecheck, lint, tests and a build on every push. DNS is with Namecheap.
 
-Required repository secrets: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`.
-
-The licensed robot model isn't in the repo; see [Robot model](scripts/robot-model/README.md) for how the server gets it.
+The licensed robot model isn't in the repo; see [Robot model](scripts/robot-model/README.md) for how the build gets it.

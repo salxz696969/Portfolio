@@ -9,22 +9,19 @@ tour falls back to the built-in robot (`src/scene/Robot.ts`).
 
 ## Getting it onto the live site
 
-The VPS builds from the public repo, so it gets the model separately: the file
-sits at `/opt/saovisal-portfolio/private-assets/models/robot.glb`, and
-`deploy.sh` copies `private-assets/` into `public/` before every build (its
-smoke test then checks `/models/robot.glb` is served). After changing the model,
-upload it and redeploy the live commit:
+Vercel builds from the public repo, so `fetch-model.mjs` downloads the model from
+the project's Vercel Blob store into `public/models/` before every build, and the
+site serves it from its own domain, compressed. If the download fails, the build
+fails and the live site stays as it is. After changing the model, upload it under a
+new name, point `ROBOT_MODEL_URL` at it (Production and Preview) and redeploy:
 
 ```powershell
-scp public/models/robot.glb camcyber-ai-vps:/opt/saovisal-portfolio/private-assets/models/robot.glb
-ssh camcyber-ai-vps /opt/saovisal-portfolio/deploy.sh <full sha of the live commit>
+vercel blob put public/models/robot.glb --access public --pathname portfolio/robot-<version>.glb --content-type model/gltf-binary
+vercel env add ROBOT_MODEL_URL --environment production --environment preview --value <the new URL> --no-sensitive --force
 ```
 
 Only upload a compressed model once code that loads it (`MeshoptDecoder` in
-`ModelRobot.ts`) is live. Keep anything else out of `private-assets/`: all of it
-is published. To load the model from another URL instead, set
-`NEXT_PUBLIC_ROBOT_MODEL_URL` at build time. If the asset fails to load, the
-tour uses the built-in robot.
+`ModelRobot.ts`) is live.
 
 ## Rebuilding `public/models/robot.glb`
 
