@@ -263,7 +263,9 @@ html[lang="en"] {
    their deep accent with white text; the 3D scene follows through
    TourHandle.setTheme. */
 html[data-theme="light"] {
-  color-scheme: light;
+  /* "only": the browser must not darken it itself, as Safari's Adaptive Dark
+     Mode and Chrome's automatic dark theme do on a phone in dark mode. */
+  color-scheme: only light;
   --mail-blend: lighten;
   --bg: var(--bg-light);
   --bg-deep: color-mix(in srgb, var(--robot-accent) 7%, #eef1f3);
