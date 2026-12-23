@@ -18,7 +18,7 @@ export interface GridBox {
 
 const stackImages = new Map<string, HTMLImageElement>();
 
-/** Load the published artwork before the panels paint their first frame. */
+/** Loads the published artwork; until it is in, the panels show the vector marks. */
 export async function preloadStackLogos(items: readonly StackItem[]) {
   const sources = new Set(items.map((item) => getIcon(item.icon).stackAsset));
   await Promise.all([...sources].map(async (source) => {
@@ -103,7 +103,7 @@ export function drawIconGrid(
     c.save();
     c.shadowColor = icon.color;
     c.shadowBlur = 18 * glow;
-    if (image?.naturalWidth) {
+    if (image?.complete && image.naturalWidth) {
       // On light glass a plain white mark is drawn dark.
       const invert = onLight && icon.stackLightMark;
       c.drawImage(invert ? invertedImage(image) : image, cx - iconSize / 2, iconTop, iconSize, iconSize);

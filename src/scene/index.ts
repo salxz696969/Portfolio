@@ -44,12 +44,14 @@ async function tryLoad(
 }
 
 /**
- * Loads the models and prepares the renderer before starting the tour.
+ * Loads the robot and its car, prepares the renderer and starts the tour. The
+ * town map, the biggest download and the longest to build, follows once the
+ * robot is in (`Tour.addTown`): it is four sections away, so nobody waits for it.
  * A model that can't be loaded is replaced by its built-in fallback.
  * Rejects if WebGL or a required page element is missing.
  */
 export async function createTour(
-  options: Omit<TourOptions, "robotModel" | "carModel" | "townModel"> & {
+  options: Omit<TourOptions, "robotModel" | "carModel"> & {
     modelUrl?: string;
     carModelUrl?: string;
     /** Colours the scene is built with; the default palette without it. */
@@ -59,8 +61,7 @@ export async function createTour(
   },
 ): Promise<TourHandle> {
   const { modelUrl, carModelUrl, palette, onModelProgress, ...rest } = options;
-  const townUrl = profile.townModelPath;
-  const urls = [modelUrl, carModelUrl, townUrl].filter(Boolean);
+  const urls = [modelUrl, carModelUrl].filter(Boolean);
   const bytes = new Map<string, { loaded: number; total: number }>();
   const track = (url: string | undefined) => (event: ProgressEvent) => {
     if (!url || !onModelProgress) return;
@@ -71,17 +72,21 @@ export async function createTour(
       sizes.reduce((total, size) => total + pick(size), 0);
     onModelProgress(known ? Math.min(1, sum((s) => s.loaded) / sum((s) => s.total)) : null);
   };
-  const [robotModel, carModel, townModel] = await Promise.all([
+  const logos = preloadStackLogos(rest.copy.stack.flatMap((group) => group.items));
+  const [robotModel, carModel] = await Promise.all([
     tryLoad(modelUrl, loadRobotModel, "Robot", track(modelUrl)),
     tryLoad(carModelUrl, loadCarModel, "Car", track(carModelUrl)),
-    tryLoad(townUrl, loadTownModels, "Town", track(townUrl)),
-    preloadStackLogos(rest.copy.stack.flatMap((group) => group.items)),
   ]);
   onModelProgress?.(1);
   setScenePalette(palette ?? paletteById(DEFAULT_PALETTE));
-  const tour = new Tour({ ...rest, robotModel, carModel, townModel });
+  const town = tryLoad(profile.townModelPath, loadTownModels, "Town");
+  const tour = new Tour({ ...rest, robotModel, carModel });
   try {
     await tour.prepare();
+    void logos.then(() => tour.redrawStack());
+    town
+      .then((model) => tour.addTown(model))
+      .catch((error: unknown) => console.warn("The town map could not be built.", error));
     return tour;
   } catch (error) {
     tour.destroy();

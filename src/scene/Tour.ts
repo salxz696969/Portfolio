@@ -1,7 +1,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import { Euler, Group, Quaternion, Vector3 } from "three";
+import { Euler, Group, Mesh, Quaternion, Vector3, type Object3D } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { Car } from "./Car";
 import type { FaceStyle } from "./FaceScreen";
@@ -10,7 +10,7 @@ import { CHAPTER_EVENT, type ChapterDetail } from "./chapter";
 import { DRIVE_START, advanceTraffic, distanceAt, planDrive, progressAtStop, sampleDrive, type DrivePlan } from "./drivePath";
 import { leadForSpeed, type PaceZone } from "./pacing";
 import { ScrollPacer } from "./ScrollPacer";
-import { ROAD, ROAD_PLACES, roadHeight } from "./townLayout";
+import { MAP_STOPS, ROAD, ROAD_PLACES, roadHeight } from "./townLayout";
 import { MAX_YAW, MIN_TILT, drivePace, roadTurn, shotAt, STANDARD } from "./driveCamera";
 import { TownMap, onRoadSurface } from "./TownMap";
 import { TownModels } from "./townModels";
@@ -73,8 +73,6 @@ export interface TourOptions {
   robotModel?: GLTF;
   /** The loaded car model; without it (or if it's unusable) the built-in car is used. */
   carModel?: GLTF;
-  /** The town's Kenney models; without them the map is built from plain shapes. */
-  townModel?: GLTF;
   /** What the robot's screen shows once it has booted. Defaults to the photo. */
   faceStyle?: FaceStyle;
   /** How the tech-stack hologram panels slide. */
@@ -108,6 +106,18 @@ function townModels(gltf: GLTF | undefined): TownModels | undefined {
     return undefined;
   }
 }
+
+/** Road distance of each experience stop (home, the first on the map, has no card). */
+const STOP_DISTANCES = MAP_STOPS.slice(1).map((stop) => stop.s);
+
+/** How long the map takes to appear if the visitor reaches the road before it is built. */
+const MAP_FADE_SECONDS = 0.6;
+
+/** How long the map is warmed up for in one frame, in ms (`Tour.warmMap`). */
+const WARM_SLICE_MS = 6;
+
+/** Lets the page draw a frame between two pieces of work. */
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
 /** Where the robot is at each step of the tour, in scroll order. */
 const STATIONS = [
@@ -298,7 +308,10 @@ export class Tour {
   private readonly stage: Stage;
   private readonly robot: TourRobot;
   private readonly deck: HoloDeck;
-  private readonly map: TownMap;
+  /** The experience map; null until `addTown` has built it. */
+  private map: TownMap | null = null;
+  /** How far the map has faded in after arriving late, 0 to 1. */
+  private mapShown = 0;
   private readonly car: Car;
   /** Holds the map and the car; moved and turned so the camera keeps up with the car. */
   private readonly world = new Group();
@@ -592,11 +605,7 @@ export class Tour {
     this.deck = new HoloDeck(options.copy.stack, fonts, options.deckDesign ?? "drum");
     this.cardPop = this.dom.cards.map(() => 0);
     this.path = ROAD;
-    this.map = new TownMap(this.path, fonts, townModels(options.townModel));
-    this.map.setPlaces(options.copy.places);
-    const signs = Array.from({ length: Math.min(this.map.stops, this.dom.cards.length) }, (_, i) =>
-      this.map.signDistance(i),
-    );
+    const signs = STOP_DISTANCES.slice(0, this.dom.cards.length);
     // The car brakes into the bends and slows over the river, and the lead-in
     // to the first stop goes quicker (`drivePace`).
     this.plan = planDrive({
@@ -627,16 +636,14 @@ export class Tour {
       attributes: true,
       attributeFilter: ["data-gallery-open", "data-modal-open"],
     });
-    this.world.add(this.map.group, this.car.group);
+    this.world.add(this.car.group);
     this.stage.scene.add(this.world);
     // The robot and car draw over the page and its cards.
     if (this.stage.hasTop) {
       for (const part of [this.robot.root, this.deck.touchScreen, this.car.group]) {
         part.traverse((node) => node.layers.set(TOP_LAYER));
       }
-      this.stage.drawOnMainOnly(this.map.group);
     }
-    this.map.setPresence(0);
     this.car.group.visible = false;
 
     // ScrollTrigger re-measures on every resize, and phones resize the window
@@ -685,18 +692,12 @@ export class Tour {
   /** Prepare the hidden scenes before the visitor can reach them. */
   async prepare() {
     this.redrawWhenFontsLoad();
-    // The map draws solid once it is fully in (`TownMap.setSolid`): compile
-    // that variant too, so it doesn't stall the first drive.
-    this.map.setSolid(true);
-    await this.stage.compileMain(this.map.group);
-    this.stage.warm([this.map.group], "main");
-    this.map.setSolid(false);
     await this.stage.prepare(
-      [this.map.group, this.deck.group],
+      [this.deck.group],
       [this.robot.root, this.deck.touchScreen, this.car.group],
     );
     // Drawn once now, while the robot loads in, so their first real frames don't stall.
-    this.stage.warm([this.map.group, this.deck.group], "main");
+    this.stage.warm([this.deck.group], "main");
     this.stage.warm([this.robot.root, this.deck.touchScreen, this.car.group], "top");
     // In-page links are handled here (`onLinkClick`), not by Lenis's anchor
     // handler, and only once startup is done. Keep native scrolling for
@@ -722,12 +723,75 @@ export class Tour {
     gsap.ticker.add(this.frame);
   }
 
+  /**
+   * Builds the town map and adds it to the running tour, after the robot's
+   * intro (scrolling cuts that short) so the build doesn't make it stutter.
+   */
+  async addTown(model: GLTF | undefined) {
+    while (this.introState.active && !this.destroyed) await nextFrame();
+    if (this.destroyed) return;
+    const map = await TownMap.create(this.path, this.fonts, townModels(model), nextFrame);
+    try {
+      map.setPresence(0);
+      // The map draws solid once it is fully in (`TownMap.setSolid`): compile
+      // that variant too, so it doesn't stall the first drive.
+      map.setSolid(true);
+      await this.stage.compileMain(map.group);
+      map.setSolid(false);
+      await this.stage.prepare([map.group], []);
+      await this.fontsLoaded();
+    } catch (error) {
+      map.dispose();
+      throw error;
+    }
+    if (this.destroyed) {
+      map.dispose();
+      return;
+    }
+    map.setPlaces(this.copy.places, true, this.fonts.sans);
+    this.world.add(map.group);
+    this.stage.drawOnMainOnly(map.group);
+    await this.warmMap(map);
+    if (!this.destroyed) this.map = map;
+    else map.dispose();
+  }
+
+  /**
+   * Draws all of the map once, both ways, so its first real frames don't stall
+   * (`Stage.warm`). A browser only finishes a shader when it is first drawn,
+   * about half a second for all of them, so they go a few at a time: one mesh
+   * for each material, then the rest of the map for its buffers.
+   */
+  private async warmMap(map: TownMap) {
+    const samples = new Map<unknown, Object3D>();
+    map.group.traverse((node) => {
+      if (node instanceof Mesh && !samples.has(node.material)) samples.set(node.material, node);
+    });
+    const steps = [true, false].flatMap((solid) => [...samples.values()].map((part) => ({ solid, part })));
+    steps.push(...map.group.children.map((part) => ({ solid: false, part })));
+
+    let until = 0;
+    for (const { solid, part } of steps) {
+      if (performance.now() > until) {
+        await nextFrame();
+        if (this.destroyed) return;
+        until = performance.now() + WARM_SLICE_MS;
+      }
+      // The frame takes the world out of the scene while it is hidden.
+      this.stage.scene.add(this.world);
+      map.setSolid(solid);
+      this.stage.warm([map.group], "main", part);
+      // Warming wipes the canvas: draw what is on screen again before it shows.
+      this.stage.render(this.deck.group.visible);
+    }
+  }
+
   /** Switches the robot's lines and the panels' labels to another language. */
   setCopy(copy: TourCopy) {
     if (this.destroyed) return;
     this.copy = copy;
     this.deck.setGroups(copy.stack);
-    this.map.setPlaces(copy.places);
+    this.map?.setPlaces(copy.places);
     // Read the locale's font and layout after React updates the document language.
     requestAnimationFrame(() => {
       if (this.destroyed) return;
@@ -755,6 +819,11 @@ export class Tour {
     this.deck.recolour();
     this.car.recolour();
     this.setTheme(this.theme);
+  }
+
+  /** Paints the tech stack again, once its logos have arrived. */
+  redrawStack() {
+    if (!this.destroyed) this.deck.redraw();
   }
 
   /** Switches how the tech-stack panels slide. */
@@ -807,7 +876,7 @@ export class Tour {
     this.tablet.dispose();
     this.robot.dispose();
     this.deck.dispose();
-    this.map.dispose();
+    this.map?.dispose();
     this.car.dispose();
     this.stage.dispose();
   }
@@ -1143,18 +1212,21 @@ export class Tour {
 
   /** Repaints canvas text once the web fonts (including Khmer glyphs) are in. */
   private redrawWhenFontsLoad() {
+    void this.fontsLoaded().then(() => {
+      if (this.destroyed) return;
+      this.deck.redraw();
+      this.map?.setPlaces(this.copy.places, true, this.fonts.sans);
+    });
+  }
+
+  /** The web fonts the scene's lettering is drawn in are in, or can't be loaded. */
+  private async fontsLoaded() {
     const { places } = this.copy;
     const sample = [...this.copy.stack.map((group) => group.title), places.home, places.city, ...Object.values(ROAD_PLACES).map((place) => place.khmer)].join(" ");
-    void Promise.all([
+    await Promise.all([
       document.fonts.load(`700 40px ${this.fonts.sans}`, sample),
       document.fonts.load(`500 30px ${this.fonts.mono}`),
-    ])
-      .catch(() => undefined)
-      .then(() => {
-        if (this.destroyed) return;
-        this.deck.redraw();
-        this.map.setPlaces(this.copy.places, true, this.fonts.sans);
-      });
+    ]).catch(() => undefined);
   }
 
   // ── Per frame ────────────────────────────────────────────
@@ -1235,7 +1307,7 @@ export class Tour {
     if (fade < 0.5) this.car.group.visible = false;
     this.updateCamera(presence, fade);
     // Once the camera is in place: only what it sees is moved and drawn.
-    if (!trip) {
+    if (!trip && this.map) {
       this.map.cull(this.stage.camera);
       this.map.update(time, this.eyeRoad.x, !this.reducedMotion, this.trafficTime);
     }
@@ -1282,7 +1354,8 @@ export class Tour {
     // 3,000): away from the road, with both hidden, they leave the scene, so
     // its matrices aren't worked out every frame for nothing. (A world
     // position asked of them, like the seat's, is still worked out on demand.)
-    const worldShown = this.map.group.visible || this.car.group.visible;
+    const mapVisible = this.map?.group.visible ?? false;
+    const worldShown = mapVisible || this.car.group.visible;
     if (worldShown !== (this.world.parent !== null)) {
       if (worldShown) this.stage.scene.add(this.world);
       else this.world.removeFromParent();
@@ -1292,7 +1365,7 @@ export class Tour {
     this.updateCards(presence, dt);
     this.updateBubble(segment.index, segment.t);
     this.placeDragHandle();
-    this.stage.render(this.map.group.visible || this.deck.group.visible);
+    this.stage.render(mapVisible || this.deck.group.visible);
   };
 
   private updateCamera(presence: number, fade: number) {
@@ -1613,13 +1686,15 @@ export class Tour {
     this.followCar(this.eyeRoad.x, dt, snap);
 
     this.trafficTime = advanceTraffic(this.trafficTime, this.car.group.visible ? dt : 0, this.carS);
-    this.map.setPresence(presence);
+    // Built while the visitor was already on the road, the map fades in.
+    this.mapShown = !this.map ? 0 : presence <= 0.001 ? 1 : approach(this.mapShown, 1, dt / MAP_FADE_SECONDS);
+    this.map?.setPresence(presence * this.mapShown);
 
     // The day goes by along the drive; the page's own light comes back as it leaves.
     daylightAt(this.daylightKeys, this.carS, this.light);
     this.stage.setDaylight(this.light, presence);
     this.onSky?.(this.light.fog, presence);
-    this.map.setNight(this.light.night);
+    this.map?.setNight(this.light.night);
     this.car.setNight(this.light.night, presence);
   }
 
@@ -2041,14 +2116,14 @@ export class Tour {
     if (this.driveTrigger.isActive) {
       let reached = -1;
       this.dom.cards.forEach((_, i) => {
-        if (this.carS > this.map.signDistance(i) - CARD_BEFORE) reached = i;
+        if (this.carS > (STOP_DISTANCES[i] ?? Infinity) - CARD_BEFORE) reached = i;
       });
       this.announce("experience", reached);
     }
 
     this.dom.cards.forEach((card, i) => {
       // rel < 0: the sign is ahead of the car (in road distance).
-      const rel = this.carS - this.map.signDistance(i);
+      const rel = this.carS - (STOP_DISTANCES[i] ?? Infinity);
       const wanted = presence > 0.6 && rel > -CARD_BEFORE && rel < CARD_AFTER;
       const pop = this.reducedMotion
         ? Number(wanted)

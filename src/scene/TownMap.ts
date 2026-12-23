@@ -289,7 +289,7 @@ export class TownMap {
   private readonly movers: Movers[] = [];
   private trafficSample: number | undefined;
   private readonly walkers: Group[] = [];
-  private readonly updateWalkers: (time: number, distance: number) => void;
+  private updateWalkers: (time: number, distance: number) => void = () => undefined;
   private readonly scratch = new Matrix4();
   /** Car ferries crossing the river, moved by `update`: each one's hull and its two ramps (west, east). */
   private readonly ferries: { group: Group; ramps: [Group, Group]; phase: number }[] = [];
@@ -301,9 +301,32 @@ export class TownMap {
   private readonly fixedSigns: PlaceSign[] = [];
   private places = { home: "", city: "" };
 
-  /** Without `models` the town is built from plain shapes. */
-  constructor(path: RoadPath, fonts: { sans: string; mono: string }, models?: TownModels) {
+  private constructor(models?: TownModels) {
     this.kit = new Kit(models);
+  }
+
+  /**
+   * Builds the map in steps, waiting for `breathe` between them: the page is
+   * already in use by then, and one long build would freeze it. Without
+   * `models` the town is built from plain shapes.
+   */
+  static async create(
+    path: RoadPath,
+    fonts: { sans: string; mono: string },
+    models: TownModels | undefined,
+    breathe: () => Promise<void>,
+  ): Promise<TownMap> {
+    const map = new TownMap(models);
+    try {
+      await map.build(path, fonts, breathe);
+      return map;
+    } catch (error) {
+      map.dispose();
+      throw error;
+    }
+  }
+
+  private async build(path: RoadPath, fonts: { sans: string; mono: string }, breathe: () => Promise<void>) {
     const kit = this.kit;
     const point = newRoadPoint();
 
@@ -313,6 +336,7 @@ export class TownMap {
     const taken: Footprint[] = [];
     const edge = STREET / 2 + PAVEMENT;
     for (const stop of MAP_STOPS) {
+      await breathe();
       const s = stop.s;
       this.distances.push(s);
       sampleRoad(path, s, point);
@@ -335,12 +359,17 @@ export class TownMap {
       });
     }
 
+    await breathe();
     this.buildMarket(path, taken, fonts.sans);
+    await breathe();
     this.buildTown(path, taken, fonts.sans);
+    await breathe();
     this.buildLamps(path);
     this.buildMovers(path);
+    await breathe();
     this.updateWalkers = this.buildWalkers(path);
     this.buildFerries();
+    await breathe();
     this.separateMaterials();
     this.buildDepthPass();
     this.applyPools();
@@ -1457,16 +1486,6 @@ export class TownMap {
       material.opacity = opacity;
       material.visible = opacity > 0;
     }
-  }
-
-  /** Number of experience stops (home has no card). */
-  get stops() {
-    return this.landmarks.length - 1;
-  }
-
-  /** Road distance of experience stop `index`. */
-  signDistance(index: number) {
-    return this.distances[index + 1] ?? Infinity;
   }
 
   /** World position above experience stop `index`'s landmark, where its card hangs. */

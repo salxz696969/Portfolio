@@ -7,11 +7,12 @@ import { appearanceBoot } from "./appearanceBoot";
 import "@/styles/globals.css";
 
 /**
- * The 3D models, downloaded while the page's scripts load instead of after
+ * The robot and its car, downloaded while the page's scripts load instead of after
  * (the tour only asks for them once three.js has arrived). The link matches
  * three's GLTFLoader request (CORS, same-origin credentials) so it is reused.
+ * The town isn't here: it would slow the robot down, which doesn't need it.
  */
-const MODELS = [profile.robotModelPath, profile.carModelPath, profile.townModelPath];
+const MODELS = [profile.robotModelPath, profile.carModelPath];
 
 // Runs before first paint:
 // - turns the tour layout on when WebGL is likely to work, so the pinned

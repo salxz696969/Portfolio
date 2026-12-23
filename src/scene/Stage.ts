@@ -337,9 +337,10 @@ export class Stage {
    * single pixel of the main canvas or the top one: their buffers are
    * uploaded and their materials bound now, while the page loads, rather
    * than on the first frame that shows them (the map's first frame took
-   * 50 to 80 ms on a laptop). The next frame clears the pixel.
+   * 50 to 80 ms on a laptop). The next frame clears the pixel. With `only`,
+   * just the meshes in that part of `roots` are drawn, to spread the work out.
    */
-  warm(roots: Object3D[], canvas: "main" | "top") {
+  warm(roots: Object3D[], canvas: "main" | "top", only?: Object3D) {
     const top = canvas === "top" ? this.top : null;
     if (canvas === "top" && !top) return;
     const renderer = top ? top.renderer : this.renderer;
@@ -347,10 +348,13 @@ export class Stage {
     for (const root of roots) {
       root.traverse((node) => {
         saved.push({ node, visible: node.visible, culled: node.frustumCulled });
-        node.visible = true;
+        // Hidden meshes hide what hangs from them too: `only`'s own parents are shown below.
+        node.visible = !only || !(node instanceof Mesh);
         node.frustumCulled = false;
       });
     }
+    only?.traverse((node) => (node.visible = true));
+    only?.traverseAncestors((node) => (node.visible = true));
     this.scene.updateMatrixWorld();
     this.camera.layers.set(top ? TOP_LAYER : 0);
     if (top) this.scene.environment = top.environment;
