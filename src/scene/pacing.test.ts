@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { capTarget, leadAt, leadForSpeed, limitAt } from "./pacing";
+import { capTarget, leadAt, leadForSpeed, limitAt, soften } from "./pacing";
 
 const zones = [
-  { stops: [1000, 2000, 3000], from: 800, to: 3200, lead: 200, slowWidth: 0, stopLead: 200 },
-  { stops: [5000, 5500, 7000], from: 4500, to: 7000, lead: 100, slowWidth: 0, stopLead: 100 },
+  { stops: [1000, 2000, 3000], from: 800, to: 3200, lead: 200, slowWidth: 0, stopLead: 200, pinned: null },
+  { stops: [5000, 5500, 7000], from: 4500, to: 7000, lead: 100, slowWidth: 0, stopLead: 100, pinned: null },
 ];
-const slowZone = { stops: [1000, 2000], from: 800, to: 2200, lead: 200, slowWidth: 300, stopLead: 50 };
+const slowZone = { stops: [1000, 2000], from: 800, to: 2200, lead: 200, slowWidth: 300, stopLead: 50, pinned: null };
 
 describe("limitAt", () => {
   it("covers the stretch before the first stop and after the last", () => {
@@ -34,6 +34,24 @@ describe("leadAt", () => {
 
   it("is the full lead without a slowdown", () => {
     expect(leadAt(zones[0]!, 1000)).toBe(200);
+  });
+});
+
+describe("soften", () => {
+  it("leaves what is within the limit alone", () => {
+    expect(soften(80, 100, 0.35)).toBe(80);
+    expect(soften(-100, 100, 0.35)).toBe(-100);
+  });
+
+  it("counts only part of what is over it, either way, and never stops rising", () => {
+    expect(soften(300, 100, 0.5)).toBe(200);
+    expect(soften(-300, 100, 0.5)).toBe(-200);
+    expect(soften(400, 100, 0.35)).toBeGreaterThan(soften(300, 100, 0.35));
+  });
+
+  it("is no limit at all at full give, or with none set", () => {
+    expect(soften(300, 100, 1)).toBe(300);
+    expect(soften(300, Infinity, 0.35)).toBe(300);
   });
 });
 

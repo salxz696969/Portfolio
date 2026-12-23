@@ -707,7 +707,7 @@ export class Tour {
       this.lenis = new Lenis({
         lerp: LENIS_LERP,
         // Lenis handles touch too, so the page and the scene move in the same
-        // frame. The pacer holds only the wheel to the speed limit (`pacing.ts`).
+        // frame. The pacer holds both to the speed limit, touch softly (`pacing.ts`).
         syncTouch: true,
         virtualScroll: this.pacer.onInput,
       });
@@ -1138,10 +1138,10 @@ export class Tour {
       s.contact,
     ];
     const zones: PaceZone[] = [];
-    for (const [stops, pace] of [
-      [stack, PACE.stack],
-      [projects, PACE.projects],
-      [drive, PACE.drive],
+    for (const [stops, pace, pinned] of [
+      [stack, PACE.stack, { from: s.ringIn, to: s.ringOut }],
+      [projects, PACE.projects, null],
+      [drive, PACE.drive, { from: s.carIn, to: s.carOut }],
     ] as const) {
       const clean = stops.map(Math.round).filter((stop, i, all) => i === 0 || stop > all[i - 1]! + 1);
       if (clean.length < 2) continue;
@@ -1155,6 +1155,7 @@ export class Tour {
         lead: leadForSpeed(pace.speed, vh, LENIS_LERP),
         slowWidth: pace.slowWidth * vh,
         stopLead: leadForSpeed(pace.stopSpeed, vh, LENIS_LERP),
+        pinned,
       });
     }
     return zones;

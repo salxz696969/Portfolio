@@ -22,6 +22,12 @@ export interface PaceZone {
    */
   slowWidth: number;
   stopLead: number;
+  /**
+   * Where the section is pinned and the scroll only drives the scene: no
+   * content sits under the finger there, so a drag can meet resistance
+   * without the page seeming to lag. Null where the page itself moves.
+   */
+  pinned: { from: number; to: number } | null;
 }
 
 /**
@@ -37,6 +43,16 @@ export function leadAt(zone: PaceZone, y: number): number {
   for (const stop of zone.stops) distance = Math.min(distance, Math.abs(y - stop));
   const ease = zone.slowWidth > 0 ? smoothstep(0, zone.slowWidth, distance) : 1;
   return zone.stopLead + (zone.lead - zone.stopLead) * ease;
+}
+
+/**
+ * A soft limit, for touch: `value` (a speed or a distance, either sign) counts
+ * in full up to `limit`, and only `give` of what is over it. A hard limit
+ * feels broken under a finger: past it, moving faster does nothing.
+ */
+export function soften(value: number, limit: number, give: number): number {
+  const size = Math.abs(value);
+  return size <= limit ? value : Math.sign(value) * (limit + (size - limit) * give);
 }
 
 /** Two scroll offsets closer than this (px) count as the same place. */
