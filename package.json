@@ -17,7 +17,8 @@
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "format": "prettier --write .",
     "make:icons": "node scripts/make-icons.mjs",
-    "make:thumbs": "node scripts/make-thumbs.mjs"
+    "make:thumbs": "node scripts/make-thumbs.mjs",
+    "warm": "node scripts/warm-cdn.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

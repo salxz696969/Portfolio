@@ -20,6 +20,7 @@ pnpm check       # typecheck + lint + unit tests (run before every commit)
 pnpm test        # vitest (pure scene maths)
 pnpm make:icons  # rebuild src/app/icon.png + apple-icon.png from public/profile.jpg
 pnpm make:thumbs # write the 800px copies (<name>-800w.webp) of the project screenshots
+pnpm warm        # fill Vercel's cache near you after a deployment
 ```
 
 **Phones first**: the slow parts of this site on a phone have been the scene's per-frame work. Keep it cheap: `Tour.frame` runs at most 60 fps and 30 fps once the page is still (`BUSY_SECONDS`); a frame reads no layout it can work out from the scroll (the projects' boxes are measured on refresh, `measureProjects`) and writes a style only when it changes; canvases drawn for textures copy what doesn't change from a cached canvas (`FaceScreen.layer`, the tablets' glass and thumbnails in `HoloDeck.ts`); the map draws solid once fully in (`TownMap.setSolid`); the scene's matrices are updated once a frame (`Tour.frame`), the hidden map and car leave the scene, and the top canvas skips the map (`Stage.drawOnMainOnly`); the robot, its car and the tech stack are drawn once during loading (`Stage.warm`) so no first frame stalls on uploads; the town map, the biggest download and the longest build, never holds the robot up: `Tour.addTown` builds it in steps after the intro (`TownMap.create`) and draws it a few materials a frame (`Tour.warmMap`), and it fades in if a visitor is already on the road; no `backdrop-filter` on something the scene moves every frame on touch screens; landmarks and walkers the camera can't see leave the map (`TownMap.cull`, before `TownMap.update`); the main canvas is hidden and not drawn when neither the map nor the tech stack shows (`Stage.render`); no endless CSS animation that runs off screen or blinks (each keeps the page at 60 fps for good): the terminal cursors share one timer (`ui/CursorBlink.tsx`, the `cursor-off:` variant).
@@ -77,7 +78,7 @@ Edit text in `src/i18n/dictionaries/{en,km}.ts`; add a stack item in `src/conten
 
 In this repository, a request to push without a branch name means push the requested changes to `main`.
 
-The site runs on Vercel (project `saovisal-portfolio`, Hobby plan), whose GitHub integration builds `main` for `saovisal.me` and other branches as previews. GitHub Actions (`.github/workflows/ci-cd.yml`) runs typecheck, lint, tests and `next build` on every push, separately: it does not hold back a Vercel deployment, so run `pnpm check` before pushing. To go back a release, use `vercel rollback`.
+The site runs on Vercel (project `saovisal-portfolio`, Hobby plan), whose GitHub integration builds `main` for `saovisal.me` and other branches as previews. GitHub Actions (`.github/workflows/ci-cd.yml`) runs typecheck, lint, tests and `next build` on every push, separately: it does not hold back a Vercel deployment, so run `pnpm check` before pushing. To go back a release, use `vercel rollback`. A deployment empties Vercel's cache, and the first visit in each region then took about twice as long (8 s against 4 s until the robot is in): once a deployment is live, run `pnpm warm` (it only warms the region it runs from).
 
 `vercel.json` holds the build command and the security and cache headers. DNS is with Namecheap: the root `A` record points at Vercel, and `www` follows it (Vercel redirects it to the root).
 
