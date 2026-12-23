@@ -78,7 +78,7 @@ Edit text in `src/i18n/dictionaries/{en,km}.ts`; add a stack item in `src/conten
 
 In this repository, a request to push without a branch name means push the requested changes to `main`.
 
-The site runs on Vercel (project `saovisal-portfolio`, Hobby plan), whose GitHub integration builds `main` for `saovisal.me` and other branches as previews. GitHub Actions (`.github/workflows/ci-cd.yml`) runs typecheck, lint, tests and `next build` on every push, separately: it does not hold back a Vercel deployment, so run `pnpm check` before pushing. To go back a release, use `vercel rollback`. A deployment empties Vercel's cache, and the first visit in each region then took about twice as long (8 s against 4 s until the robot is in): once a deployment is live, run `pnpm warm` (it only warms the region it runs from).
+The site runs on Vercel (project `saovisal-portfolio`, Hobby plan), whose GitHub integration builds `main` for `saovisal.me` and other branches as previews. GitHub Actions (`.github/workflows/ci-cd.yml`) runs typecheck, lint, tests and `next build` on every push, and Vercel waits for that check: a build of `main` only goes live once it has passed (`vercel deploy --prod` from the laptop waits too, and never ends without a push; use `--no-wait` and `vercel promote`). To go back a release, use `vercel rollback`. A deployment empties Vercel's cache, and the first visit in each region then took about twice as long (8 s against 4 s until the robot is in): once a deployment is live, run `pnpm warm` (it only warms the region it runs from).
 
 `vercel.json` holds the build command and the security and cache headers. DNS is with Namecheap: the root `A` record points at Vercel, and `www` follows it (Vercel redirects it to the root).
 
