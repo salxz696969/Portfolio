@@ -121,9 +121,9 @@
 /* Every section's name shows all the time, sitting on its line with the icon
    after it. The lines are all as long as the longest name in the current
    language; the current section's runs --step further and pushes its icon
-   out. The rail stands on the bare page, and gets a glass capsule only over
-   the map. At its widest (32 + 72 + 25 + 10 + 18 = 157px in English) it stays
-   clear of the content, which starts at --gutter (globals.css); the names and
+   out. The rail sits on a frosted glass capsule, like the header's widgets.
+   Its right edge (32 + 72 + 25 + 10 + 18 + 12 = 169px in English) stays clear
+   of the content, which starts at --gutter (globals.css); the names and
    --gutter both grow on screens over 1600px; change them together. */
 .rail {
   --step: 25px;
@@ -143,24 +143,14 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  margin: 0;
-  padding: 3px 0;
+  /* The capsule's padding is taken back by the margin, so the names start on
+     the header name's line; less of it below, as the names stand above their
+     icons' middles. */
+  margin: 0 0 0 -12px;
+  padding: 18px 12px 6px;
   border-radius: 22px;
   list-style: none;
   pointer-events: auto;
-  transition:
-    background-color 0.4s ease,
-    box-shadow 0.4s ease,
-    padding 0.4s var(--ease),
-    margin 0.4s var(--ease);
-}
-
-/* On the experience map (the tour sets html[data-drive]) the bright scene
-   runs under the rail, so it sits on a glass capsule there. Its padding is
-   taken back by the margin, so the names stay where they are. */
-:global(html[data-drive]) .rail ol {
-  margin-left: -12px;
-  padding: 10px 12px;
   background: var(--glass-fill);
   box-shadow: var(--glass-shadow);
   -webkit-backdrop-filter: var(--cap-blur);
@@ -204,9 +194,11 @@
   transition: padding-right 0.45s var(--ease);
 }
 
-/* The current section is in the accent; hovered items in the same colour, dimmed. */
+/* The current section is in the accent; hovered items in the same colour,
+   dimmed, their lines growing half as far as the current one's. */
 .rail a:hover,
 .rail a:focus-visible {
+  margin-right: calc(var(--step) / 2);
   color: rgb(var(--accent-rgb) / 0.8);
 }
 
@@ -254,17 +246,12 @@
     );
   }
 
-  .rail ol,
-  :global(html[data-drive]) .rail ol {
+  .rail ol {
     position: relative;
     gap: 2px;
     margin: 0;
     padding: 6px;
     border-radius: 24px;
-    background: var(--glass-fill);
-    box-shadow: var(--glass-shadow);
-    -webkit-backdrop-filter: var(--cap-blur);
-    backdrop-filter: var(--cap-blur);
   }
 
   .rail li {

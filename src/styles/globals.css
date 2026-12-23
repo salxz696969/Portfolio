@@ -962,7 +962,7 @@ html[data-drive] {
    names grow on screens over 1600px, so the room does too. */
 @media (min-width: 901px) {
   :root {
-    --gutter: clamp(165px, 10.3vw, 190px);
+    --gutter: min(155px + 3.45vw, 225px);
   }
 }
 
