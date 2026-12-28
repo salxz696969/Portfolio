@@ -4,7 +4,16 @@
 // each app: the cover first, then the gallery slides in public/projects/<id>/.
 
 export type ProjectId =
-  "duke" | "nakatani" | "tui" | "komplex" | "food" | "epl" | "daklouk" | "applyjob" | "anki";
+  | "duke"
+  | "nakatani"
+  | "slop"
+  | "tui"
+  | "komplex"
+  | "food"
+  | "epl"
+  | "daklouk"
+  | "applyjob"
+  | "anki";
 
 /**
  * Each tag's logo: a key for `components/ui/Icon` (a simple-icons slug or a
@@ -45,6 +54,11 @@ export const TAG_ICONS = {
   MongoDB: "mongodb",
   Redis: "redis",
   "Firebase Auth": "firebase",
+  Rust: "rust",
+  egui: "egui",
+  Tokio: "tokio",
+  JavaScript: "javascript",
+  Tailscale: "tailscale",
 } as const;
 
 export type Tag = keyof typeof TAG_ICONS;
@@ -82,6 +96,14 @@ export const projects: Project[] = [
     tags: ["React Admin", "MUI", "NestJS", "Prisma", "MySQL"],
     // Only the cover: it is a client's app.
     images: shots("nakatani", 0),
+  },
+  {
+    id: "slop",
+    folder: "slop-factory",
+    year: "2026",
+    tags: ["Rust", "egui", "Tokio", "JavaScript", "Tailscale"],
+    images: shots("slop", 1),
+    code: "https://github.com/salxz696969/slop-factory",
   },
   {
     id: "tui",

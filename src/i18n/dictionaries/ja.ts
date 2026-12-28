@@ -157,6 +157,14 @@ export const ja: Dictionary = {
           "日本の自動車整備会社向けの管理Webアプリ。顧客、車両、代車、スタッフ、作業を管理します。",
         shots: ["ダッシュボード"],
       },
+      slop: {
+        name: "Slop Factory",
+        kind: "デスクトップアプリ",
+        role: "個人プロジェクト · T3 Code のフォーク",
+        summary:
+          "Claude Code や Codex などのコーディングエージェントを自分のPCで動かすための Windows アプリ。T3 Code をフォークし、1つの Rust プログラムに作り直しました。iPhone からエージェントの様子を見て返答できるスマホ用ページも配信します。",
+        shots: ["コーディングエージェントの操作パネル", "コードとテスト結果付きの返答"],
+      },
       tui: {
         name: "Portfolio-TUI",
         kind: "ターミナルアプリ",

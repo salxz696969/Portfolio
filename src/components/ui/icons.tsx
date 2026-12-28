@@ -47,3 +47,4 @@ export const GearSix = set(P.GearSix);
 export const ArrowsLeftRight = set(P.ArrowsLeftRight);
 export const TreeStructure = set(P.TreeStructure);
 export const CursorClick = set(P.CursorClick);
+export const AppWindow = set(P.AppWindow);

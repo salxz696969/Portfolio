@@ -155,6 +155,14 @@ export const en: Dictionary = {
           "An admin web app for a car service business in Japan. It stores customers, their cars, loaner cars, staff and jobs.",
         shots: ["Dashboard"],
       },
+      slop: {
+        name: "Slop Factory",
+        kind: "Desktop app",
+        role: "Personal project · Fork of T3 Code",
+        summary:
+          "A Windows app for running coding agents such as Claude Code and Codex on your own computer. I forked T3 Code and rebuilt it as one Rust program, which also serves a phone page for following and answering agents from an iPhone.",
+        shots: ["A control panel for coding agents", "A reply with code and test results"],
+      },
       tui: {
         name: "Portfolio-TUI",
         kind: "Terminal app",
