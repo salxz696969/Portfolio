@@ -102,7 +102,7 @@ export const projects: Project[] = [
     folder: "slop-factory",
     year: "2026",
     tags: ["Rust", "egui", "Tokio", "JavaScript", "Tailscale"],
-    images: shots("slop", 1),
+    images: shots("slop", 5),
     code: "https://github.com/salxz696969/slop-factory",
   },
   {

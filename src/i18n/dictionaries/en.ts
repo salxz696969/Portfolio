@@ -160,8 +160,15 @@ export const en: Dictionary = {
         kind: "Desktop app",
         role: "Personal project · Fork of T3 Code",
         summary:
-          "A Windows app for running coding agents such as Claude Code and Codex on your own computer. I forked T3 Code and rebuilt it as one Rust program, which also serves a phone page for following and answering agents from an iPhone.",
-        shots: ["A control panel for coding agents", "A reply with code and test results"],
+          "My own build of T3 Code for running coding agents like Claude Code and Codex. I forked it to see how much lighter it could be, and rebuilt it as one Rust program. In my tests it uses about a fifth of the memory and opens in under a second. It also serves a web page, so I can follow and answer agents from my phone.",
+        shots: [
+          "A control panel for coding agents",
+          "A reply with code and test results",
+          "Agents ask before they decide",
+          "Changes to review, line by line",
+          "A terminal beside the chat",
+          "The same chats on a phone",
+        ],
       },
       tui: {
         name: "Portfolio-TUI",
