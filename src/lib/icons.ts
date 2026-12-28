@@ -34,11 +34,14 @@ import {
   siPython,
   siReact,
   siRedis,
+  siRust,
   siScikitlearn,
   siSqlite,
   siSvelte,
+  siTailscale,
   siTailwindcss,
   siThreedotjs,
+  siTokio,
   siTypescript,
   siUv,
 } from "simple-icons";
@@ -104,11 +107,14 @@ const brand = [
   siPython,
   siReact,
   siRedis,
+  siRust,
   siScikitlearn,
   siSqlite,
   siSvelte,
+  siTailscale,
   siTailwindcss,
   siThreedotjs,
+  siTokio,
   siTypescript,
   siUv,
 ];
@@ -143,7 +149,10 @@ const LIGHT_MARKS = new Set([
   "opencode",
   "pandas",
   "prisma",
+  "rust",
+  "tailscale",
   "threedotjs",
+  "tokio",
 ]);
 
 // See public/stack-logos/SOURCES.md for the original artwork.

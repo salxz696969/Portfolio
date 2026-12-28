@@ -1,4 +1,5 @@
 import {
+  AppWindow,
   ArrowsLeftRight,
   CursorClick,
   DRAWN,
@@ -26,6 +27,7 @@ const SYMBOLS: Partial<Record<string, typeof EnvelopeSimple>> = {
   grpc: ArrowsLeftRight,
   xgboost: TreeStructure,
   automation: CursorClick,
+  egui: AppWindow,
 };
 
 /**

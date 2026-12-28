@@ -21,7 +21,7 @@ describe("project screenshots", () => {
 
 describe("project tags", () => {
   // Phosphor stand-ins (components/ui/Icon.tsx); every other key is a logo.
-  const symbols = new Set(["llm", "terminal", "grpc", "xgboost", "automation"]);
+  const symbols = new Set(["llm", "terminal", "grpc", "xgboost", "automation", "egui"]);
   it("all have a logo", () => {
     for (const key of Object.values(TAG_ICONS)) {
       if (!symbols.has(key)) expect(() => getIcon(key), key).not.toThrow();
